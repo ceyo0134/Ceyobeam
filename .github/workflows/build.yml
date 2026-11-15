@@ -24,7 +24,16 @@ jobs:
       - name: Buildozer kur
         run: pip install buildozer "cython<3" virtualenv setuptools
       - name: APK derle
-        run: buildozer -v android debug
+        run: |
+          set -o pipefail
+          buildozer -v android debug 2>&1 | tee build.log
+      - name: Hata logu
+        if: failure()
+        run: |
+          {
+            echo "::error title=ERRORS::$(grep -nE 'Error|error:|FAILED|Exception|Traceback|not found|No such' build.log | tail -25 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' | cut -c1-3500)"
+            echo "::error title=TAIL::$(tail -35 build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' | cut -c1-3500)"
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: Ceyobeam-apk
