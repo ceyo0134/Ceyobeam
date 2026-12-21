@@ -1,0 +1,62 @@
+using Ceyobeam.Cekirdek;
+using UnityEngine;
+
+namespace Ceyobeam
+{
+    /// <summary>Lastik dumani, toz, kivilcim, cam kirigi, motor buhari ve lastik izleri.</summary>
+    public class Efektler : MonoBehaviour
+    {
+        ParticleSystem duman, kivilcim, camP, buhar, parca; Material md, mk;
+        Mesh iz; Vector3[] iv; Color32[] ic; int[] it; const int IZ = 1400; int izS; readonly Vector3[] sonA = new Vector3[4], sonB = new Vector3[4]; readonly bool[] vardi = new bool[4]; bool izDegisti;
+
+        ParticleSystem Sis(string ad, Material m, int max, float omur, float g, AnimationCurve boy, bool mesh = false)
+        {
+            GameObject o = new GameObject(ad); o.transform.SetParent(transform, false); ParticleSystem p = o.AddComponent<ParticleSystem>(); p.Stop(); ParticleSystem.MainModule a = p.main; a.loop = false; a.playOnAwake = false; a.maxParticles = max; a.startLifetime = omur; a.gravityModifier = g; a.simulationSpace = ParticleSystemSimulationSpace.World; a.startSpeed = 0;
+            ParticleSystem.EmissionModule e = p.emission; e.enabled = false; ParticleSystem.ShapeModule s = p.shape; s.enabled = false;
+            ParticleSystem.ColorOverLifetimeModule c = p.colorOverLifetime; c.enabled = true; Gradient gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(.8f, .3f), new GradientAlphaKey(0, 1) }); c.color = gr;
+            if (boy != null) { ParticleSystem.SizeOverLifetimeModule z = p.sizeOverLifetime; z.enabled = true; z.size = new ParticleSystem.MinMaxCurve(1, boy); }
+            ParticleSystemRenderer r = o.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; if (mesh) { r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = .02f; r.lengthScale = 1.2f; } return p;
+        }
+        public void Kur()
+        {
+            Shader s = Resources.Load<Shader>("Golge/Parcacik"); md = new Material(s) { mainTexture = Dokular.Yumusak(64, 1.6f) }; mk = new Material(s) { mainTexture = Dokular.Yumusak(16, 5) }; mk.SetFloat("_Ek", 1); Material mc = new Material(s) { mainTexture = Texture2D.whiteTexture };
+            AnimationCurve buyu = AnimationCurve.Linear(0, .35f, 1, 1);
+            duman = Sis("duman", md, 260, 1.5f, -.02f, buyu); buhar = Sis("buhar", md, 160, 2.2f, -.09f, buyu); kivilcim = Sis("kivilcim", mk, 300, .55f, 1, null, true); camP = Sis("cam", mc, 420, 2.4f, 1, null); parca = Sis("parca", mc, 200, 2.2f, 1, null);
+            foreach (ParticleSystem p in new[] { camP, parca }) { ParticleSystem.CollisionModule c = p.collision; c.enabled = true; c.type = ParticleSystemCollisionType.Planes; Transform t = new GameObject("yer").transform; t.SetParent(transform, false); t.position = Vector3.up * .01f; c.AddPlane(t); c.bounce = .25f; c.dampen = .35f; ParticleSystem.RotationOverLifetimeModule r = p.rotationOverLifetime; r.enabled = true; r.z = new ParticleSystem.MinMaxCurve(-9, 9); }
+            iz = new Mesh { name = "iz" }; iz.MarkDynamic(); iv = new Vector3[IZ * 4]; ic = new Color32[IZ * 4]; it = new int[IZ * 6]; for (int i = 0; i < IZ; i++) { int a = i * 6, b = i * 4; it[a] = b; it[a + 1] = b + 1; it[a + 2] = b + 2; it[a + 3] = b; it[a + 4] = b + 2; it[a + 5] = b + 3; }
+            iz.vertices = iv; iz.colors32 = ic; iz.triangles = it; iz.bounds = new Bounds(Vector3.zero, Vector3.one * 4000);
+            GameObject g = new GameObject("izler"); g.transform.SetParent(transform, false); g.AddComponent<MeshFilter>().sharedMesh = iz; Material mi = new Material(s) { mainTexture = Texture2D.whiteTexture, renderQueue = 2460 }; g.AddComponent<MeshRenderer>().sharedMaterial = mi;
+        }
+        static void At(ParticleSystem p, Vector3 y, Vector3 v, float boy, Color32 c, float omur) { ParticleSystem.EmitParams e = new ParticleSystem.EmitParams { position = y, velocity = v, startSize = boy, startColor = c, startLifetime = omur, rotation = Random.value * 360 }; p.Emit(e, 1); }
+
+        public void Guncelle(Arac a, float dt)
+        {
+            Vector3 v = AracGorsel.U(a.hiz), r = AracGorsel.U(a.sag);
+            for (int w = 0; w < 4; w++)
+            {
+                float k = (float)a.kayma[w]; Vector3 t = AracGorsel.U(a.temasYer[w]); int yz = a.tekerYuzey[w]; bool yerde = a.temas[w];
+                if (yerde && yz != 1 && yz != 2 && k > 2.6f && Random.value < dt * 34) At(duman, t + Vector3.up * .15f, v * .12f + Random.insideUnitSphere * .8f + Vector3.up * .5f, Random.Range(1.2f, 2.4f), new Color(.82f, .82f, .84f, Mathf.Clamp01(k * .045f)), 1.6f);
+                if (yerde && (yz == 1 || yz == 2) && v.magnitude > 5 && Random.value < dt * (8 + k * 5)) At(duman, t + Vector3.up * .1f, v * .1f + Random.insideUnitSphere + Vector3.up * .6f, Random.Range(1f, 2.6f), yz == 2 ? new Color(.52f, .38f, .24f, .30f) : new Color(.40f, .36f, .22f, .16f), 1.4f);
+                bool ciz = yerde && k > 1.6f && yz != 1; Vector3 A = t - r * .12f + Vector3.up * .022f, B = t + r * .12f + Vector3.up * .022f;
+                if (ciz && vardi[w] && (A - sonA[w]).sqrMagnitude < 9) { if ((A - sonA[w]).sqrMagnitude > .05f) { int b = izS * 4; iv[b] = sonA[w]; iv[b + 1] = A; iv[b + 2] = B; iv[b + 3] = sonB[w]; Color32 c = new Color(.02f, .02f, .02f, Mathf.Clamp(k * .09f, .15f, .62f)); ic[b] = ic[b + 1] = ic[b + 2] = ic[b + 3] = c; izS = (izS + 1) % IZ; izDegisti = true; sonA[w] = A; sonB[w] = B; } }
+                else { sonA[w] = A; sonB[w] = B; }
+                vardi[w] = ciz;
+            }
+            if (izDegisti && Time.frameCount % 2 == 0) { iz.vertices = iv; iz.colors32 = ic; izDegisti = false; }
+            if (a.surtunme > 6000) { Vector3 y = AracGorsel.U(a.surtunmeYer); int n = Mathf.Min(6, (int)(a.surtunme / 22000) + 1); for (int i = 0; i < n; i++) At(kivilcim, y, v * .45f + Random.insideUnitSphere * 3.2f + Vector3.up * 1.6f, Random.Range(.03f, .07f), new Color(1, .72f, .28f, 1), Random.Range(.2f, .6f)); }
+            // motor: radyator buhari -> koyu duman
+            if (a.radyator < .8 || a.motorOldu || a.isi > 112)
+            {
+                Vector3 m = AracGorsel.U(a.merkez) + AracGorsel.U(a.ileri) * 1.45f + AracGorsel.U(a.yukari) * .85f; float g = a.motorOldu ? .22f : .82f, al = a.motorOldu ? .42f : (float)M.Clamp(.10 + (1 - a.radyator) * .35, 0, .45);
+                if (Random.value < dt * (a.motorOldu ? 15 : 11)) At(buhar, m + Random.insideUnitSphere * .28f, v * .15f + Vector3.up * 1.2f + Random.insideUnitSphere * .35f, Random.Range(1.1f, 2.1f), new Color(g, g, g, al), 2.4f);
+            }
+        }
+        public void Cam(Vector3 y, Vector3 v, int n, float yay) { for (int i = 0; i < n; i++) At(camP, y + Vector3.Scale(Random.insideUnitSphere, new Vector3(yay, .28f, .4f)), v * Random.Range(.5f, 1.05f) + Random.insideUnitSphere * 2.6f, Random.Range(.012f, .04f), new Color(.72f, .86f, .88f, .8f), Random.Range(1.4f, 2.6f)); }
+        public void Carp(Vector3 y, Vector3 v, float g)
+        {
+            int n = (int)Mathf.Clamp(g / 9000, 2, 16); for (int i = 0; i < n; i++) { At(kivilcim, y, v * .3f + Random.insideUnitSphere * 5 + Vector3.up, Random.Range(.03f, .08f), new Color(1, .75f, .35f, 1), Random.Range(.2f, .5f)); if (i % 2 == 0) At(parca, y, v * .4f + Random.insideUnitSphere * 4 + Vector3.up * 1.5f, Random.Range(.03f, .09f), Random.value < .5f ? new Color32(18, 18, 20, 255) : new Color32(20, 60, 160, 255), 2.2f); }
+            if (g > 40000) for (int i = 0; i < 5; i++) At(duman, y + Random.insideUnitSphere * .5f, v * .1f + Random.insideUnitSphere * 1.5f, Random.Range(1f, 2.4f), new Color(.6f, .58f, .55f, .28f), 1.3f);
+        }
+        public void Temizle() { foreach (ParticleSystem p in new[] { duman, buhar, kivilcim, camP, parca }) p.Clear(); System.Array.Clear(iv, 0, iv.Length); iz.vertices = iv; }
+    }
+}

@@ -1,0 +1,24 @@
+name: Unity lisansi
+description: Kisisel Unity lisansini etkinlestirir ve UNITY_LICENSE ortam degiskenine yazar
+inputs:
+  email: { required: true }
+  sifre: { required: true }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        wget -qO - https://hub.unity3d.com/linux/keys/public | gpg --dearmor | sudo tee /usr/share/keyrings/Unity_Technologies_ApS.gpg > /dev/null
+        echo "deb [signed-by=/usr/share/keyrings/Unity_Technologies_ApS.gpg] https://hub.unity3d.com/linux/repos/deb stable main" | sudo tee /etc/apt/sources.list.d/unityhub.list > /dev/null
+        sudo apt-get update -qq && sudo apt-get install -y -qq unityhub > /dev/null
+    - shell: bash
+      env:
+        E: ${{ inputs.email }}
+        P: ${{ inputs.sifre }}
+      run: |
+        L=$(dpkg -L unityhub | grep -E '/Unity\.Licensing\.Client$' | head -1)
+        "$L" --activate-ulf --username "$E" --password "$P" > /tmp/lisans.txt 2>&1 || "$L" --activate-all --include-personal --username "$E" --password "$P" > /tmp/lisans.txt 2>&1 || true
+        ULF=$(find "$HOME/.local/share/unity3d" /usr/share/unity3d -name 'Unity_lic.ulf' 2>/dev/null | head -1)
+        if [ -z "$ULF" ]; then echo "::error::Unity lisansi alinamadi (e-posta/sifre dogru mu?)"; grep -iE 'error|invalid|fail' /tmp/lisans.txt | head -5; exit 1; fi
+        while read -r s; do [ -n "$s" ] && echo "::add-mask::$s"; done < "$ULF"
+        { echo 'UNITY_LICENSE<<ULF_EOF'; cat "$ULF"; echo; echo 'ULF_EOF'; } >> "$GITHUB_ENV"

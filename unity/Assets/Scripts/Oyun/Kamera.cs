@@ -1,0 +1,47 @@
+using Ceyobeam.Cekirdek;
+using UnityEngine;
+
+namespace Ceyobeam
+{
+    /// <summary>Takip, serbest, yakin, kaput, surucu ve sabit cekim kameralari. Bos alanda parmak surukleyince bakis doner.</summary>
+    public class Kamera : MonoBehaviour
+    {
+        public static readonly string[] Ad = { "Takip", "Uzak", "Kaput", "Sürücü", "Serbest", "Yol Kenarı" };
+        public int mod; public Camera cam; float yaw, pitch = 14, bakisT, uz = 6.2f, sarsinti; Vector3 yon = Vector3.forward, sabit, yer; bool ilk = true;
+
+        void Awake() { cam = gameObject.AddComponent<Camera>(); gameObject.AddComponent<AudioListener>(); cam.nearClipPlane = .12f; cam.fieldOfView = 60; cam.allowHDR = false; }
+        public void Degistir(int m) { mod = (m + Ad.Length) % Ad.Length; ilk = true; yaw = 0; pitch = mod == 4 ? 12 : 14; }
+        public void Dondur(Vector2 d) { yaw += d.x * .22f; pitch = Mathf.Clamp(pitch - d.y * .16f, -8, 80); bakisT = 2.2f; }
+        public void Yakinlas(float k) { uz = Mathf.Clamp(uz * k, 3.6f, 16); }
+        public void Sars(float g) { sarsinti = Mathf.Min(.5f, Mathf.Max(sarsinti, g)); }
+        public void Ziplat() { ilk = true; }
+
+        public void Guncelle(Arac a, Sehir s, float dt)
+        {
+            Vector3 c = AracGorsel.U(a.merkez), f = AracGorsel.U(a.ileri), u = AracGorsel.U(a.yukari), r = AracGorsel.U(a.sag), v = AracGorsel.U(a.hiz); float hiz = v.magnitude;
+            bakisT -= dt; if (bakisT < 0 && mod != 4) { yaw = Mathf.Lerp(yaw, 0, dt * 2.5f); pitch = Mathf.Lerp(pitch, 14, dt * 2); }
+            Vector3 hedef; Quaternion q; float fov = 60;
+            if (mod == 2 || mod == 3)
+            {
+                Vector3 l = mod == 2 ? new Vector3(0, 1.02f, .95f) : new Vector3(-.37f, 1.08f, -.12f);
+                hedef = c + r * l.x + u * l.y + f * l.z; q = Quaternion.LookRotation(f, u) * Quaternion.Euler(mod == 3 ? Mathf.Clamp(pitch - 12, -30, 40) : 3, yaw, 0); fov = mod == 3 ? 72 : 66;
+                transform.SetPositionAndRotation(hedef, q); cam.nearClipPlane = .06f;
+            }
+            else if (mod == 5)
+            {
+                if (ilk || (sabit - c).magnitude > 60) { Vector3 d = hiz > 3 ? v.normalized : f; d.y = 0; sabit = c + d * 26 + Vector3.Cross(Vector3.up, d) * 6.2f; double h; V3 n; int yz; s.Zemin(sabit.x, sabit.z, out h, out n, out yz); sabit.y = (float)h + 1.5f; ilk = false; }
+                Vector3 b = c + u * .5f - sabit; transform.position = sabit; transform.rotation = Quaternion.LookRotation(b); fov = Mathf.Clamp(2 * Mathf.Atan2(3.6f, b.magnitude) * Mathf.Rad2Deg, 9, 70); cam.nearClipPlane = .12f;
+            }
+            else
+            {
+                cam.nearClipPlane = .12f; Vector3 d = f; d.y = 0; if (hiz > 4) { Vector3 vd = v; vd.y = 0; d = Vector3.Slerp(d.normalized, vd.normalized, a.hizIleri > 0 ? .45f : 0); }
+                if (d.sqrMagnitude < .04f) d = yon; d.Normalize(); if (mod != 4) yon = ilk ? d : Vector3.Slerp(yon, d, 1 - Mathf.Exp(-dt * 4.2f)); else if (ilk) yon = Vector3.forward;
+                float m = uz * (mod == 1 ? 1.75f : 1) + (mod == 4 ? 0 : hiz * .018f); Quaternion k = Quaternion.LookRotation(yon, Vector3.up) * Quaternion.Euler(pitch, yaw, 0);
+                Vector3 bak = c + Vector3.up * .95f; hedef = bak - k * Vector3.forward * m; double h; V3 n; int yz; s.Zemin(hedef.x, hedef.z, out h, out n, out yz); if (hedef.y < h + .35f) hedef.y = (float)h + .35f;
+                yer = hedef; transform.position = yer; transform.rotation = Quaternion.LookRotation(bak - yer); fov = 58 + Mathf.Clamp(hiz * .22f, 0, 14); ilk = false;
+            }
+            cam.fieldOfView = mod == 5 ? fov : Mathf.Lerp(cam.fieldOfView, fov, dt * 4);
+            if (sarsinti > .002f) { transform.position += Random.insideUnitSphere * sarsinti * .35f; transform.rotation *= Quaternion.Euler(Random.insideUnitSphere * sarsinti * 5); sarsinti *= Mathf.Exp(-dt * 6); }
+        }
+    }
+}

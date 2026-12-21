@@ -1,0 +1,133 @@
+using System;
+using System.Collections.Generic;
+using Ceyobeam.Cekirdek;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Ceyobeam
+{
+    /// <summary>Dokunmatik kontroller, gostergeler ve menu. Cok parmakli dokunma dogrudan okunur.</summary>
+    public class Arayuz : MonoBehaviour
+    {
+        class Dugme { public RectTransform r; public Image im; public Action bas; public bool basili, menu; public Color c; public Text t; public Func<bool> secili; public string ad; }
+        readonly List<Dugme> dugmeler = new List<Dugme>(); Oyun o; public Girdi girdi; RectTransform kok, hud, menu; Font font; Sprite yuvar, kutu, ok;
+        Dugme sol, sag, gaz, fren, el; Text hizT, vitesT, hasarT, bilgiT, fpsT, kamT, menuBaslik; Image rpm; float gz, fr, dr, bilgiS, fpsS; int fpsN; readonly List<string> bilgi = new List<string>();
+        readonly Dictionary<int, int> parmak = new Dictionary<int, int>();   // parmak -> 0 bakis, 1 dugme
+        Vector2 fare; float ikiUzak; public bool MenuAcik { get { return menu.gameObject.activeSelf; } }
+        static readonly Color CAM = new Color(.05f, .07f, .10f, .46f), VUR = new Color(1f, .42f, .08f, 1);
+
+        static Sprite Sekil(int n, Func<float, float, float> f, Vector4 kenar)
+        {
+            Texture2D t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp }; Color[] c = new Color[n * n];
+            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) c[j * n + i] = new Color(1, 1, 1, Mathf.Clamp01(f(i + .5f - n / 2f, j + .5f - n / 2f) + .5f)); t.SetPixels(c); t.Apply(false, true);
+            return Sprite.Create(t, new Rect(0, 0, n, n), Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect, kenar);
+        }
+        RectTransform Kutu(string ad, Transform ust, Vector2 cap, Vector2 yer, Vector2 boy)
+        {
+            GameObject g = new GameObject(ad, typeof(RectTransform)); g.transform.SetParent(ust, false); RectTransform r = (RectTransform)g.transform; r.anchorMin = r.anchorMax = r.pivot = cap; r.anchoredPosition = yer; r.sizeDelta = boy; return r;
+        }
+        Image Resim(RectTransform r, Sprite s, Color c) { Image i = r.gameObject.AddComponent<Image>(); i.sprite = s; i.color = c; i.raycastTarget = false; if (s == kutu) i.type = Image.Type.Sliced; return i; }
+        Text Yazi(RectTransform ust, string s, int boy, TextAnchor a, Color c, bool kalin = true)
+        {
+            RectTransform r = Kutu("yazi", ust, Vector2.one * .5f, Vector2.zero, Vector2.zero); r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; Text t = r.gameObject.AddComponent<Text>(); t.font = font; t.text = s; t.fontSize = boy; t.alignment = a; t.color = c; t.fontStyle = kalin ? FontStyle.Bold : FontStyle.Normal; t.raycastTarget = false; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; return t;
+        }
+        Dugme D(string ad, RectTransform ust, Vector2 cap, Vector2 yer, Vector2 boy, Sprite s, string yazi, int punto, Action bas, bool m = false, Func<bool> sec = null)
+        {
+            RectTransform r = Kutu(ad, ust, cap, yer, boy); Dugme d = new Dugme { r = r, im = Resim(r, s, CAM), bas = bas, c = CAM, menu = m, secili = sec, ad = ad }; if (yazi != null) d.t = Yazi(r, yazi, punto, TextAnchor.MiddleCenter, Color.white); dugmeler.Add(d); return d;
+        }
+        void Simge(Dugme d, float aci, float b) { RectTransform r = Kutu("ok", d.r, Vector2.one * .5f, Vector2.zero, Vector2.one * b); Resim(r, ok, Color.white); r.localRotation = Quaternion.Euler(0, 0, aci); }
+
+        public void Kur(Oyun oy)
+        {
+            o = oy; font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); yuvar = Sekil(128, (x, y) => 62 - Mathf.Sqrt(x * x + y * y), Vector4.zero);
+            kutu = Sekil(64, (x, y) => { float a = Mathf.Max(Mathf.Abs(x) - 14, 0), b = Mathf.Max(Mathf.Abs(y) - 14, 0); return 17 - Mathf.Sqrt(a * a + b * b); }, Vector4.one * 22); ok = Sekil(96, (x, y) => Mathf.Min(x + 30, (34 - x) * .5f * 1.05f - Mathf.Abs(y) + 4), Vector4.zero);
+            Canvas c = gameObject.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; CanvasScaler s = gameObject.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1280, 720); s.matchWidthOrHeight = 1;
+            kok = Kutu("guvenli", transform, Vector2.zero, Vector2.zero, Vector2.zero); hud = Kutu("hud", kok, Vector2.zero, Vector2.zero, Vector2.zero); hud.anchorMax = Vector2.one;
+            Vector2 sa = new Vector2(0, 0), sg = new Vector2(1, 0), us = new Vector2(1, 1), ul = new Vector2(0, 1), or = new Vector2(.5f, 0);
+            sol = D("sol", hud, sa, new Vector2(34, 34), new Vector2(168, 168), yuvar, null, 0, null); Simge(sol, 180, 92); sag = D("sag", hud, sa, new Vector2(222, 34), new Vector2(168, 168), yuvar, null, 0, null); Simge(sag, 0, 92);
+            gaz = D("gaz", hud, sg, new Vector2(-34, 34), new Vector2(150, 206), kutu, "GAZ", 32, null); fren = D("fren", hud, sg, new Vector2(-204, 34), new Vector2(150, 150), kutu, "FREN\nGERİ", 25, null); el = D("el", hud, sg, new Vector2(-374, 34), new Vector2(118, 118), yuvar, "EL\nFRENİ", 21, null);
+            Vector2 tb = new Vector2(120, 62); D("menu", hud, us, new Vector2(-24, -20), tb, kutu, "MENÜ", 21, () => Menu(true)); D("sifirla", hud, us, new Vector2(-154, -20), tb, kutu, "SIFIRLA", 21, o.Sifirla); D("cevir", hud, us, new Vector2(-284, -20), tb, kutu, "ÇEVİR", 21, o.Duzelt);
+            D("kamera", hud, us, new Vector2(-24, -92), tb, kutu, "KAMERA", 21, () => { o.kam.Degistir(o.kam.mod + 1); Bildir("Kamera: " + Kamera.Ad[o.kam.mod]); }); D("yavas", hud, us, new Vector2(-154, -92), tb, kutu, "AĞIR\nÇEKİM", 19, () => { o.zaman = o.zaman > .9f ? .25f : o.zaman > .2f ? .08f : 1; Bildir(o.zaman > .9f ? "Normal hız" : "Ağır çekim " + (o.zaman > .2f ? "1/4" : "1/12")); }, false, () => o.zaman < .9f); D("far", hud, us, new Vector2(-284, -92), tb, kutu, "FAR", 21, () => o.far = !o.far, false, () => o.far);
+            // gosterge
+            RectTransform g = Kutu("gosterge", hud, or, new Vector2(0, 22), new Vector2(270, 118)); Resim(g, kutu, new Color(.04f, .05f, .08f, .55f)); hizT = Yazi(g, "0", 62, TextAnchor.UpperCenter, Color.white); hizT.rectTransform.offsetMin = new Vector2(-40, 0); hizT.rectTransform.offsetMax = new Vector2(-40, -2);
+            Text km = Yazi(g, "km/s", 20, TextAnchor.UpperRight, new Color(.75f, .8f, .86f), false); km.rectTransform.offsetMax = new Vector2(-20, -40); vitesT = Yazi(g, "D1", 26, TextAnchor.UpperRight, VUR); vitesT.rectTransform.offsetMax = new Vector2(-20, -8);
+            RectTransform rz = Kutu("devir", g, sa, new Vector2(18, 16), new Vector2(234, 12)); Resim(rz, kutu, new Color(1, 1, 1, .16f)); RectTransform rd = Kutu("dolu", rz, sa, Vector2.zero, new Vector2(0, 12)); rpm = Resim(rd, null, VUR);
+            RectTransform h = Kutu("hasar", hud, ul, new Vector2(24, -20), new Vector2(230, 62)); Resim(h, kutu, new Color(.04f, .05f, .08f, .50f)); hasarT = Yazi(h, "", 21, TextAnchor.MiddleCenter, Color.white);
+            RectTransform f = Kutu("fps", hud, ul, new Vector2(30, -86), new Vector2(230, 26)); fpsT = Yazi(f, "", 16, TextAnchor.MiddleLeft, new Color(1, 1, 1, .7f), false);
+            RectTransform b = Kutu("bilgi", hud, new Vector2(.5f, 1), new Vector2(0, -26), new Vector2(600, 130)); bilgiT = Yazi(b, "", 27, TextAnchor.UpperCenter, Color.white); bilgiT.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, .75f);
+            MenuKur(); Menu(true); GuvenliAlan();
+        }
+
+        void MenuKur()
+        {
+            menu = Kutu("menu", kok, Vector2.zero, Vector2.zero, Vector2.zero); menu.anchorMax = Vector2.one; menu.offsetMin = new Vector2(-300, -100); menu.offsetMax = new Vector2(300, 100); Resim(menu, null, new Color(.02f, .03f, .05f, .74f));
+            RectTransform p = Kutu("panel", menu, Vector2.one * .5f, Vector2.zero, new Vector2(1120, 640)); Vector2 ul = new Vector2(0, 1);
+            RectTransform bs = Kutu("baslik", p, ul, new Vector2(0, 4), new Vector2(520, 84)); menuBaslik = Yazi(bs, "CEYOBEAM", 66, TextAnchor.MiddleLeft, Color.white); RectTransform al = Kutu("alt", p, ul, new Vector2(4, -76), new Vector2(520, 30)); Yazi(al, "Bavara M Sport  •  gerçek hasar fiziği", 20, TextAnchor.MiddleLeft, new Color(1, .62f, .32f), false);
+            Vector2 b = new Vector2(500, 64);
+            Dugme dv = D("devam", p, ul, new Vector2(0, -128), new Vector2(500, 82), kutu, "SÜR", 34, () => Menu(false), true); dv.c = VUR;
+            Baslik(p, 0, -226, "NEREDE?"); for (int i = 0; i < o.sehir.noktalar.Count; i++) { int k = i; D("konum" + i, p, ul, new Vector2(0, -262 - i * 60), new Vector2(500, 52), kutu, o.sehir.noktalar[i].Key, 23, () => { o.Isinla(k); Menu(false); }, true, () => o.konum == k); }
+            Baslik(p, 580, -10, "GRAFİK"); for (int i = 0; i < 3; i++) { int k = i; D("grafik" + i, p, ul, new Vector2(580 + i * 182, -46), new Vector2(172, 72), kutu, Ayar.GrafikAd[i], 25, () => Ayar.Grafik = k, true, () => Ayar.Grafik == k); }
+            Baslik(p, 580, -140, "SÜRÜŞ DESTEĞİ (ABS, çekiş, denge)"); Ikili(p, -176, "destek", "Açık", "Kapalı", () => Ayar.Destek, v => Ayar.Destek = v);
+            Baslik(p, 580, -258, "DİREKSİYON"); Ikili(p, -294, "egim", "Telefonu eğ", "Düğmeler", () => Ayar.Egim, v => Ayar.Egim = v);
+            Baslik(p, 580, -376, "SES"); Ikili(p, -412, "ses", "Açık", "Kapalı", () => Ayar.Ses, v => Ayar.Ses = v);
+            D("onar", p, ul, new Vector2(580, -506), new Vector2(263, 60), kutu, "Haritayı onar", 22, () => { o.HaritaOnar(); Menu(false); }, true); D("tamir", p, ul, new Vector2(853, -506), new Vector2(263, 60), kutu, "Aracı tamir et", 22, () => { o.Sifirla(); Menu(false); }, true);
+        }
+        void Baslik(RectTransform p, float x, float y, string s) { RectTransform r = Kutu("b", p, new Vector2(0, 1), new Vector2(x + 4, y), new Vector2(500, 30)); Yazi(r, s, 18, TextAnchor.MiddleLeft, new Color(.68f, .75f, .84f)); }
+        void Ikili(RectTransform p, float y, string ad, string a, string b, Func<bool> al, Action<bool> ver)
+        { D(ad + "1", p, new Vector2(0, 1), new Vector2(580, y), new Vector2(263, 64), kutu, a, 23, () => ver(true), true, () => al()); D(ad + "0", p, new Vector2(0, 1), new Vector2(853, y), new Vector2(263, 64), kutu, b, 23, () => ver(false), true, () => !al()); }
+
+        bool ilk = true;
+        public void Menu(bool ac) { menu.gameObject.SetActive(ac); hud.gameObject.SetActive(!ac); o.duraklat = ac; foreach (Dugme d in dugmeler) d.basili = false; parmak.Clear(); gz = fr = dr = 0; if (!ac && ilk) { ilk = false; Bildir("Boş alana parmağını sürükle: kamera döner"); } }
+        public void Bildir(string s) { bilgi.Add(s); if (bilgi.Count > 3) bilgi.RemoveAt(0); bilgiT.text = string.Join("\n", bilgi.ToArray()); bilgiS = 2.6f; }
+
+        Rect guv; int sw, sh;
+        void GuvenliAlan()
+        {
+            Rect r = Screen.safeArea; if (r == guv && sw == Screen.width && sh == Screen.height) return; guv = r; sw = Screen.width; sh = Screen.height;
+            kok.anchorMin = new Vector2(r.xMin / sw, r.yMin / sh); kok.anchorMax = new Vector2(r.xMax / sw, r.yMax / sh); kok.offsetMin = kok.offsetMax = Vector2.zero;
+        }
+
+        Dugme Bul(Vector2 p) { bool m = MenuAcik; for (int i = dugmeler.Count - 1; i >= 0; i--) { Dugme d = dugmeler[i]; if (d.menu == m && RectTransformUtility.RectangleContainsScreenPoint(d.r, p, null)) return d; } return null; }
+        /// <summary>Test robotu gercek dugme yolunu kullanir.</summary>
+        public bool Bas(string ad) { foreach (Dugme d in dugmeler) if (d.ad == ad && d.menu == MenuAcik && d.bas != null) { d.bas(); return true; } return false; }
+
+        void Nokta(int id, Vector2 p, Vector2 delta, bool basla)
+        {
+            Dugme d = Bul(p);
+            if (basla) { parmak[id] = d != null ? 1 : 0; if (d != null && d.bas != null) { d.basili = true; d.bas(); return; } }
+            int t; if (!parmak.TryGetValue(id, out t)) return; if (t == 1) { if (d != null && d.bas == null) d.basili = true; } else if (!MenuAcik) o.kam.Dondur(delta * (720f / Screen.height));
+        }
+
+        public void Oku()
+        {
+            GuvenliAlan(); foreach (Dugme d in dugmeler) d.basili = false;
+            for (int i = 0; i < Input.touchCount; i++) { Touch t = Input.GetTouch(i); if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) { parmak.Remove(t.fingerId); continue; } Nokta(t.fingerId, t.position, t.deltaPosition, t.phase == TouchPhase.Began); }
+            if (Input.touchCount == 0) { Vector2 m = Input.mousePosition; if (Input.GetMouseButton(0)) Nokta(-1, m, m - fare, Input.GetMouseButtonDown(0)); else parmak.Remove(-1); fare = m; }
+            // bos alanda iki parmak: yakinlastir
+            int n = 0; Vector2 a = Vector2.zero, b = Vector2.zero; for (int i = 0; i < Input.touchCount; i++) { Touch t = Input.GetTouch(i); int k; if (parmak.TryGetValue(t.fingerId, out k) && k == 0) { if (n == 0) a = t.position; else b = t.position; n++; } }
+            if (n == 2) { float u = (a - b).magnitude; if (ikiUzak > 1 && u > 1) o.kam.Yakinlas(ikiUzak / u); ikiUzak = u; } else ikiUzak = 0;
+            if (Input.GetKeyDown(KeyCode.Escape)) Menu(!MenuAcik);
+            float dt = Mathf.Min(Time.unscaledDeltaTime, .05f); if (MenuAcik) { girdi = default(Girdi); }
+            else
+            {
+                float g = gaz.basili || Input.GetKey(KeyCode.W) ? 1 : 0, f = fren.basili || Input.GetKey(KeyCode.S) ? 1 : 0, d = (sag.basili || Input.GetKey(KeyCode.D) ? 1 : 0) - (sol.basili || Input.GetKey(KeyCode.A) ? 1 : 0);
+                if (Ayar.Egim) d = Mathf.Clamp(Mathf.Abs(Input.acceleration.x) < .03f ? 0 : Input.acceleration.x * 2.3f, -1, 1);
+                gz = Mathf.MoveTowards(gz, g, dt * (g > gz ? 5 : 9)); fr = Mathf.MoveTowards(fr, f, dt * (f > fr ? 6 : 10)); dr = Mathf.MoveTowards(dr, d, dt * 7);
+                girdi = new Girdi { gaz = gz, fren = fr, direksiyon = dr, elFreni = el.basili || Input.GetKey(KeyCode.Space) ? 1 : 0 };
+                if (Input.GetKeyDown(KeyCode.R)) o.Sifirla(); if (Input.GetKeyDown(KeyCode.C)) Bas("kamera");
+            }
+            foreach (Dugme d in dugmeler) { Color c = d.secili != null && d.secili() ? VUR : d.c; if (d.basili) c = Color.Lerp(c, Color.white, .45f); if (d.im.color != c) d.im.color = c; }
+        }
+
+        int sHiz = -1, sHasar = -1, sV = -9;
+        public void Guncelle(Arac a, float dt)
+        {
+            int h = Mathf.RoundToInt((float)Math.Abs(a.hizIleri) * 3.6f); if (h != sHiz) { sHiz = h; hizT.text = h.ToString(); }
+            int v = a.vites; if (v != sV) { sV = v; vitesT.text = v == 0 ? "R" : v == 1 ? "N" : "D" + (v - 1); }
+            rpm.rectTransform.sizeDelta = new Vector2(234 * Mathf.Clamp01((float)a.devir / 7400), 12); rpm.color = a.devir > 6600 ? new Color(1, .12f, .08f) : VUR;
+            int y = Time.frameCount % 10 == 0 ? Mathf.RoundToInt((float)a.HasarYuzde()) : sHasar; if (y != sHasar && y >= 0) { sHasar = y; hasarT.text = "HASAR  %" + y; hasarT.color = Color.Lerp(Color.white, new Color(1, .3f, .2f), y / 60f); }
+            if (bilgiS > 0) { bilgiS -= dt; bilgiT.color = new Color(1, 1, 1, Mathf.Clamp01(bilgiS * 2)); if (bilgiS <= 0) { bilgi.Clear(); bilgiT.text = ""; } }
+            fpsS += Time.unscaledDeltaTime; fpsN++; if (fpsS > .5f) { fpsT.text = Ayar.Fps ? Mathf.RoundToInt(fpsN / fpsS) + " FPS   fizik " + o.fizikMs.ToString("0.0") + " ms" : ""; fpsS = 0; fpsN = 0; }
+        }
+    }
+}

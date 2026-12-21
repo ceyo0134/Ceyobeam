@@ -1,0 +1,74 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using Ceyobeam.Cekirdek;
+using UnityEngine;
+
+namespace Ceyobeam
+{
+    /// <summary>
+    /// "-test -shotdir klasor" ile (ya da Android'de com.ceyo test dosyasiyla) calisan otomatik deneme:
+    /// surus, carpisma, takla, kopan parcalar, kameralar, menu ve grafik kademeleri; ekran goruntusu + sonuc dosyasi yazar.
+    /// </summary>
+    public class TestRobotu : MonoBehaviour
+    {
+        Oyun o; string dir; readonly List<string> sonuc = new List<string>(); int hata, kaldi; Girdi g; float dt = 1 / 30f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Basla()
+        {
+            string[] a = Environment.GetCommandLineArgs(); string d = null; for (int i = 0; i < a.Length; i++) if (a[i] == "-shotdir" && i + 1 < a.Length) d = a[i + 1]; bool t = Array.IndexOf(a, "-test") >= 0;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            string f = Path.Combine(Application.persistentDataPath, "test.txt"); if (File.Exists(f)) { t = true; d = Path.Combine(Application.persistentDataPath, "shots"); File.Delete(f); }
+#endif
+            if (!t) return; TestRobotu r = new GameObject("TestRobotu").AddComponent<TestRobotu>(); r.dir = d ?? "shots"; Directory.CreateDirectory(r.dir);
+        }
+        void Log(string m, string s, LogType t) { if (t == LogType.Error || t == LogType.Exception || t == LogType.Assert) { hata++; sonuc.Add("KONSOL HATASI: " + m + "\n" + s); } }
+        void Yaz(string s) { sonuc.Add(s); Debug.Log("[TEST] " + s); File.WriteAllLines(Path.Combine(dir, "sonuc.txt"), sonuc.ToArray()); }
+        void Kontrol(string ad, bool ok, string ek = "") { if (!ok) kaldi++; Yaz((ok ? "GECTI  " : "KALDI  ") + ad + (ek != "" ? "  (" + ek + ")" : "")); }
+
+        IEnumerator Cek(string ad)
+        {
+            yield return new WaitForEndOfFrame(); Texture2D t = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); t.Apply(false); File.WriteAllBytes(Path.Combine(dir, ad + ".jpg"), t.EncodeToJPG(82)); Destroy(t);
+        }
+        IEnumerator Sur(float sn, float gaz, float dir_ = 0, float fren = 0, float el = 0) { g = new Girdi { gaz = gaz, direksiyon = dir_, fren = fren, elFreni = el }; for (float t = 0; t < sn; t += dt * o.zaman) yield return null; }
+        void Koy(double x, double z, double yaw, double kmh, double y = 0) { o.Isinla(o.konum); double h; V3 n; int yz; o.sehir.Zemin(x, z, out h, out n, out yz); o.arac.Sifirla(new V3(x, h + y, z), yaw, kmh / 3.6); o.kam.Ziplat(); }
+        string Parca() { string s = ""; for (int p = 1; p < 13; p++) { if (o.arac.kopuk[p]) s += " kopuk" + p; else if (o.arac.kilitAcik[p]) s += " acik" + p; } for (int w = 0; w < 4; w++) if (o.arac.tekerKopuk[w]) s += " teker" + w; return s; }
+
+        IEnumerator Start()
+        {
+            Application.logMessageReceived += Log; o = Oyun.I; while (o == null || o.ui == null) { yield return null; o = Oyun.I; }
+            o.bot = () => g; o.botDt = dt; for (int i = 0; i < 6; i++) yield return null; Arac a = o.arac;
+            Kontrol("varsayilan grafik Dusuk", PlayerPrefs.HasKey("grafik") || Ayar.Grafik == 0); yield return Cek("01_menu"); Kontrol("menuden SUR", o.ui.Bas("devam") && !o.duraklat);
+            yield return Sur(1, 0, 0, 0, 1); yield return Cek("02_sehir_dusuk"); Kontrol("durus", a.hiz.Len < .1, "v " + a.hiz.Len.ToString("0.000"));
+            yield return Sur(5, 1); double v5 = a.hizIleri * 3.6; Kontrol("hizlanma 5 sn", v5 > 80, v5.ToString("0") + " km/s"); yield return Cek("03_surus"); Vector3 y0 = AracGorsel.U(a.merkez); yield return Sur(4.5f, 0, 0, 1); Kontrol("fren", a.hiz.Len < 3, "durma mesafesi " + (AracGorsel.U(a.merkez) - y0).magnitude.ToString("0") + " m");
+            yield return Sur(1.5f, 0, 0, 1); Kontrol("geri vites", a.hizIleri < -1, (a.hizIleri * 3.6).ToString("0.0") + " km/s");
+            // viraj ve el freni
+            Koy(0, -470, Math.PI, 60); yield return Sur(1.4f, .4f, 1); V3 f0 = a.ileri; yield return Sur(.6f, .4f, 1); Kontrol("saga donus", a.sapma > .25, "yaw " + a.sapma.ToString("0.00")); Koy(0, -470, Math.PI, 60); yield return Sur(1.4f, .4f, -1); Kontrol("sola donus", a.sapma < -.25, "yaw " + a.sapma.ToString("0.00"));
+            Koy(20, -470, Math.PI, 80); yield return Sur(.5f, 0, 1); yield return Sur(1.1f, 0, 1, 0, 1); Kontrol("el freni savurma", Math.Abs(Math.Atan2(a.yanal, a.hizIleri)) > .25, "kayma acisi " + (Math.Atan2(a.yanal, a.hizIleri) * 57.3).ToString("0")); yield return Cek("04_elfreni");
+            // kameralar
+            Koy(4, -80, 0, 50); for (int k = 0; k < Kamera.Ad.Length; k++) { yield return Sur(.5f, .3f); yield return Cek("05_kamera_" + k); Kontrol("kamera " + Kamera.Ad[k], o.kam.mod == k); o.ui.Bas("kamera"); }
+            // carpismalar: hiz ve aci serisi
+            double[] hizlar = { 30, 60, 90, 130 }; double onceki = -1; for (int i = 0; i < 4; i++)
+            {
+                Koy(0, -676, Math.PI, hizlar[i]); o.kam.Degistir(0); o.kam.Dondur(new Vector2(560, -20)); yield return Sur(.28f, 0); if (i == 1) yield return Cek("06_duvar60_an"); yield return Sur(2.2f, 0, 0, 0); o.kam.Dondur(new Vector2(130, 0)); yield return null; yield return Cek("06_duvar" + hizlar[i]); double h = a.HasarYuzde(); Kontrol("duvar " + hizlar[i] + " km/s", h > onceki, "hasar %" + h.ToString("0") + Parca()); onceki = h;
+            }
+            Koy(32.2 - 1.3, -622, Math.PI, 90); o.kam.Dondur(new Vector2(500, 0)); yield return Sur(2.5f, 0); yield return Cek("07_ofset90"); Kontrol("ofset 90", a.HasarYuzde() > 15, "hasar %" + a.HasarYuzde().ToString("0") + Parca());
+            Koy(84, -626, Math.PI, 70); o.kam.Dondur(new Vector2(620, 0)); yield return Sur(2.5f, 0); yield return Cek("08_direk70"); Kontrol("direk 70", a.HasarYuzde() > 10, "hasar %" + a.HasarYuzde().ToString("0") + Parca());
+            Koy(-62.2 - .95, -505, Math.PI, 105); bool ters = false; g = default(Girdi); for (float t = 0; t < 7; t += dt) { if (a.yukari.y < 0) ters = true; if (t > 1.62f && t < 1.62f + dt) yield return Cek("09_takla_an"); yield return null; } yield return Cek("09_takla"); Kontrol("takla", ters, "hasar %" + a.HasarYuzde().ToString("0") + Parca()); o.ui.Bas("cevir"); yield return Sur(1.5f, 0, 0, 0, 1); Kontrol("cevir dugmesi", a.yukari.y > .8);
+            Koy(-120, -470, Math.PI, 95); yield return Sur(4.4f, 1); yield return Cek("10_kopru_ucus"); yield return Sur(3.5f, 0); yield return Cek("10_kopru_son"); Kontrol("kopruden atlama", a.HasarYuzde() > 2, "hasar %" + a.HasarYuzde().ToString("0") + Parca());
+            // esya devirme
+            int d0; o.sayac.TryGetValue("DirekKirildi", out d0); Koy(-20, -622, Math.PI, 60); yield return Sur(1.2f, 0); yield return Cek("11_variller"); int d1; o.sayac.TryGetValue("DirekKirildi", out d1); Kontrol("variller savruldu", d1 > d0, (d1 - d0) + " esya");
+            Koy(425, 0, Math.PI / 2, 40); yield return Sur(6, .7f); yield return Cek("12_arazi"); Kontrol("arazi", a.merkez.x > 440, "x " + a.merkez.x.ToString("0") + " y " + a.merkez.y.ToString("0.0"));
+            // agir cekim, sifirlama, harita onarma
+            o.ui.Bas("yavas"); Kontrol("agir cekim", o.zaman < .5f); o.ui.Bas("yavas"); o.ui.Bas("yavas"); Kontrol("normal hiz", o.zaman > .9f); o.ui.Bas("sifirla"); yield return Sur(1, 0, 0, 0, 1); Kontrol("sifirlama tamir eder", a.HasarYuzde() < 1); o.HaritaOnar(); Kontrol("harita onarildi", o.sehir.cisimler.hepsi.TrueForAll(c => !c.yikildi));
+            // grafik kademeleri
+            for (int k = 0; k < 3; k++) { o.Isinla(0); o.ui.Menu(true); Kontrol("grafik menusu " + Ayar.GrafikAd[k], o.ui.Bas("grafik" + k) && Ayar.Grafik == k); if (k == 2) { for (int q = 0; q < 3; q++) yield return null; yield return Cek("13_menu_yuksek"); } o.ui.Menu(false); if (k == 2) o.ui.Bas("far"); o.kam.Dondur(new Vector2(640, 10)); yield return Sur(1.2f, 0, 0, 0, 1); yield return Cek("13_grafik_" + k); }
+            Koy(4, -60, 0, 0); o.kam.Dondur(new Vector2(170, 30)); yield return Sur(.7f, 0, 0, 0, 1); yield return Cek("14_cadde_yuksek"); Koy(0, -676, Math.PI, 75); o.kam.Dondur(new Vector2(560, 10)); yield return Sur(2.5f, 0); yield return Cek("15_yuksek_hasar"); o.kam.Dondur(new Vector2(-330, 0)); yield return null; yield return Cek("15_yuksek_hasar2");
+            // uzun rastgele surus: patlama / NaN denetimi
+            o.Isinla(0); System.Random r = new System.Random(3); bool nan = false; for (int i = 0; i < 24; i++) { yield return Sur(1.2f, (float)r.NextDouble() < .8f ? 1 : 0, (float)r.NextDouble() * 2 - 1, r.NextDouble() < .15 ? 1 : 0); if (double.IsNaN(a.merkez.x) || a.hiz.Len > 120) { nan = true; break; } } yield return Cek("16_rastgele"); Kontrol("rastgele surus kararli", !nan, "hasar %" + a.HasarYuzde().ToString("0") + Parca());
+            Ayar.Grafik = 0; Kontrol("konsol hatasiz", hata == 0, hata + " hata"); Yaz("fizik " + o.fizikMs.ToString("0.00") + " ms/kare"); Yaz(kaldi == 0 && hata == 0 ? "SONUC: BASARILI" : "SONUC: " + kaldi + " KALDI, " + hata + " HATA"); yield return null; Application.Quit(kaldi == 0 && hata == 0 ? 0 : 3);
+        }
+    }
+}

@@ -1,0 +1,69 @@
+name: Ceyobeam Unity
+on:
+  push:
+    branches: [unity]
+    paths: ['unity/**', '.github/workflows/unity.yml', '.github/actions/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ceyobeam-unity
+  cancel-in-progress: true
+env:
+  SURUM: 6000.3.8f1
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        with: { large-packages: false, tool-cache: false }
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/unity-lisans
+        with: { email: '${{ secrets.UNITY_EMAIL }}', sifre: '${{ secrets.UNITY_PASSWORD }}' }
+      - uses: actions/cache@v4
+        with: { path: unity/Library, key: 'CB-Linux-${{ github.sha }}', restore-keys: CB-Linux- }
+      - name: Linux test surumunu derle
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ env.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with: { projectPath: unity, unityVersion: '${{ env.SURUM }}', targetPlatform: StandaloneLinux64, buildName: Ceyobeam, buildMethod: Derleme.Linux, versioning: None, allowDirtyBuild: true }
+      - name: Oyunu calistir ve test et
+        id: oyna
+        run: |
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglu1-mesa > /dev/null
+          sudo chown -R "$USER" build; mkdir -p shots
+          EXE=$(find build -maxdepth 3 -type f -name 'Ceyobeam*' ! -name '*.so' ! -name '*.apk' | head -1); chmod +x "$EXE"
+          set +e
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 2700 xvfb-run -a -s "-screen 0 1280x720x24" "$EXE" -test -shotdir "$PWD/shots" -screen-width 960 -screen-height 540 -screen-fullscreen 0 -force-glcore -logFile "$PWD/shots/oyun.log"
+          echo "cikis kodu $?" | tee shots/cikis.txt; cat shots/sonuc.txt
+          grep -q 'SONUC: BASARILI' shots/sonuc.txt
+      - name: Sonuclari dala yaz
+        if: always()
+        run: |
+          mkdir -p shots && cd shots && tail -c 150000 oyun.log > oyun_son.log 2>/dev/null; rm -f oyun.log
+          git init -q && git checkout -q -b test-sonuc && git add -A && git -c user.name=ceyo-bot -c user.email=bot@users.noreply.github.com commit -qm "test ${{ github.run_number }}" --allow-empty
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" test-sonuc
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        with: { large-packages: false, tool-cache: false }
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/unity-lisans
+        with: { email: '${{ secrets.UNITY_EMAIL }}', sifre: '${{ secrets.UNITY_PASSWORD }}' }
+      - uses: actions/cache@v4
+        with: { path: unity/Library, key: 'CB-Android-${{ github.sha }}', restore-keys: CB-Android- }
+      - name: APK derle
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ env.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with: { projectPath: unity, unityVersion: '${{ env.SURUM }}', targetPlatform: Android, androidExportType: androidPackage, buildName: Ceyobeam, buildMethod: Derleme.Android, versioning: None, allowDirtyBuild: true, customParameters: '-ceyoSurum 1.${{ github.run_number }}' }
+      - run: sudo chown -R "$USER" build && ls -la build/Android
+      - uses: actions/upload-artifact@v4
+        with: { name: Ceyobeam-apk, path: build/Android/*.apk, retention-days: 5, if-no-files-found: error }
