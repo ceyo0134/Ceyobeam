@@ -7,7 +7,7 @@ on:
 jobs:
   kontrol:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - name: Gerekli gizli bilgiler tanimli mi
         env:
