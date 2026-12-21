@@ -117,7 +117,7 @@ def kit(ids, keep, ratio, mat, part, sx=.93, dy=0.):
 kit((10,), lambda c: c[:, 2] > .55, .38, 11, 0, .92, -.015)
 INT = (16, 13, 14, 15)
 door = lambda c: (np.abs(c[:, 0]) > .66) & (c[:, 1] < .97) & (c[:, 2] < .74) & (c[:, 2] > -1.05)
-inb = lambda c: (c[:, 2] > -1.62) & (c[:, 2] < .86) & (np.abs(c[:, 0]) < .80)
+inb = lambda c: (c[:, 2] > -1.62) & (c[:, 2] < .86) & (np.abs(c[:, 0]) < .80) & (c[:, 1] < 1.22)
 kit(INT, lambda c: inb(c) & ~door(c), .26, 10, 0, .93, -.01)
 for sg, p in ((-1, 0), (1, 1)):
     kit(INT, lambda c: door(c) & (c[:, 0] * sg > 0) & (c[:, 2] > -.36), .3, 10, 5 + p, .93)

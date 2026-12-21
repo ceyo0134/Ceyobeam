@@ -7,7 +7,7 @@ namespace Ceyobeam
     public class Kamera : MonoBehaviour
     {
         public static readonly string[] Ad = { "Takip", "Uzak", "Kaput", "Sürücü", "Serbest", "Yol Kenarı" };
-        public int mod; public Camera cam; float yaw, pitch = 14, bakisT, uz = 6.2f, sarsinti; Vector3 yon = Vector3.forward, sabit, yer; bool ilk = true;
+        public int mod; public Camera cam; float yaw, pitch = 14, bakisT, uz = 6.2f, sarsinti; const float kisa = 1; Vector3 yon = Vector3.forward, sabit, yer; bool ilk = true;
 
         void Awake() { cam = gameObject.AddComponent<Camera>(); gameObject.AddComponent<AudioListener>(); cam.nearClipPlane = .12f; cam.fieldOfView = 60; cam.allowHDR = false; }
         public void Degistir(int m) { mod = (m + Ad.Length) % Ad.Length; ilk = true; yaw = 0; pitch = mod == 4 ? 12 : 14; }
@@ -36,8 +36,9 @@ namespace Ceyobeam
             {
                 cam.nearClipPlane = .12f; Vector3 d = f; d.y = 0; if (hiz > 4) { Vector3 vd = v; vd.y = 0; d = Vector3.Slerp(d.normalized, vd.normalized, a.hizIleri > 0 ? .45f : 0); }
                 if (d.sqrMagnitude < .04f) d = yon; d.Normalize(); if (mod != 4) yon = ilk ? d : Vector3.Slerp(yon, d, 1 - Mathf.Exp(-dt * 4.2f)); else if (ilk) yon = Vector3.forward;
-                float m = uz * (mod == 1 ? 1.75f : 1) + (mod == 4 ? 0 : hiz * .018f); Quaternion k = Quaternion.LookRotation(yon, Vector3.up) * Quaternion.Euler(pitch, yaw, 0);
-                Vector3 bak = c + Vector3.up * .95f; hedef = bak - k * Vector3.forward * m; double h; V3 n; int yz; s.Zemin(hedef.x, hedef.z, out h, out n, out yz); if (hedef.y < h + .35f) hedef.y = (float)h + .35f;
+                float m = kisa * uz * (mod == 1 ? 1.75f : 1) + (mod == 4 ? 0 : hiz * .018f); Quaternion k = Quaternion.LookRotation(yon, Vector3.up) * Quaternion.Euler(pitch, yaw, 0);
+                Vector3 bak = c + Vector3.up * .95f; hedef = bak - k * Vector3.forward * m; double h; V3 n; int yz; s.Zemin(hedef.x, hedef.z, out h, out n, out yz); float pay = (float)s.cisimler.Engel(new V3(bak.x, bak.y, bak.z), new V3(hedef.x, hedef.y, hedef.z)); if (pay < 1) hedef = bak + (hedef - bak) * Mathf.Max(.22f, pay);
+                if (hedef.y < h + .35f) hedef.y = (float)h + .35f;
                 yer = hedef; transform.position = yer; transform.rotation = Quaternion.LookRotation(bak - yer); fov = 58 + Mathf.Clamp(hiz * .22f, 0, 14); ilk = false;
             }
             cam.fieldOfView = mod == 5 ? fov : Mathf.Lerp(cam.fieldOfView, fov, dt * 4);

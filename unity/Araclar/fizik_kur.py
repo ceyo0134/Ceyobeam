@@ -103,12 +103,12 @@ eng = [i for t, i in tag.items() if t.startswith('eng')]
 def frame_yield(a, b):
     z = (pos[a, 2] + pos[b, 2]) / 2; y = (pos[a, 1] + pos[b, 1]) / 2
     if z > 1.6: v = 15000
-    elif z > 1.2: v = 22000
-    elif z > .95: v = 34000
-    elif z > -1.3: v = 125000 if abs(pos[a, 2] - pos[b, 2]) > abs(pos[a, 0] - pos[b, 0]) else 55000
+    elif z > 1.2: v = 27000
+    elif z > .95: v = 44000
+    elif z > -1.3: v = 88000 if abs(pos[a, 2] - pos[b, 2]) > abs(pos[a, 0] - pos[b, 0]) else 42000
     elif z > -1.6: v = 36000
     else: v = 17000
-    if y > 1.0 and z > -1.4: v = 48000
+    if y > 1.0 and z > -1.4: v = 32000
     return v
 for a in range(nF):
     for b in range(a + 1, nF):
@@ -118,13 +118,14 @@ for a in range(nF):
             if L < .42 and pos[b if ea else a, 1] < .55: link(a, b, 0, 5e5, .15, 24000, .9, 0)
             continue
         lim = .64 if pos[a, 2] > .95 and pos[b, 2] > .95 else .72
+        if -1.3 < pos[a, 2] < .95 and -1.3 < pos[b, 2] < .95: lim = .96
         if L < lim: link(a, b, 0, 3.2e6 if -1.3 < (pos[a, 2] + pos[b, 2]) / 2 < .95 else 1.7e6, .05, frame_yield(a, b), .75, 0)
 for s in 'LR':
     for a, b in (('Am', 'Bm'), ('si0', 'Bm'), ('Bm', 'Qm'), ('Am', 'At'), ('Ah', 'Bt'), ('Bt', 'Ct'), ('Ct', 'Cm'), ('Ct', 'Qs'), ('Bm', 'Bt'), ('si2', 'Bt'), ('Bm', 'At'), ('Qm', 'Ct'), ('Cm', 'Bt')):
-        link(tag[a + s], tag[b + s], 0, 2.4e6, .05, 60000, .75, 0)
+        link(tag[a + s], tag[b + s], 0, 2.4e6, .05, 40000, .75, 0)
     o = 'R' if s == 'L' else 'L'
     for a, b in (('Am', 'Am'), ('At', 'At'), ('Bt', 'Bt'), ('Ct', 'Ct'), ('Cm', 'Cm'), ('Bm', 'fl3'), ('Am', 'At'), ('f2AP', 'f2AP'), ('b0AP', 'b0AP'), ('Qs', 'Qs'), ('b2AP', 'b2AP'), ('f0AP', 'f0AP'), ('At', 'Bt'), ('Bt', 'Ct'), ('Qm', 'Qm'), ('Bm', 'Bm')):
-        link(tag[a + s], tag[b + o], 0, 2.0e6, .05, 45000, .75, 0)
+        link(tag[a + s], tag[b + o], 0, 2.0e6, .05, 32000, .75, 0)
 # motor: ezilen on, motora dayanir
 for e in ('eng0L_', 'eng0H_', 'eng1L_', 'eng1H_'):
     for s in 'LR':

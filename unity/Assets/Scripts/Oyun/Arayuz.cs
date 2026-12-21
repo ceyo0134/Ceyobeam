@@ -33,7 +33,7 @@ namespace Ceyobeam
         }
         Dugme D(string ad, RectTransform ust, Vector2 cap, Vector2 yer, Vector2 boy, Sprite s, string yazi, int punto, Action bas, bool m = false, Func<bool> sec = null)
         {
-            RectTransform r = Kutu(ad, ust, cap, yer, boy); Dugme d = new Dugme { r = r, im = Resim(r, s, CAM), bas = bas, c = CAM, menu = m, secili = sec, ad = ad }; if (yazi != null) d.t = Yazi(r, yazi, punto, TextAnchor.MiddleCenter, Color.white); dugmeler.Add(d); return d;
+            RectTransform r = Kutu(ad, ust, cap, yer, boy); Dugme d = new Dugme { r = r, im = Resim(r, s, CAM), bas = bas, c = m ? new Color(.17f, .21f, .28f, .94f) : CAM, menu = m, secili = sec, ad = ad }; if (yazi != null) d.t = Yazi(r, yazi, punto, TextAnchor.MiddleCenter, Color.white); dugmeler.Add(d); return d;
         }
         void Simge(Dugme d, float aci, float b) { RectTransform r = Kutu("ok", d.r, Vector2.one * .5f, Vector2.zero, Vector2.one * b); Resim(r, ok, Color.white); r.localRotation = Quaternion.Euler(0, 0, aci); }
 
@@ -54,13 +54,31 @@ namespace Ceyobeam
             RectTransform rz = Kutu("devir", g, sa, new Vector2(18, 16), new Vector2(234, 12)); Resim(rz, kutu, new Color(1, 1, 1, .16f)); RectTransform rd = Kutu("dolu", rz, sa, Vector2.zero, new Vector2(0, 12)); rpm = Resim(rd, null, VUR);
             RectTransform h = Kutu("hasar", hud, ul, new Vector2(24, -20), new Vector2(230, 62)); Resim(h, kutu, new Color(.04f, .05f, .08f, .50f)); hasarT = Yazi(h, "", 21, TextAnchor.MiddleCenter, Color.white);
             RectTransform f = Kutu("fps", hud, ul, new Vector2(30, -86), new Vector2(230, 26)); fpsT = Yazi(f, "", 16, TextAnchor.MiddleLeft, new Color(1, 1, 1, .7f), false);
-            RectTransform b = Kutu("bilgi", hud, new Vector2(.5f, 1), new Vector2(0, -26), new Vector2(600, 130)); bilgiT = Yazi(b, "", 27, TextAnchor.UpperCenter, Color.white); bilgiT.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, .75f);
-            MenuKur(); Menu(true); GuvenliAlan();
+            RectTransform b = Kutu("bilgi", hud, new Vector2(.5f, 1), new Vector2(0, -164), new Vector2(600, 130)); bilgiT = Yazi(b, "", 25, TextAnchor.UpperCenter, Color.white); bilgiT.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, .75f);
+            SemaKur(); MenuKur(); Menu(true); GuvenliAlan();
+        }
+
+        // kus bakisi hasar semasi: beyaz saglam, turuncu acik/ezik, kirmizi kopuk
+        readonly Image[] sema = new Image[18];
+        void SemaKur()
+        {
+            RectTransform s = Kutu("sema", hud, new Vector2(0, 1), new Vector2(24, -116), new Vector2(96, 172)); Resim(s, kutu, new Color(.04f, .05f, .08f, .42f));
+            float[][] k = { new[] { 0f, 4, 30, 40 }, new[] { 0f, 44, 34, 30 }, new[] { 0f, 71, 44, 9 }, new[] { 0f, -72, 44, 9 }, new[] { 0f, -47, 32, 26 }, new[] { -22f, 12, 7, 24 }, new[] { 22f, 12, 7, 24 }, new[] { -22f, -14, 7, 24 }, new[] { 22f, -14, 7, 24 }, new[] { -30f, 26, 6, 5 }, new[] { 30f, 26, 6, 5 }, new[] { -22f, 44, 7, 32 }, new[] { 22f, 44, 7, 32 },
+                new[] { -34f, 46, 9, 22 }, new[] { 34f, 46, 9, 22 }, new[] { -34f, -44, 9, 22 }, new[] { 34f, -44, 9, 22 }, new[] { 0f, 44, 16, 14 } };
+            for (int i = 0; i < 18; i++) sema[i] = Resim(Kutu("p" + i, s, Vector2.one * .5f, new Vector2(k[i][0], k[i][1]), new Vector2(k[i][2], k[i][3])), null, Color.white);
+        }
+        static readonly Color SAG = new Color(.86f, .90f, .95f, .85f), ACK = new Color(1f, .56f, .10f, .95f), KOP = new Color(.92f, .12f, .10f, .95f);
+        void SemaGuncelle(Arac a)
+        {
+            sema[0].color = Color.Lerp(SAG, KOP, (float)a.HasarYuzde() / 70);
+            for (int p = 1; p < 13; p++) sema[p].color = a.kopuk[p] ? KOP : a.kilitAcik[p] ? ACK : SAG;
+            for (int w = 0; w < 4; w++) sema[13 + w].color = a.tekerKopuk[w] ? KOP : a.lastikHava[w] < .5 || a.egrilik[w] > .15 ? ACK : new Color(.45f, .5f, .58f, .95f);
+            sema[17].color = a.motorOldu ? KOP : a.gucKat < .97 || a.radyator < .8 ? ACK : new Color(.35f, .75f, .45f, .95f);
         }
 
         void MenuKur()
         {
-            menu = Kutu("menu", kok, Vector2.zero, Vector2.zero, Vector2.zero); menu.anchorMax = Vector2.one; menu.offsetMin = new Vector2(-300, -100); menu.offsetMax = new Vector2(300, 100); Resim(menu, null, new Color(.02f, .03f, .05f, .74f));
+            menu = Kutu("menu", kok, Vector2.zero, Vector2.zero, Vector2.zero); menu.anchorMax = Vector2.one; menu.offsetMin = new Vector2(-300, -100); menu.offsetMax = new Vector2(300, 100); Resim(menu, null, new Color(.02f, .03f, .05f, .80f));
             RectTransform p = Kutu("panel", menu, Vector2.one * .5f, Vector2.zero, new Vector2(1120, 640)); Vector2 ul = new Vector2(0, 1);
             RectTransform bs = Kutu("baslik", p, ul, new Vector2(0, 4), new Vector2(520, 84)); menuBaslik = Yazi(bs, "CEYOBEAM", 66, TextAnchor.MiddleLeft, Color.white); RectTransform al = Kutu("alt", p, ul, new Vector2(4, -76), new Vector2(520, 30)); Yazi(al, "Bavara M Sport  •  gerçek hasar fiziği", 20, TextAnchor.MiddleLeft, new Color(1, .62f, .32f), false);
             Vector2 b = new Vector2(500, 64);
@@ -77,7 +95,7 @@ namespace Ceyobeam
         { D(ad + "1", p, new Vector2(0, 1), new Vector2(580, y), new Vector2(263, 64), kutu, a, 23, () => ver(true), true, () => al()); D(ad + "0", p, new Vector2(0, 1), new Vector2(853, y), new Vector2(263, 64), kutu, b, 23, () => ver(false), true, () => !al()); }
 
         bool ilk = true;
-        public void Menu(bool ac) { menu.gameObject.SetActive(ac); hud.gameObject.SetActive(!ac); o.duraklat = ac; foreach (Dugme d in dugmeler) d.basili = false; parmak.Clear(); gz = fr = dr = 0; if (!ac && ilk) { ilk = false; Bildir("Boş alana parmağını sürükle: kamera döner"); } }
+        public void Menu(bool ac) { menu.gameObject.SetActive(ac); hud.gameObject.SetActive(!ac); o.duraklat = ac; foreach (Dugme d in dugmeler) d.basili = false; parmak.Clear(); gz = fr = dr = 0; if (!ac && ilk) { ilk = false; Bildir("Kamerayı çevirmek için boş alana dokunup sürükle"); } }
         public void Bildir(string s) { bilgi.Add(s); if (bilgi.Count > 3) bilgi.RemoveAt(0); bilgiT.text = string.Join("\n", bilgi.ToArray()); bilgiS = 2.6f; }
 
         Rect guv; int sw, sh;
@@ -126,6 +144,7 @@ namespace Ceyobeam
             int v = a.vites; if (v != sV) { sV = v; vitesT.text = v == 0 ? "R" : v == 1 ? "N" : "D" + (v - 1); }
             rpm.rectTransform.sizeDelta = new Vector2(234 * Mathf.Clamp01((float)a.devir / 7400), 12); rpm.color = a.devir > 6600 ? new Color(1, .12f, .08f) : VUR;
             int y = Time.frameCount % 10 == 0 ? Mathf.RoundToInt((float)a.HasarYuzde()) : sHasar; if (y != sHasar && y >= 0) { sHasar = y; hasarT.text = "HASAR  %" + y; hasarT.color = Color.Lerp(Color.white, new Color(1, .3f, .2f), y / 60f); }
+            if (Time.frameCount % 10 == 0) SemaGuncelle(a);
             if (bilgiS > 0) { bilgiS -= dt; bilgiT.color = new Color(1, 1, 1, Mathf.Clamp01(bilgiS * 2)); if (bilgiS <= 0) { bilgi.Clear(); bilgiT.text = ""; } }
             fpsS += Time.unscaledDeltaTime; fpsN++; if (fpsS > .5f) { fpsT.text = Ayar.Fps ? Mathf.RoundToInt(fpsN / fpsS) + " FPS   fizik " + o.fizikMs.ToString("0.0") + " ms" : ""; fpsS = 0; fpsN = 0; }
         }

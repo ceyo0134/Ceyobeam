@@ -82,6 +82,24 @@ namespace Ceyobeam.Cekirdek
             return c;
         }
 
+        readonly List<Cisim> gecici = new List<Cisim>();
+        /// <summary>a'dan b'ye giden dogru bir cisme giriyorsa ilk giris orani (kamera icin); yoksa 1.</summary>
+        public double Engel(V3 a, V3 b)
+        {
+            const double P = .3; Bul(Math.Min(a.x, b.x) - P, Math.Max(a.x, b.x) + P, Math.Min(a.y, b.y) - P, Math.Min(a.z, b.z) - P, Math.Max(a.z, b.z) + P, gecici); double en = 1; V3 d = b - a;
+            foreach (Cisim c in gecici)
+            {
+                if (c.silindir) continue; V3 o = a - c.c; double t0 = 0, t1 = 1; V3[] e = { c.ex, c.ey, c.ez }; double[] h = { c.hx + P, c.hy + P, c.hz + P }; bool ic = true;
+                for (int k = 0; k < 3 && t0 <= t1; k++)
+                {
+                    double q = V3.Dot(o, e[k]), v = V3.Dot(d, e[k]); if (Math.Abs(q) > h[k]) ic = false; if (Math.Abs(v) < 1e-9) { if (Math.Abs(q) > h[k]) t0 = 2; continue; }
+                    double x = (-h[k] - q) / v, y = (h[k] - q) / v; if (x > y) { double z = x; x = y; y = z; } if (x > t0) t0 = x; if (y < t1) t1 = y;
+                }
+                if (!ic && t0 <= t1 && t0 < en) en = t0;
+            }
+            return en;
+        }
+
         public void Bul(double minx, double maxx, double miny, double minz, double maxz, List<Cisim> sonuc)
         {
             sonuc.Clear();

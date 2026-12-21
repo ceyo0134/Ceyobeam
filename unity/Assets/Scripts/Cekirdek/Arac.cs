@@ -167,7 +167,7 @@ namespace Ceyobeam.Cekirdek
             for (int w = 0; w < 4; w++)
             {
                 bRest[yay[w]] = bL0[yay[w]] + (w < 2 ? 3700.0 / 52000 : 3500.0 / 56000);
-                omega[w] = hizBas / R; bsx[w] = bsy[w] = 0; tekerKopuk[w] = false; lastikHava[w] = 1; egrilik[w] = 0;
+                rotBoy0[w] = bL0[rot[w]]; omega[w] = hizBas / R; bsx[w] = bsy[w] = 0; tekerKopuk[w] = false; lastikHava[w] = 1; egrilik[w] = 0;
             }
             for (int i = 0; i < 13; i++) { durum[i] = 0; durumDarbe[i] = 0; kopuk[i] = false; kilitAcik[i] = false; mentN[i] = mentT[i]; kilitN[i] = kilitT[i]; }
             vites = 2; devir = RELANTI; gucKat = 1; isi = 90; radyator = 1; motorOldu = false; dirA = 0; vitesT = 0; darbeSon = 0; sapmaDolu = 0;
@@ -500,7 +500,7 @@ namespace Ceyobeam.Cekirdek
                     double s = (Math.Abs(hizIleri) - Math.Abs(omega[w]) * R) / Math.Abs(hizIleri);
                     if (s > .12) f *= M.Clamp(1 - (s - .12) * 12, 0, 1);
                 }
-                Tb += f + tekFren[w] + egrilik[w] * 900;
+                Tb += f + tekFren[w] + egrilik[w] * 380;
             }
             Tb += topN * .0045 * (lastikHava[w] > .5 ? 1 : 9) + .3;
             double om = omega[w] + (Td - topFx * r) / IW * DT;
@@ -757,11 +757,11 @@ namespace Ceyobeam.Cekirdek
                 V3 mo = MotorOrta(false); double on = V3.Dot((Pn(rf[8]) + Pn(rf[9])) * .5 - mo, ileri) / onMesafe0;
                 if (on < .72 && radyator > 0) radyator = Math.Max(0, radyator - dt * (on < .5 ? .25 : .05));
                 double kay = motorKayma0 - V3.Dot(mo - merkez, ileri);
-                double hed = kay > .06 ? M.Clamp(1 - (kay - .06) * 4, .25, 1) : 1;
+                double hed = kay > .10 ? M.Clamp(1 - (kay - .10) * 2.6, .35, 1) : 1;
                 isi += (90 - isi) * dt * .05 * radyator + (1 - radyator) * dt * (1.2 + 3.5 * devir / 7000);
                 if (isi > 118) hed *= M.Clamp(1 - (isi - 118) / 45, .2, 1);
                 gucKat = Math.Min(gucKat, Math.Max(hed, .2));
-                if (kay > .26 || isi > 155) { motorOldu = true; olaylar.Enqueue(new Olay { tur = OlayTur.MotorBozuldu, yer = mo, hiz = hiz }); }
+                if (kay > .36 || isi > 155) { motorOldu = true; olaylar.Enqueue(new Olay { tur = OlayTur.MotorBozuldu, yer = mo, hiz = hiz }); }
             }
         }
         double darbeZ = -1;

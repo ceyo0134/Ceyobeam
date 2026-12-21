@@ -22,9 +22,10 @@ namespace Ceyobeam
         void Awake()
         {
             I = this; Screen.sleepTimeout = SleepTimeout.NeverSleep; Time.fixedDeltaTime = .02f; Ayar.Uygula();
-            gunes = new GameObject("Gunes").AddComponent<Light>(); gunes.type = LightType.Directional; gunes.color = new Color(1, .955f, .87f); gunes.intensity = 1.25f; gunes.transform.rotation = Quaternion.Euler(44, 38, 0); gunes.shadowStrength = .78f; gunes.shadowBias = .04f; gunes.shadowNormalBias = .3f;
+            gunes = new GameObject("Gunes").AddComponent<Light>(); gunes.type = LightType.Directional; gunes.color = new Color(1, .955f, .87f); gunes.intensity = 1.55f; gunes.transform.rotation = Quaternion.Euler(44, 38, 0); gunes.shadowStrength = .78f; gunes.shadowBias = .04f; gunes.shadowNormalBias = .3f;
             Material gok = new Material(Resources.Load<Shader>("Golge/Gok")); RenderSettings.skybox = gok; RenderSettings.sun = gunes;
-            RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.52f, .60f, .70f); RenderSettings.ambientEquatorColor = new Color(.46f, .48f, .50f); RenderSettings.ambientGroundColor = new Color(.24f, .23f, .22f);
+            RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.66f, .74f, .84f); RenderSettings.ambientEquatorColor = new Color(.58f, .60f, .62f); RenderSettings.ambientGroundColor = new Color(.32f, .31f, .29f);
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.customReflectionTexture = Yansit();
             kam = new GameObject("Kamera").AddComponent<Kamera>();
             sehir = new Sehir(); sehirG = new GameObject("Sehir").AddComponent<SehirGorsel>(); sehirG.Kur(sehir);
             arac = new Arac(Resources.Load<TextAsset>("bavara").bytes) { zemin = sehir, cisimler = sehir.cisimler };
@@ -34,6 +35,7 @@ namespace Ceyobeam
             ui = new GameObject("Arayuz").AddComponent<Arayuz>(); ui.Kur(this);
             Isinla(0); GrafikDegisti(Ayar.Grafik);
             is_ = new Thread(Isci) { IsBackground = true, Priority = System.Threading.ThreadPriority.AboveNormal, Name = "Fizik" }; is_.Start();
+            Debug.Log("CEYOBEAM_HAZIR " + SystemInfo.graphicsDeviceName + " " + Screen.width + "x" + Screen.height);
         }
 
         public void GrafikDegisti(int g)
@@ -41,6 +43,19 @@ namespace Ceyobeam
             if (kam == null) return; kam.cam.farClipPlane = Ayar.Uzak; if (gunes != null) gunes.shadows = g == 0 ? LightShadows.None : g == 1 ? LightShadows.Hard : LightShadows.Soft;
             if (yansima != null) { yansima.resolution = g == 2 ? 256 : 128; yansimaT = 0; }
             if (sehirG != null && arac != null) sehirG.HepsiniGizle(AracGorsel.U(arac.merkez));
+        }
+
+        // Dusuk ayarda da boya parlasin: gokyuzu + bina siluetinden kucuk hazir yansima
+        static Cubemap Yansit()
+        {
+            const int N = 64; Cubemap c = new Cubemap(N, TextureFormat.RGBA32, true) { name = "yansima" }; Vector3 g = new Vector3(-.5f, .7f, -.5f).normalized;
+            for (int f = 0; f < 6; f++) for (int j = 0; j < N; j++) for (int i = 0; i < N; i++)
+                    {
+                        float a = (i + .5f) / N * 2 - 1, b = 1 - (j + .5f) / N * 2; Vector3 d = f == 0 ? new Vector3(1, b, -a) : f == 1 ? new Vector3(-1, b, a) : f == 2 ? new Vector3(a, 1, -b) : f == 3 ? new Vector3(a, -1, b) : f == 4 ? new Vector3(a, b, 1) : new Vector3(-a, b, -1); d.Normalize();
+                        float az = Mathf.Atan2(d.x, d.z) * 7, bina = .10f + .16f * Mathf.PerlinNoise(Mathf.Floor(az) * 3.7f + 9, 2.3f); Color k = d.y < -.01f ? new Color(.20f, .20f, .21f) : d.y < bina ? new Color(.34f, .35f, .37f) * (.7f + .6f * Mathf.PerlinNoise(Mathf.Floor(az) * 1.9f, 8)) : Color.Lerp(new Color(.80f, .87f, .94f), new Color(.30f, .50f, .80f), Mathf.Pow(d.y, .6f));
+                        k += new Color(1, .95f, .85f) * Mathf.Pow(Mathf.Clamp01(Vector3.Dot(d, g)), 60) * .8f; k.a = 1; c.SetPixel((CubemapFace)f, i, j, k);
+                    }
+            c.Apply(true); c.SmoothEdges(2); c.Apply(true); return c;
         }
 
         void Isci()
@@ -106,7 +121,7 @@ namespace Ceyobeam
             gorsel.Guncelle(arac, arac.vites == 0 ? (float)girdi.gaz : (float)girdi.fren, arac.vites == 0, far);
             float oz = duraklat ? 0 : zaman; if (Time.timeScale != oz) Time.timeScale = oz;
             if (!duraklat) efekt.Guncelle(arac, dt * zaman);
-            ses.Guncelle(arac, dt, zaman, duraklat); kam.Guncelle(arac, sehir, dt); sehirG.Gizle(kam.transform.position); ui.Guncelle(arac, dt);
+            ses.Guncelle(arac, dt, zaman, duraklat); gorsel.CamKoyu(kam.mod == 3); kam.Guncelle(arac, sehir, dt); sehirG.Gizle(kam.transform.position); ui.Guncelle(arac, dt);
             yansimaT -= dt; if (yansimaT < 0) { yansima.transform.position = AracGorsel.U(arac.merkez) + Vector3.up * 1.1f; yansima.RenderProbe(); yansimaT = Ayar.Grafik == 2 ? .8f : Ayar.Grafik == 1 ? 3 : 12; }
             if (!duraklat) { adim = dt * zaman; calisiyor = true; git.Set(); }
         }

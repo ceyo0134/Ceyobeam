@@ -42,7 +42,7 @@ namespace Ceyobeam
             o.bot = () => g; o.botDt = dt; for (int i = 0; i < 6; i++) yield return null; Arac a = o.arac;
             Kontrol("varsayilan grafik Dusuk", PlayerPrefs.HasKey("grafik") || Ayar.Grafik == 0); yield return Cek("01_menu"); Kontrol("menuden SUR", o.ui.Bas("devam") && !o.duraklat);
             yield return Sur(1, 0, 0, 0, 1); yield return Cek("02_sehir_dusuk"); Kontrol("durus", a.hiz.Len < .1, "v " + a.hiz.Len.ToString("0.000"));
-            yield return Sur(5, 1); double v5 = a.hizIleri * 3.6; Kontrol("hizlanma 5 sn", v5 > 80, v5.ToString("0") + " km/s"); yield return Cek("03_surus"); Vector3 y0 = AracGorsel.U(a.merkez); yield return Sur(4.5f, 0, 0, 1); Kontrol("fren", a.hiz.Len < 3, "durma mesafesi " + (AracGorsel.U(a.merkez) - y0).magnitude.ToString("0") + " m");
+            yield return Sur(5, 1); double v5 = a.hizIleri * 3.6; Kontrol("hizlanma 5 sn", v5 > 80, v5.ToString("0") + " km/s"); yield return Cek("03_surus"); Vector3 y0 = AracGorsel.U(a.merkez); bool durdu = false; g = new Girdi { fren = 1 }; for (float t = 0; t < 5 && !durdu; t += dt) { durdu = a.hizIleri < .6; yield return null; } float dm = (AracGorsel.U(a.merkez) - y0).magnitude; Kontrol("fren", durdu && dm < 55, "durma mesafesi " + dm.ToString("0") + " m");
             yield return Sur(1.5f, 0, 0, 1); Kontrol("geri vites", a.hizIleri < -1, (a.hizIleri * 3.6).ToString("0.0") + " km/s");
             // viraj ve el freni
             Koy(0, -470, Math.PI, 60); yield return Sur(1.4f, .4f, 1); V3 f0 = a.ileri; yield return Sur(.6f, .4f, 1); Kontrol("saga donus", a.sapma > .25, "yaw " + a.sapma.ToString("0.00")); Koy(0, -470, Math.PI, 60); yield return Sur(1.4f, .4f, -1); Kontrol("sola donus", a.sapma < -.25, "yaw " + a.sapma.ToString("0.00"));

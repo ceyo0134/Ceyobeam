@@ -19,17 +19,17 @@ Shader "Ceyobeam/Arac"
         #pragma target 3.5
         #include "AracEsnek.cginc"
         sampler2D _MainTex; fixed4 _Color, _Ic, _Isima; half _Metal, _Puruz, _Boya;
-        struct Input { float2 uvv; float hasar; float kirik; float3 ilk; float yuz : VFACE; };
+        struct Input { float2 dk; float hasar; float kirik; float3 ilk; float yuz : VFACE; };
         void vert(inout appdata_esnek v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
-            o.uvv = v.texcoord.xy; o.ilk = v.vertex.xyz;
+            o.dk = v.texcoord.xy; o.ilk = v.vertex.xyz;
             float d = Esnet(v.vertex.xyz, v.normal, v.texcoord1, v.texcoord2);
             o.hasar = d; o.kirik = _Durum[(int)(v.texcoord.z + .5)];
         }
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
-            fixed4 c = tex2D(_MainTex, IN.uvv) * _Color;
+            fixed4 c = tex2D(_MainTex, IN.dk) * _Color;
             half arka = IN.yuz > 0 ? 0 : 1;
             // boyasi sokulen yerler: ezilmenin yogun oldugu noktalarda sac gorunur
             float3 q = IN.ilk * 31; half g = sin(q.x + 3 * sin(q.y * .7)) * sin(q.z * 1.3 + 2 * sin(q.x * .5)) * .5 + .5;
@@ -40,7 +40,7 @@ Shader "Ceyobeam/Arac"
             o.Albedo = lerp(c.rgb, _Ic.rgb, arka * _Boya);
             o.Metallic = lerp(_Metal, .55, soy) * (1 - arka * _Boya);
             o.Smoothness = lerp(_Puruz, .35, max(soy, kir)) * (1 - .8 * arka * _Boya) * (1 - .35 * saturate(IN.hasar * 6) * _Boya);
-            o.Emission = _Isima.rgb * tex2D(_MainTex, IN.uvv).rgb * (1 - kir);
+            fixed3 td = tex2D(_MainTex, IN.dk).rgb; o.Emission = _Isima.rgb * td * td * (1 - kir);
         }
         ENDCG
     }

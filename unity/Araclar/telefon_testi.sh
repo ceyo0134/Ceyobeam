@@ -1,0 +1,19 @@
+#!/bin/bash
+# Derlenen APK'yi sanal Android'de acar, dokunarak oynar, goruntu ve gunluk toplar.
+P=com.ceyo.ceyobeam; O=telefon; mkdir -p $O
+adb wait-for-device; adb logcat -c; adb shell settings put system accelerometer_rotation 0
+adb install -r "$1" > $O/kurulum.txt 2>&1; cat $O/kurulum.txt
+adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+cek() { adb exec-out screencap -p > $O/$1.png; echo "$1 $(stat -c %s $O/$1.png) pid=$(adb shell pidof $P)"; }
+for i in $(seq 1 12); do sleep 15; cek acilis; adb logcat -d -s Unity | grep -q CEYOBEAM_HAZIR && break; done
+S=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); A=${S%x*}; B=${S#*x}; W=$((A>B?A:B)); H=$((A>B?B:A)); echo "ekran $W x $H"
+# oransal yerler (720 yukseklik olcegi)
+X() { echo $((W/2 + ($1)*H/720)); }; Y() { echo $((($1)*H/720)); }; XR() { echo $((W - ($1)*H/720)); }
+sleep 5; cek 1_menu; adb shell input tap $(X -310) $(Y 209); sleep 8; cek 2_oyun
+adb shell input swipe $(XR 109) $(Y 580) $(XR 109) $(Y 580) 14000; cek 3_gaz
+adb shell input swipe $((117*H/720)) $(Y 600) $((117*H/720)) $(Y 600) 5000; cek 4_sol
+adb shell input tap $(XR 84) $(Y 123); sleep 4; cek 5_kamera
+adb shell input tap $(XR 214) $(Y 51); sleep 4; cek 6_sifirla
+adb shell input tap $(XR 84) $(Y 51); sleep 4; cek 7_menu
+adb logcat -d -s Unity ActivityManager AndroidRuntime libc DEBUG > $O/logcat.txt; grep -E 'Exception|FATAL|SIG|CEYOBEAM' $O/logcat.txt | head -30
+if adb shell pidof $P > /dev/null; then echo "TELEFON: CALISIYOR" | tee $O/sonuc.txt; else echo "TELEFON: COKTU" | tee $O/sonuc.txt; exit 1; fi

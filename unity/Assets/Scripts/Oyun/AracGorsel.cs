@@ -29,10 +29,10 @@ namespace Ceyobeam
             Texture2D far = Resources.Load<Texture2D>("Arac/far"), lastik = Resources.Load<Texture2D>("Arac/lastik"), fren = Resources.Load<Texture2D>("Arac/fren");
             // Kirvana City'deki Bavara M Sport renkleri: metalik mavi boya, parlak karbon siyahi tavan
             object[][] t = {
-                new object[] { new Color(.04f, .16f, .62f), .35f, .86f, null, 1f }, new object[] { new Color(.018f, .018f, .02f), .2f, .82f, null, 1f }, new object[] { new Color(.03f, .03f, .032f), 0f, .28f, null, 0f },
-                new object[] { new Color(.34f, .34f, .36f), .85f, .72f, null, 0f }, new object[] { new Color(.8f, .82f, .85f), .95f, .95f, null, 0f }, new object[] { new Color(.52f, .52f, .54f), .8f, .7f, null, 0f },
+                new object[] { new Color(.05f, .20f, .74f), .30f, .86f, null, 1f }, new object[] { new Color(.018f, .018f, .02f), .2f, .82f, null, 1f }, new object[] { new Color(.03f, .03f, .032f), 0f, .28f, null, 0f },
+                new object[] { new Color(.60f, .60f, .62f), .55f, .62f, null, 0f }, new object[] { new Color(.8f, .82f, .85f), .95f, .95f, null, 0f }, new object[] { new Color(.66f, .66f, .68f), .6f, .66f, null, 0f },
                 null, new object[] { Color.white, .1f, .9f, far, 0f }, new object[] { Color.white, 0f, .18f, lastik, 0f }, new object[] { Color.white, .3f, .4f, fren, 0f },
-                new object[] { new Color(.075f, .07f, .068f), 0f, .3f, null, 0f }, new object[] { new Color(.13f, .13f, .14f), .5f, .45f, null, 0f }, new object[] { new Color(1f, .35f, .3f), .1f, .9f, far, 0f } };
+                new object[] { new Color(.17f, .16f, .155f), 0f, .3f, null, 0f }, new object[] { new Color(.22f, .22f, .23f), .4f, .42f, null, 0f }, new object[] { Color.white, .1f, .9f, far, 0f } };
             mat = new Material[13]; List<int> sira = new List<int>();
             orgu = new Mesh { name = "bavara", indexFormat = IndexFormat.UInt32 }; Doldur(orgu, p, nr, uv, id, w);
             for (int k = 0; k < 13; k++) if (k != 6 && a.tris[k].Length > 0) sira.Add(k);
@@ -64,13 +64,14 @@ namespace Ceyobeam
             // tek parca global: shader dizisi malzeme basina
             for (int i = 0; i < 13; i++) if (mat[i] != null) mat[i].SetFloatArray(kDurum, durum);
             cam.SetFloatArray(kDurum, durum);
-            mat[7].SetColor("_Isima", Color.white * (farAcik ? 1.6f : .25f));
-            mat[12].SetColor("_Isima", new Color(1, .05f, .03f) * (fren > .05f ? 2.2f : farAcik ? .5f : .08f) + (geri ? new Color(.25f, .25f, .25f) : Color.clear));
+            mat[7].SetColor("_Isima", Color.white * (farAcik ? 5f : .15f));
+            mat[12].SetColor("_Isima", new Color(1, .25f, .2f) * (fren > .05f ? 3.2f : farAcik ? .9f : .12f) + (geri ? new Color(.25f, .25f, .25f) : Color.clear));
             bool iyi = Ayar.Grafik == 2 && farAcik;
             Vector3 f = U(a.ileri), r = U(a.sag), u = U(a.yukari);
             farSol.enabled = iyi && a.durum[7] < 2; farSag.enabled = iyi && a.durum[8] < 2;
             if (iyi) { Quaternion q = Quaternion.LookRotation((f - u * .09f).normalized, u); farSol.transform.SetPositionAndRotation(U(k) - r * .65f + u * .65f + f * 2.3f, q); farSag.transform.SetPositionAndRotation(U(k) + r * .65f + u * .65f + f * 2.3f, q); }
         }
+        public void CamKoyu(bool ic) { cam.SetColor("_Color", ic ? new Color(.02f, .03f, .04f, .10f) : new Color(.02f, .025f, .03f, .70f)); }
         public void Boya(Color c) { mat[0].SetColor("_Color", c); }
     }
 }
