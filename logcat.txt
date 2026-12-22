@@ -1,0 +1,452 @@
+--------- beginning of main
+--------- beginning of system
+12-22 02:00:06.326   519   568 W ActivityManager: Slow operation: 73ms so far, now at startProcess: done updating battery stats
+12-22 02:00:06.326   519   568 W ActivityManager: Slow operation: 73ms so far, now at startProcess: building log message
+12-22 02:00:06.326   519   568 I ActivityManager: Start proc 2037:android.process.media/u0a80 for content provider {com.android.providers.media/com.android.providers.media.LegacyMediaProvider}
+12-22 02:00:06.326   519   568 W ActivityManager: Slow operation: 73ms so far, now at startProcess: starting to update pids map
+12-22 02:00:06.326   519   568 W ActivityManager: Slow operation: 73ms so far, now at startProcess: done updating pids map
+12-22 02:00:06.326   519   568 W ActivityManager: Slow operation: 72ms so far, now at startProcess: asking zygote to start proc
+12-22 02:00:06.346   519   568 W ActivityManager: Slow operation: 88ms so far, now at startProcess: returned from zygote!
+12-22 02:00:06.346   519   568 W ActivityManager: Slow operation: 92ms so far, now at startProcess: done updating battery stats
+12-22 02:00:06.346   519   568 W ActivityManager: Slow operation: 92ms so far, now at startProcess: building log message
+12-22 02:00:06.346   519   568 I ActivityManager: Start proc 2063:com.android.printspooler/u0a110 for service {com.android.printspooler/com.android.printspooler.model.PrintSpoolerService}
+12-22 02:00:06.346   519   568 W ActivityManager: Slow operation: 92ms so far, now at startProcess: starting to update pids map
+12-22 02:00:06.346   519   568 W ActivityManager: Slow operation: 92ms so far, now at startProcess: done updating pids map
+12-22 02:00:06.387   519   568 W ActivityManager: Slow operation: 54ms so far, now at startProcess: returned from zygote!
+12-22 02:00:06.387   519   568 W ActivityManager: Slow operation: 54ms so far, now at startProcess: done updating battery stats
+12-22 02:00:06.387   519   568 W ActivityManager: Slow operation: 54ms so far, now at startProcess: building log message
+12-22 02:00:06.387   519   568 I ActivityManager: Start proc 2091:com.google.process.gapps/u0a122 for content provider {com.google.android.gsf/com.google.android.gsf.settings.GoogleSettingsProvider}
+12-22 02:00:06.387   519   568 W ActivityManager: Slow operation: 54ms so far, now at startProcess: starting to update pids map
+12-22 02:00:06.387   519   568 W ActivityManager: Slow operation: 54ms so far, now at startProcess: done updating pids map
+12-22 02:00:06.428   519   568 W ActivityManager: Slow operation: 60ms so far, now at startProcess: returned from zygote!
+12-22 02:00:06.433   519   568 W ActivityManager: Slow operation: 65ms so far, now at startProcess: done updating battery stats
+12-22 02:00:06.433   519   568 W ActivityManager: Slow operation: 65ms so far, now at startProcess: building log message
+12-22 02:00:06.433   519   568 I ActivityManager: Start proc 2117:com.google.android.apps.youtube.music/u0a139 for service {com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.mediabrowser.MusicBrowserService}
+12-22 02:00:06.433   519   568 W ActivityManager: Slow operation: 65ms so far, now at startProcess: starting to update pids map
+12-22 02:00:06.433   519   568 W ActivityManager: Slow operation: 65ms so far, now at startProcess: done updating pids map
+12-22 02:00:06.433   519   568 W ActivityManager: Slow operation: 65ms so far, now at startProcess: asking zygote to start proc
+12-22 02:00:06.438   519   568 W ActivityManager: Slow operation: 70ms so far, now at startProcess: returned from zygote!
+12-22 02:00:06.438   519   568 W ActivityManager: Slow operation: 70ms so far, now at startProcess: done updating battery stats
+12-22 02:00:06.438   519   568 W ActivityManager: Slow operation: 70ms so far, now at startProcess: building log message
+12-22 02:00:06.438   519   568 I ActivityManager: Start proc 2125:com.google.android.googlequicksearchbox:search/u0a123 for service {com.google.android.googlequicksearchbox/com.google.android.apps.gsa.staticplugins.mediabrowser.PodcastsMediaBrowserService}
+12-22 02:00:06.438   519   568 W ActivityManager: Slow operation: 70ms so far, now at startProcess: starting to update pids map
+12-22 02:00:06.439   519   568 W ActivityManager: Slow operation: 71ms so far, now at startProcess: done updating pids map
+12-22 02:00:06.439   519   568 W ActivityManager: Slow operation: 61ms so far, now at startProcess: asking zygote to start proc
+12-22 02:00:06.479   519   568 W ActivityManager: Slow operation: 101ms so far, now at startProcess: returned from zygote!
+12-22 02:00:06.496   519   568 W ActivityManager: Slow operation: 118ms so far, now at startProcess: done updating battery stats
+12-22 02:00:06.496   519   568 W ActivityManager: Slow operation: 118ms so far, now at startProcess: building log message
+12-22 02:00:06.496   519   568 I ActivityManager: Start proc 2160:com.google.android.youtube/u0a147 for service {com.google.android.youtube/com.google.android.apps.youtube.app.extensions.mediabrowser.impl.MainAppMediaBrowserService}
+12-22 02:00:06.496   519   568 W ActivityManager: Slow operation: 118ms so far, now at startProcess: starting to update pids map
+12-22 02:00:06.496   519   568 W ActivityManager: Slow operation: 118ms so far, now at startProcess: done updating pids map
+12-22 02:00:06.524   440   440 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+12-22 02:00:07.005   519   519 W ActivityManager: Unable to start service Intent { act=android.service.contentcapture.ContentCaptureService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService } U=0: not found
+12-22 02:00:07.005   519   519 W ActivityManager: Unable to start service Intent { act=android.service.contentcapture.ContentCaptureService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService } U=0: not found
+12-22 02:00:07.006   519   519 W ActivityManager: Unable to start service Intent { act=android.service.systemcaptions.SystemCaptionsManagerService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.captions.SystemCaptionsManagerService } U=0: not found
+--------- beginning of kernel
+12-22 02:00:07.207   519   583 I ActivityManager: Killing 1911:com.google.android.sdksetup/u0a152 (adj 0): change com.google.android.sdksetup
+12-22 02:00:07.224  1806  1806 D AndroidRuntime: Shutting down VM
+12-22 02:00:07.361   519  2016 E ActivityManager: Sending non-protected broadcast com.android.systemui.demo from system 742:com.android.systemui/u0a157 pkg com.android.systemui
+12-22 02:00:07.361   519  2016 E ActivityManager: java.lang.Throwable
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at com.android.server.am.ActivityManagerService.checkBroadcastFromSystem(ActivityManagerService.java:15912)
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at com.android.server.am.ActivityManagerService.broadcastIntentLocked(ActivityManagerService.java:16493)
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at com.android.server.am.ActivityManagerService.broadcastIntentLocked(ActivityManagerService.java:15929)
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at com.android.server.am.ActivityManagerService.broadcastIntentWithFeature(ActivityManagerService.java:16743)
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:2267)
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2883)
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at android.os.Binder.execTransactInternal(Binder.java:1159)
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at android.os.Binder.execTransact(Binder.java:1123)
+12-22 02:00:07.361   519  2016 E ActivityManager: Sending non-protected broadcast com.android.systemui.demo from system 742:com.android.systemui/u0a157 pkg com.android.systemui
+12-22 02:00:07.361   519  2016 E ActivityManager: java.lang.Throwable
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at com.android.server.am.ActivityManagerService.checkBroadcastFromSystem(ActivityManagerService.java:15912)
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at com.android.server.am.ActivityManagerService.broadcastIntentLocked(ActivityManagerService.java:16587)
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at com.android.server.am.ActivityManagerService.broadcastIntentLocked(ActivityManagerService.java:15929)
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at com.android.server.am.ActivityManagerService.broadcastIntentWithFeature(ActivityManagerService.java:16743)
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:2267)
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2883)
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at android.os.Binder.execTransactInternal(Binder.java:1159)
+12-22 02:00:07.361   519  2016 E ActivityManager: 	at android.os.Binder.execTransact(Binder.java:1123)
+12-22 02:00:08.009   519  1224 W ActivityManager: Slow operation: 53ms so far, now at getContentProviderImpl: after start process
+12-22 02:00:08.009   519  1224 W ActivityManager: Slow operation: 53ms so far, now at getContentProviderImpl: updating data structures
+12-22 02:00:08.009   519  1224 W ActivityManager: Slow operation: 53ms so far, now at getContentProviderImpl: done!
+12-22 02:00:08.036   519   568 I ActivityManager: Start proc 2405:com.google.android.syncadapters.contacts/u0a142 for content provider {com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-22 02:00:08.273   519   568 I ActivityManager: Start proc 2459:com.google.android.gm/u0a134 for content provider {com.google.android.gm/com.android.exchange.provider.ExchangeDirectoryProvider}
+12-22 02:00:08.780   519   568 W ActivityManager: Slow operation: 162ms so far, now at startProcess: returned from zygote!
+12-22 02:00:08.780   519   568 W ActivityManager: Slow operation: 162ms so far, now at startProcess: done updating battery stats
+12-22 02:00:08.780   519   568 W ActivityManager: Slow operation: 162ms so far, now at startProcess: building log message
+12-22 02:00:08.780   519   568 I ActivityManager: Start proc 2553:com.google.android.partnersetup/u0a116 for content provider {com.google.android.partnersetup/com.google.android.partnersetup.RlzAppProvider}
+12-22 02:00:08.780   519   568 W ActivityManager: Slow operation: 162ms so far, now at startProcess: starting to update pids map
+12-22 02:00:08.781   519   568 W ActivityManager: Slow operation: 163ms so far, now at startProcess: done updating pids map
+12-22 02:00:09.133   519   568 I ActivityManager: Start proc 2643:com.android.localtransport/1000 for service {com.android.localtransport/com.android.localtransport.LocalTransportService}
+12-22 02:00:09.161   519   554 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService
+12-22 02:00:09.894   519   583 I ActivityManager:   Force stopping service ServiceRecord{e332fea u0 com.google.android.apps.messaging/com.google.android.ims.binding.SystemBindingService}
+12-22 02:00:10.412   440   440 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+12-22 02:00:10.816   519  2387 W ActivityManager: Unable to start service Intent { act=android.service.appprediction.AppPredictionService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiPredictionService } U=0: not found
+12-22 02:00:10.820   519  1802 W ActivityManager: Unable to start service Intent { act=android.service.appprediction.AppPredictionService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiPredictionService } U=0: not found
+12-22 02:00:10.861   519  2387 W ActivityManager: Unable to start service Intent { act=android.service.appprediction.AppPredictionService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiPredictionService } U=0: not found
+12-22 02:00:10.862   519  2010 W ActivityManager: Unable to start service Intent { act=android.service.appprediction.AppPredictionService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiPredictionService } U=0: not found
+12-22 02:00:10.862   519  2010 W ActivityManager: Unable to start service Intent { act=android.service.appprediction.AppPredictionService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiPredictionService } U=0: not found
+12-22 02:00:10.955   519  2015 W ActivityManager: Unable to start service Intent { cmp=com.google.android.gm/com.android.email.service.AttachmentService } U=0: not found
+12-22 02:00:11.283   519   519 W ActivityManager: Unable to start service Intent { act=android.service.contentsuggestions.ContentSuggestionsService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentSuggestionsService } U=0: not found
+12-22 02:00:11.791   519   519 W ActivityManager: Unable to start service Intent { act=android.service.appprediction.AppPredictionService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiPredictionService } U=0: not found
+12-22 02:00:11.792   519   519 W ActivityManager: Unable to start service Intent { act=android.service.appprediction.AppPredictionService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiPredictionService } U=0: not found
+12-22 02:00:12.551   519   568 W ActivityManager: Slow operation: 65ms so far, now at startProcess: returned from zygote!
+12-22 02:00:12.567   519   568 W ActivityManager: Slow operation: 81ms so far, now at startProcess: done updating battery stats
+12-22 02:00:12.568   519   568 W ActivityManager: Slow operation: 81ms so far, now at startProcess: building log message
+12-22 02:00:12.568   519   568 I ActivityManager: Start proc 2857:com.google.android.gms.unstable/u0a122 for service {com.google.android.gms/com.google.android.gms.droidguard.DroidGuardService}
+12-22 02:00:12.568   519   568 W ActivityManager: Slow operation: 81ms so far, now at startProcess: starting to update pids map
+12-22 02:00:12.568   519   568 W ActivityManager: Slow operation: 82ms so far, now at startProcess: done updating pids map
+12-22 02:00:12.651   519  2016 W ActivityManager: Slow operation: 68ms so far, now at attachApplicationLocked: after mServices.attachApplicationLocked
+12-22 02:00:12.852   519   568 I ActivityManager: Start proc 2891:com.android.managedprovisioning/u0a91 for broadcast {com.android.managedprovisioning/com.android.managedprovisioning.ota.PreBootListener}
+12-22 02:00:13.927   519   568 I ActivityManager: Start proc 3007:com.google.android.webview:webview_service/u0a144 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-22 02:00:13.937   519   568 W ActivityManager: Slow operation: 56ms so far, now at startProcess: done updating pids map
+12-22 02:00:14.487   519  2336 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.auth.key.retrieval.service.START pkg=com.google.android.gms } U=0: not found
+12-22 02:00:14.501   519  2336 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@af0dade
+12-22 02:00:14.862   519  2015 W ActivityManager: Unable to start service Intent { act=android.service.appprediction.AppPredictionService cmp=com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiPredictionService } U=0: not found
+12-22 02:00:15.802   519   568 I ActivityManager: Start proc 3142:com.google.android.ims/u0a114 for service {com.google.android.ims/com.google.android.ims.services.MessagingService}
+12-22 02:00:17.115   519   568 I ActivityManager: Start proc 3212:com.google.android.apps.messaging/u0a146 for service {com.google.android.apps.messaging/com.google.android.apps.messaging.rcsmigration.RcsMigrationService}
+12-22 02:00:18.398   519   568 W ActivityManager: Slow operation: 51ms so far, now at startProcess: returned from zygote!
+12-22 02:00:18.398   519   568 W ActivityManager: Slow operation: 51ms so far, now at startProcess: done updating battery stats
+12-22 02:00:18.398   519   568 W ActivityManager: Slow operation: 51ms so far, now at startProcess: building log message
+12-22 02:00:18.398   519   568 I ActivityManager: Start proc 3364:com.google.android.gms.ui/u0a122 for service {com.google.android.gms/com.google.android.gms.chimera.UiIntentOperationService}
+12-22 02:00:18.398   519   568 W ActivityManager: Slow operation: 51ms so far, now at startProcess: starting to update pids map
+12-22 02:00:18.398   519   568 W ActivityManager: Slow operation: 51ms so far, now at startProcess: done updating pids map
+12-22 02:00:18.536   519   568 I ActivityManager: Start proc 3391:com.android.externalstorage/u0a86 for broadcast {com.android.externalstorage/com.android.externalstorage.MountReceiver}
+12-22 02:00:18.697   519  3336 W ActivityManager: Unable to start service Intent { act=com.google.android.ims.SIM_LOADED cmp=com.google.android.ims/eew (has extras) } U=0: not found
+12-22 02:00:18.720   519  2371 W ActivityManager: Receiver with filter android.content.IntentFilter@f030cea already registered for pid 3142, callerPackage is com.google.android.ims
+12-22 02:00:18.931   519   568 W ActivityManager: Slow operation: 62ms so far, now at startProcess: returned from zygote!
+12-22 02:00:18.937   519   568 W ActivityManager: Slow operation: 68ms so far, now at startProcess: done updating battery stats
+12-22 02:00:18.937   519   568 W ActivityManager: Slow operation: 68ms so far, now at startProcess: building log message
+12-22 02:00:18.937   519   568 I ActivityManager: Start proc 3436:com.google.android.apps.photos/u0a138 for broadcast {com.google.android.apps.photos/com.google.android.apps.photos.sdcard.envcache.ExternalStorageStateChangeBroadcastReceiver}
+12-22 02:00:18.937   519   568 W ActivityManager: Slow operation: 68ms so far, now at startProcess: starting to update pids map
+12-22 02:00:18.937   519   568 W ActivityManager: Slow operation: 68ms so far, now at startProcess: done updating pids map
+12-22 02:00:19.080   519  3336 I ActivityManager: Killing 1131:com.android.settings:CryptKeeper/1000 (adj 975): empty #17
+12-22 02:00:19.206   519   568 I ActivityManager: Start proc 3486:com.android.providers.calendar/u0a84 for content provider {com.android.providers.calendar/com.android.providers.calendar.CalendarProvider2}
+12-22 02:00:19.691  2857  2878 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:00:19.692  2857  2878 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:00:19.843   519  3197 I ActivityManager: Killing 1187:com.google.android.setupwizard/u0a115 (adj 985): empty #17
+12-22 02:00:19.982   519  1814 I ActivityManager: Start proc 3568:com.google.android.documentsui/u0a92 for broadcast {com.google.android.documentsui/com.android.documentsui.PreBootReceiver}
+12-22 02:00:20.007   519   568 W ActivityManager: Slow operation: 53ms so far, now at startProcess: returned from zygote!
+12-22 02:00:20.156   519  1814 I ActivityManager: Killing 1487:com.android.carrierconfig/u0a156 (adj 985): empty #17
+12-22 02:00:20.209   519  2387 I ActivityManager: Posting BOOT_COMPLETED user #0
+12-22 02:00:20.215   519   567 W ActivityManager: UserLifecycleEvent 6 received without an active userJourneySession.
+12-22 02:00:20.272   519   568 I ActivityManager: Start proc 3603:com.google.android.apps.docs/u0a143 for content provider {com.google.android.apps.docs/com.google.android.apps.docs.storagebackend.StorageBackendContentProvider}
+12-22 02:00:20.287   519  2335 I ActivityManager: Killing 1701:com.android.cellbroadcastreceiver/u0a81 (adj 985): empty #17
+12-22 02:00:20.799  2857  2970 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:00:20.799  2857  2970 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:00:20.915   519   568 I ActivityManager: Start proc 3706:com.google.android.calendar/u0a145 for broadcast {com.google.android.calendar/com.google.android.calendar.SyncUpgradeReceiver}
+12-22 02:00:22.482   519  1186 I ActivityManager: Killing 1964:com.android.keychain/1000 (adj 985): empty #17
+12-22 02:00:22.488   519   568 I ActivityManager: Start proc 3831:com.android.camera2/u0a133 for broadcast {com.android.camera2/com.android.camera.SetActivitiesCameraReceiver}
+12-22 02:00:22.495  2857  2970 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:00:22.495  2857  2970 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:00:22.665   519  2335 I ActivityManager: Killing 2063:com.android.printspooler/u0a110 (adj 985): empty #17
+12-22 02:00:22.687   519   568 I ActivityManager: Start proc 3862:com.android.contacts/u0a120 for broadcast {com.android.contacts/com.android.contacts.interactions.OnBootOrUpgradeReceiver}
+12-22 02:00:22.748   519  2015 I ActivityManager: Killing 2117:com.google.android.apps.youtube.music/u0a139 (adj 985): empty #17
+12-22 02:00:22.863   519   568 W ActivityManager: Slow operation: 62ms so far, now at startProcess: returned from zygote!
+12-22 02:00:22.863   519   568 W ActivityManager: Slow operation: 62ms so far, now at startProcess: done updating battery stats
+12-22 02:00:22.863   519   568 W ActivityManager: Slow operation: 62ms so far, now at startProcess: building log message
+12-22 02:00:22.863   519   568 I ActivityManager: Start proc 3893:com.android.dynsystem/1000 for broadcast {com.android.dynsystem/com.android.dynsystem.BootCompletedReceiver}
+12-22 02:00:22.863   519   568 W ActivityManager: Slow operation: 62ms so far, now at startProcess: starting to update pids map
+12-22 02:00:22.863   519   568 W ActivityManager: Slow operation: 62ms so far, now at startProcess: done updating pids map
+12-22 02:00:22.926   519   831 I ActivityManager: Killing 1428:com.google.android.deskclock/u0a128 (adj 985): empty #17
+12-22 02:00:22.976   519   568 I ActivityManager: Start proc 3929:com.android.nfc/1027 for broadcast {com.android.nfc/com.android.nfc.NfcBootCompletedReceiver}
+12-22 02:00:23.026   519   583 I ActivityManager: Killing 3929:com.android.nfc/1027 (adj 0): change com.android.nfc
+12-22 02:00:23.257   519   568 I ActivityManager: Start proc 3965:com.android.shell/2000 for broadcast {com.android.shell/com.android.shell.HeapDumpReceiver}
+12-22 02:00:23.353   519   568 I ActivityManager: Start proc 3995:com.android.traceur/u0a104 for broadcast {com.android.traceur/com.android.traceur.Receiver}
+12-22 02:00:24.021   519  1224 I ActivityManager: Killing 2643:com.android.localtransport/1000 (adj 985): empty #17
+12-22 02:00:24.031   519   568 I ActivityManager: Start proc 4070:com.google.android.apps.maps/u0a135 for broadcast {com.google.android.apps.maps/com.google.android.apps.gmm.navigation.service.detection.StartDetectionReceiver}
+12-22 02:00:24.057  2857  2970 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:00:24.057  2857  2970 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:00:24.544   519   831 I ActivityManager: Killing 2160:com.google.android.youtube/u0a147 (adj 985): empty #17
+12-22 02:00:24.960   519   568 I ActivityManager: Start proc 4144:com.google.android.apps.wallpaper/u0a151 for broadcast {com.google.android.apps.wallpaper/com.android.wallpaper.module.RotationWallpaperUpdateReceiver}
+12-22 02:00:25.097   519  1224 I ActivityManager: Killing 3007:com.google.android.webview:webview_service/u0a144 (adj 985): empty #17
+12-22 02:00:25.148  2857  3289 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:00:25.149  2857  3289 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:00:25.288  2857  2956 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:00:25.288  2857  2956 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:00:25.636  2857  2970 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:00:25.636  2857  2970 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:00:26.046   519  2745 I ActivityManager: Killing 3364:com.google.android.gms.ui/u0a122 (adj 925): empty #17
+12-22 02:00:26.471   519   568 I ActivityManager: Start proc 4235:com.google.android.apps.youtube.music/u0a139 for broadcast {com.google.android.apps.youtube.music/com.google.android.libraries.youtube.mdx.background.MdxBackgroundScanBootReceiver}
+12-22 02:00:27.074  2857  3289 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:00:27.074  2857  3289 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:00:27.105   519   568 I ActivityManager: Start proc 4337:com.google.android.configupdater/u0a118 for broadcast {com.google.android.configupdater/com.google.android.configupdater.MainReceiver}
+12-22 02:00:27.166   519  3197 I ActivityManager: Killing 3568:com.google.android.documentsui/u0a92 (adj 975): empty #17
+12-22 02:00:27.232   519  2371 I ActivityManager: Killing 3391:com.android.externalstorage/u0a86 (adj 985): empty #17
+12-22 02:00:27.240   519   568 I ActivityManager: Start proc 4386:com.google.android.deskclock/u0a128 for broadcast {com.google.android.deskclock/com.android.deskclock.AlarmInitReceiver}
+12-22 02:00:27.253   519  2371 I ActivityManager: Killing 1674:com.google.android.cellbroadcastreceiver/u0a162 (adj 975): empty #17
+12-22 02:00:27.451   519  2745 I ActivityManager: Killing 3831:com.android.camera2/u0a133 (adj 985): empty #17
+12-22 02:00:27.505   519   583 I ActivityManager: Killing 2459:com.google.android.gm/u0a134 (adj 0): change com.google.android.gm
+12-22 02:00:27.506   519   583 W ActivityManager: Scheduling restart of crashed service com.google.android.gm/.job.GmailInitialSetupJob$GmailInitialSetupJobService in 1000ms for connection
+12-22 02:00:27.506   519   583 W ActivityManager: Scheduling restart of crashed service com.google.android.gm/com.android.email.job.UpgradeJob$UpgradeJobService in 11000ms for connection
+12-22 02:00:27.551   519   568 I ActivityManager: Start proc 4430:com.google.android.gm/u0a134 for broadcast {com.google.android.gm/com.google.android.libraries.notifications.entrypoints.restart.RestartReceiver}
+12-22 02:00:27.815   519  2372 W ActivityManager: Unable to start service Intent { cmp=com.google.android.gm/com.android.email.service.AttachmentService } U=0: not found
+12-22 02:00:27.952  2857  2878 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:00:27.952  2857  2878 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:00:28.172   519   568 W ActivityManager: Slow operation: 85ms so far, now at startProcess: done updating battery stats
+12-22 02:00:28.172   519   568 W ActivityManager: Slow operation: 85ms so far, now at startProcess: building log message
+12-22 02:00:28.172   519   568 I ActivityManager: Start proc 4496:com.android.chrome/u0a131 for service {com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService}
+12-22 02:00:28.172   519   568 W ActivityManager: Slow operation: 85ms so far, now at startProcess: starting to update pids map
+12-22 02:00:28.172   519   568 W ActivityManager: Slow operation: 85ms so far, now at startProcess: done updating pids map
+12-22 02:00:28.301   519   568 I ActivityManager: Start proc 4557:com.google.android.onetimeinitializer/u0a148 for broadcast {com.google.android.onetimeinitializer/com.google.android.onetimeinitializer.OneTimeInitializerReceiver}
+12-22 02:00:28.447   519  2336 I ActivityManager: Killing 3862:com.android.contacts/u0a120 (adj 985): empty #17
+12-22 02:00:28.465   519   568 I ActivityManager: Start proc 4590:com.google.android.packageinstaller/u0a89 for broadcast {com.google.android.packageinstaller/com.android.packageinstaller.TemporaryFileManager}
+12-22 02:00:28.536   519  3890 I ActivityManager: Killing 3893:com.android.dynsystem/1000 (adj 985): empty #17
+12-22 02:00:28.712   519  3890 I ActivityManager: Killing 2891:com.android.managedprovisioning/u0a91 (adj 985): empty #17
+12-22 02:00:28.769   519  3197 I ActivityManager: Killing 1270:com.android.settings/1000 (adj 975): empty #17
+12-22 02:00:28.989   519   568 I ActivityManager: Start proc 4632:com.google.android.projection.gearhead:shared/u0a117 for broadcast {com.google.android.projection.gearhead/com.google.android.apps.auto.components.app.fzero.FzeroReceiver}
+12-22 02:00:29.000  2857  2970 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:00:29.000  2857  2970 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:00:29.278   519  2017 I ActivityManager: Killing 2405:com.google.android.syncadapters.contacts/u0a142 (adj 985): empty #17
+12-22 02:00:29.466   519   568 I ActivityManager: Start proc 4710:com.google.android.gms.ui/u0a122 for service {com.google.android.gms/com.google.android.gms.chimera.UiIntentOperationService}
+12-22 02:00:29.520   519  2336 I ActivityManager: Killing 3965:com.android.shell/2000 (adj 985): empty #17
+12-22 02:00:29.525   519   568 I ActivityManager: Start proc 4740:com.google.android.projection.gearhead:car/u0a117 for broadcast {com.google.android.projection.gearhead/com.google.android.apps.auto.carservice.frx.FrxReceiver}
+12-22 02:00:29.728   519  2336 I ActivityManager: Killing 3995:com.android.traceur/u0a104 (adj 985): empty #17
+12-22 02:00:29.745   519   568 I ActivityManager: Start proc 4778:com.google.android.setupwizard/u0a115 for broadcast {com.google.android.setupwizard/com.google.android.setupwizard.deferred.ComponentStateMitigationReceiver}
+12-22 02:00:29.816   519  1814 I ActivityManager: Killing 3603:com.google.android.apps.docs/u0a143 (adj 985): empty #17
+12-22 02:00:29.826   519   568 I ActivityManager: Start proc 4810:com.google.android.syncadapters.contacts/u0a142 for broadcast {com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterBroadcastReceiver}
+12-22 02:00:29.943   519   568 I ActivityManager: Start proc 4839:com.google.android.videos/u0a140 for broadcast {com.google.android.videos/com.google.android.apps.play.movies.common.service.pinning.TransferService$Receiver}
+12-22 02:00:29.948   519  2010 I ActivityManager: Killing 4070:com.google.android.apps.maps/u0a135 (adj 955): empty #17
+12-22 02:00:30.059  2857  2956 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:00:30.059  2857  2956 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:00:30.163  2857  2970 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:00:30.164  2857  2970 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:00:30.206   519   832 W ActivityManager: Unable to start service Intent { act=com.android.vending.contentfilters.IContentFiltersService.BIND pkg=com.android.vending } U=0: not found
+12-22 02:00:30.486   519  4865 W ActivityManager: Foreground service started from background can not have location/camera/microphone access: service com.google.android.videos/com.google.android.apps.play.movies.common.service.pinning.TransferService
+12-22 02:00:30.535   519   568 I ActivityManager: Start proc 4976:com.google.android.youtube/u0a147 for broadcast {com.google.android.youtube/com.google.android.libraries.youtube.mdx.background.MdxBackgroundScanBootReceiver}
+12-22 02:00:30.704   519   832 I ActivityManager: Killing 1816:com.google.android.apps.messaging:rcs/u0a146 (adj 945): empty #17
+12-22 02:00:31.221   519  2373 I ActivityManager: Finished processing BOOT_COMPLETED for u0
+12-22 02:00:31.545  2857  4197 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:00:31.545  2857  4197 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:00:32.356   519   834 I ActivityManager: Killing 4144:com.google.android.apps.wallpaper/u0a151 (adj 985): empty #17
+12-22 02:00:32.438  2857  4197 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:00:32.438  2857  4197 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:00:32.849   519   568 I ActivityManager: Start proc 5155:com.google.android.cellbroadcastreceiver/u0a162 for broadcast {com.google.android.cellbroadcastreceiver/com.android.cellbroadcastreceiver.CellBroadcastReceiver}
+12-22 02:00:32.948   519  2387 I ActivityManager: Killing 3436:com.google.android.apps.photos/u0a138 (adj 985): empty #17
+12-22 02:00:33.466   519   568 I ActivityManager: Start proc 5193:com.google.android.apps.photos/u0a138 for broadcast {com.google.android.apps.photos/com.google.android.apps.photos.experiments.phenotype.full.PhenotypeUpdateBroadcastReceiver}
+12-22 02:00:33.509  2857  2878 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:00:33.509  2857  2878 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:00:33.568   519   568 I ActivityManager: Start proc 5220:com.google.android.apps.pixelmigrate/u0a112 for broadcast {com.google.android.apps.pixelmigrate/com.google.android.apps.pixelmigrate.component.PhenotypeUpdateReceiver}
+12-22 02:00:33.734   519   831 I ActivityManager: Killing 4235:com.google.android.apps.youtube.music/u0a139 (adj 985): empty #17
+12-22 02:00:33.759   519   568 I ActivityManager: Start proc 5261:com.google.android.apps.restore/u0a121 for broadcast {com.google.android.apps.restore/com.google.android.apps.pixelmigrate.component.PhenotypeUpdateReceiver}
+12-22 02:00:33.828   519  2373 I ActivityManager: Killing 4337:com.google.android.configupdater/u0a118 (adj 985): empty #17
+12-22 02:00:33.896   519   568 I ActivityManager: Start proc 5297:com.google.android.configupdater/u0a118 for broadcast {com.google.android.configupdater/com.google.android.configupdater.PhenotypeBroadcastReceiver}
+12-22 02:00:33.926   519  2373 I ActivityManager: Killing 4386:com.google.android.deskclock/u0a128 (adj 985): empty #17
+12-22 02:00:33.944   519   568 I ActivityManager: Start proc 5323:com.google.android.apps.maps/u0a135 for broadcast {com.google.android.apps.maps/com.google.android.apps.gmm.ugc.ataplace.AtAPlaceService}
+12-22 02:00:34.299   519  1814 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.auth.key.retrieval.service.START pkg=com.google.android.gms } U=0: not found
+12-22 02:00:34.301   519  1814 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@9296623
+12-22 02:00:34.610   519  3890 I ActivityManager: Killing 4430:com.google.android.gm/u0a134 (adj 955): empty #17
+12-22 02:00:34.658   519   568 I ActivityManager: Start proc 5397:com.google.android.apps.youtube.music/u0a139 for broadcast {com.google.android.apps.youtube.music/com.google.firebase.iid.FirebaseInstanceIdReceiver}
+12-22 02:00:35.027   519  2372 I ActivityManager: Killing 4496:com.android.chrome/u0a131 (adj 985): empty #17
+12-22 02:00:35.201   519   568 I ActivityManager: Start proc 5519:com.google.android.gm/u0a134 for broadcast {com.google.android.gm/com.google.android.gm.MailIntentReceiver}
+12-22 02:00:35.392   519  2372 I ActivityManager: Killing 4557:com.google.android.onetimeinitializer/u0a148 (adj 975): empty #17
+12-22 02:00:35.404   519   832 W ActivityManager: Unable to start service Intent { cmp=com.google.android.gm/com.android.email.service.AttachmentService } U=0: not found
+12-22 02:00:35.415   519   837 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.auth.key.retrieval.service.START pkg=com.google.android.gms } U=0: not found
+12-22 02:00:35.417   519  2744 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@d83574f
+12-22 02:00:35.935   519  2018 W ActivityManager: Unable to start service Intent { act=com.google.android.c2dm.intent.REGISTRATION pkg=com.google.android.apps.maps } U=0: not found
+12-22 02:00:35.976   519  2016 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.auth.key.retrieval.service.START pkg=com.google.android.gms } U=0: not found
+12-22 02:00:35.978   519   837 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@c8ac422
+12-22 02:00:39.527   519   568 I ActivityManager: Start proc 5648:com.google.android.apps.docs/u0a143 for broadcast {com.google.android.apps.docs/com.google.android.libraries.internal.growth.growthkit.internal.experiments.impl.PhenotypeBroadcastReceiver}
+12-22 02:00:39.775   519  1403 I ActivityManager: Killing 4590:com.google.android.packageinstaller/u0a89 (adj 985): empty #17
+12-22 02:00:40.590   519  2016 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.auth.key.retrieval.service.START pkg=com.google.android.gms } U=0: not found
+12-22 02:00:40.597   519  1802 W ActivityManager: Unbind failed: could not find connection for android.os.BinderProxy@d82c1dc
+12-22 02:00:49.929  5833  5833 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 02:00:49.931  5833  5833 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-22 02:00:49.931  5833  5833 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-22 02:00:49.931  5833  5833 I AndroidRuntime: Using default boot image
+12-22 02:00:49.931  5833  5833 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-22 02:00:49.931  5833  5833 I AndroidRuntime: Leaving lock profiling enabled
+12-22 02:00:49.932  5833  5833 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-22 02:00:49.992  5833  5833 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 02:00:50.001  5833  5833 D AndroidRuntime: Shutting down VM
+12-22 02:00:50.084   519   837 I ActivityManager: Killing 4710:com.google.android.gms.ui/u0a122 (adj 975): empty #17
+12-22 02:00:51.031   519  2010 I ActivityManager: Killing 4778:com.google.android.setupwizard/u0a115 (adj 985): empty #17
+12-22 02:00:51.092   519   568 I ActivityManager: Start proc 5875:com.google.android.packageinstaller/u0a89 for broadcast {com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver}
+12-22 02:00:51.151   519  1814 I ActivityManager: Killing 4810:com.google.android.syncadapters.contacts/u0a142 (adj 985): empty #17
+12-22 02:00:51.165  5873  5873 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 02:00:51.166  5873  5873 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-22 02:00:51.166  5873  5873 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-22 02:00:51.166  5873  5873 I AndroidRuntime: Using default boot image
+12-22 02:00:51.166  5873  5873 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-22 02:00:51.166  5873  5873 I AndroidRuntime: Leaving lock profiling enabled
+12-22 02:00:51.166  5873  5873 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-22 02:00:51.278  5873  5873 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-22 02:00:51.365  5873  5873 I AndroidRuntime: VM exiting with result code 0.
+12-22 02:00:51.432   519   568 W ActivityManager: Slow operation: 52ms so far, now at startProcess: returned from zygote!
+12-22 02:00:51.432   519   568 W ActivityManager: Slow operation: 52ms so far, now at startProcess: done updating battery stats
+12-22 02:00:51.432   519   568 W ActivityManager: Slow operation: 52ms so far, now at startProcess: building log message
+12-22 02:00:51.432   519   568 I ActivityManager: Start proc 5944:com.ceyo.ceyobeam/u0a167 for pre-top-activity {com.ceyo.ceyobeam/com.unity3d.player.UnityPlayerActivity}
+12-22 02:00:51.432   519   568 W ActivityManager: Slow operation: 52ms so far, now at startProcess: starting to update pids map
+12-22 02:00:51.433   519   568 W ActivityManager: Slow operation: 53ms so far, now at startProcess: done updating pids map
+12-22 02:00:51.981   519  1224 W ActivityManager: Slow operation: 521ms so far, now at attachApplicationLocked: after mServices.attachApplicationLocked
+12-22 02:00:52.131  5944  5944 V Unity   : Context Type: ActivityOrService
+12-22 02:00:53.149  5944  5967 I Unity   : MemoryManager: Using 'Dynamic Heap' Allocator.
+12-22 02:00:53.187  5944  5967 I Unity   : SystemInfo CPU = x86-64 SSE3 SSE4.1 SSE4.2 AVX, Cores = 4, Memory = 3929mb
+12-22 02:00:53.187  5944  5967 I Unity   : ApplicationInfo 'com.ceyo.ceyobeam', Version '1.0', Min API Level '26', Target API Level '36'
+12-22 02:00:53.187  5944  5967 I Unity   : Built from '6000.3/staging' branch, Version '6000.3.8f1 (1c7db571dde0)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'x86_64', Stripping 'Enabled'
+12-22 02:00:53.187  5944  5967 I Unity   : Device Model 'Google sdk_gphone_x86_64', OS 'Android OS 11 (API 30)'
+12-22 02:00:53.609  5944  5967 I Unity   : Company Name: ceyo0134
+12-22 02:00:53.609  5944  5967 I Unity   : Product Name: Ceyobeam
+12-22 02:00:56.328   440   440 E libc    : The property "ro.build.fingerprint" has a value with length 92 that is too large for __system_property_get()/__system_property_read(); use __system_property_read_callback() instead.
+12-22 02:00:57.316   519  1224 I ActivityManager: Killing 5155:com.google.android.cellbroadcastreceiver/u0a162 (adj 985): empty #17
+12-22 02:00:57.316   519  1224 I ActivityManager: Killing 1603:android.process.acore/u0a79 (adj 985): empty #18
+12-22 02:01:00.722   519  1802 I ActivityManager: Killing 2857:com.google.android.gms.unstable/u0a122 (adj 985): empty #17
+12-22 02:01:01.383   519   568 I ActivityManager: Start proc 6027:com.google.android.setupwizard/u0a115 for service {com.google.android.setupwizard/com.google.android.setupwizard.logging.ClearcutLogsUploaderService}
+12-22 02:01:01.630   519  2372 I ActivityManager: Killing 5397:com.google.android.apps.youtube.music/u0a139 (adj 935): empty #17
+12-22 02:01:02.391  5944  5967 I Unity   : CEYOBEAM_HAZIR Android Emulator OpenGL ES Translator (Google SwiftShader) 2280x997
+12-22 02:01:02.526  5944  5967 I Unity   : CEYOBEAM durum menu=True hiz=0 hasar=-1 kamera=0 dokunma=0 fizik=0.0ms
+12-22 02:01:04.388   519  3890 I ActivityManager: Killing 4839:com.google.android.videos/u0a140 (adj 985): empty #17
+12-22 02:01:04.389   519  3890 I ActivityManager: Killing 3486:com.android.providers.calendar/u0a84 (adj 985): empty #18
+12-22 02:01:06.058  5944  5967 I Unity   : CEYOBEAM durum menu=True hiz=0 hasar=-1 kamera=0 dokunma=0 fizik=0.0ms
+12-22 02:01:06.073  5944  5967 I Unity   : CEYOBEAM durum menu=True hiz=0 hasar=-1 kamera=0 dokunma=0 fizik=0.0ms
+12-22 02:01:06.324  5944  5967 I Unity   : CEYOBEAM durum menu=True hiz=0 hasar=-1 kamera=0 dokunma=0 fizik=0.0ms
+12-22 02:01:06.739   519  3890 I ActivityManager: Killing 4976:com.google.android.youtube/u0a147 (adj 975): empty #17
+12-22 02:01:07.485  5944  5967 I Unity   : CEYOBEAM durum menu=True hiz=0 hasar=-1 kamera=0 dokunma=0 fizik=0.0ms
+12-22 02:01:09.265   519   568 W ActivityManager: Slow operation: 92ms so far, now at startProcess: returned from zygote!
+12-22 02:01:09.265   519   568 W ActivityManager: Slow operation: 92ms so far, now at startProcess: done updating battery stats
+12-22 02:01:09.265   519   568 W ActivityManager: Slow operation: 92ms so far, now at startProcess: building log message
+12-22 02:01:09.265   519   568 I ActivityManager: Start proc 6089:com.google.android.apps.youtube.music/u0a139 for service {com.google.android.apps.youtube.music/androidx.work.impl.background.systemjob.SystemJobService}
+12-22 02:01:09.265   519   568 W ActivityManager: Slow operation: 92ms so far, now at startProcess: starting to update pids map
+12-22 02:01:09.265   519   568 W ActivityManager: Slow operation: 92ms so far, now at startProcess: done updating pids map
+12-22 02:01:10.548  5944  5967 I Unity   : CEYOBEAM durum menu=True hiz=0 hasar=0 kamera=0 dokunma=0 fizik=0.0ms
+12-22 02:01:13.526  5944  5967 I Unity   : CEYOBEAM durum menu=True hiz=0 hasar=0 kamera=0 dokunma=0 fizik=0.0ms
+12-22 02:01:13.544   519   553 I ActivityManager: Killing 5323:com.google.android.apps.maps/u0a135 (adj 985): empty #17
+12-22 02:01:16.588  5944  5967 I Unity   : CEYOBEAM durum menu=True hiz=0 hasar=0 kamera=0 dokunma=0 fizik=0.0ms
+12-22 02:01:19.513  5944  5967 I Unity   : CEYOBEAM durum menu=True hiz=0 hasar=0 kamera=0 dokunma=0 fizik=0.0ms
+12-22 02:01:21.301   519   568 W ActivityManager: Slow operation: 170ms so far, now at startProcess: asking zygote to start proc
+12-22 02:01:21.325   519   568 W ActivityManager: Slow operation: 194ms so far, now at startProcess: returned from zygote!
+12-22 02:01:21.325   519   568 W ActivityManager: Slow operation: 194ms so far, now at startProcess: done updating battery stats
+12-22 02:01:21.325   519   568 W ActivityManager: Slow operation: 194ms so far, now at startProcess: building log message
+12-22 02:01:21.325   519   568 I ActivityManager: Start proc 6230:android.process.acore/u0a79 for content provider {com.android.providers.contacts/com.android.providers.contacts.VoicemailContentProvider}
+12-22 02:01:21.325   519   568 W ActivityManager: Slow operation: 194ms so far, now at startProcess: starting to update pids map
+12-22 02:01:21.325   519   568 W ActivityManager: Slow operation: 194ms so far, now at startProcess: done updating pids map
+12-22 02:01:21.611   519   568 I ActivityManager: Start proc 6258:com.google.android.syncadapters.contacts/u0a142 for content provider {com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-22 02:01:21.869   519   568 I ActivityManager: Start proc 6286:com.google.android.gms.unstable/u0a122 for service {com.google.android.gms/com.google.android.gms.droidguard.DroidGuardService}
+12-22 02:01:22.287  6286  6320 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:01:22.287  6286  6320 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:01:22.389  5944  5967 I Unity   : CEYOBEAM durum menu=True hiz=0 hasar=0 kamera=0 dokunma=0 fizik=0.0ms
+12-22 02:01:22.808   519  2373 I ActivityManager: Killing 2553:com.google.android.partnersetup/u0a116 (adj 985): empty #17
+12-22 02:01:22.972   519  2373 I ActivityManager: Killing 3212:com.google.android.apps.messaging/u0a146 (adj 935): empty #17
+12-22 02:01:25.618  5944  5967 I Unity   : CEYOBEAM durum menu=True hiz=0 hasar=0 kamera=0 dokunma=0 fizik=0.0ms
+12-22 02:01:27.416   519   554 I ActivityManager: Killing 5220:com.google.android.apps.pixelmigrate/u0a112 (adj 985): empty #17
+12-22 02:01:27.643   519   554 I ActivityManager: Killing 4632:com.google.android.projection.gearhead:shared/u0a117 (adj 925): empty #17
+12-22 02:01:27.670   519  2373 W ActivityManager: Failure disconnecting service com.google.android.projection.gearhead/com.google.android.gearhead.service.SharedService to connection android.os.BinderProxy@ef592a8 (in com.google.android.projection.gearhead:shared)
+12-22 02:01:27.670   519  2373 W ActivityManager: android.os.DeadObjectException
+12-22 02:01:27.670   519  2373 W ActivityManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-22 02:01:27.670   519  2373 W ActivityManager: 	at android.os.BinderProxy.transact(BinderProxy.java:540)
+12-22 02:01:27.670   519  2373 W ActivityManager: 	at android.app.IServiceConnection$Stub$Proxy.connected(IServiceConnection.java:129)
+12-22 02:01:27.670   519  2373 W ActivityManager: 	at com.android.server.am.ActiveServices.bringDownServiceLocked(ActiveServices.java:3289)
+12-22 02:01:27.670   519  2373 W ActivityManager: 	at com.android.server.am.ActiveServices.bringDownServiceIfNeededLocked(ActiveServices.java:3270)
+12-22 02:01:27.670   519  2373 W ActivityManager: 	at com.android.server.am.ActiveServices.removeConnectionLocked(ActiveServices.java:3566)
+12-22 02:01:27.670   519  2373 W ActivityManager: 	at com.android.server.am.ActiveServices.killServicesLocked(ActiveServices.java:3947)
+12-22 02:01:27.670   519  2373 W ActivityManager: 	at com.android.server.am.ActivityManagerService.cleanUpApplicationRecordLocked(ActivityManagerService.java:14771)
+12-22 02:01:27.670   519  2373 W ActivityManager: 	at com.android.server.am.ActivityManagerService.handleAppDiedLocked(ActivityManagerService.java:3772)
+12-22 02:01:27.670   519  2373 W ActivityManager: 	at com.android.server.am.ActivityManagerService.appDiedLocked(ActivityManagerService.java:3926)
+12-22 02:01:27.670   519  2373 W ActivityManager: 	at com.android.server.am.ActivityManagerService$AppDeathRecipient.binderDied(ActivityManagerService.java:1601)
+12-22 02:01:27.670   519  2373 W ActivityManager: 	at android.os.IBinder$DeathRecipient.binderDied(IBinder.java:305)
+12-22 02:01:27.670   519  2373 W ActivityManager: 	at android.os.BinderProxy.sendDeathNotice(BinderProxy.java:654)
+12-22 02:01:28.668  5944  5967 I Unity   : CEYOBEAM durum menu=True hiz=0 hasar=0 kamera=0 dokunma=0 fizik=0.0ms
+12-22 02:01:29.296   519  2017 I ActivityManager: Killing 4740:com.google.android.projection.gearhead:car/u0a117 (adj 925): empty #17
+12-22 02:01:29.571  6335  6335 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 02:01:29.572  6335  6335 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-22 02:01:29.573  6335  6335 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-22 02:01:29.573  6335  6335 I AndroidRuntime: Using default boot image
+12-22 02:01:29.573  6335  6335 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-22 02:01:29.573  6335  6335 I AndroidRuntime: Leaving lock profiling enabled
+12-22 02:01:29.573  6335  6335 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-22 02:01:29.693  6335  6335 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 02:01:30.407  6335  6335 D AndroidRuntime: Shutting down VM
+12-22 02:01:30.913   519   568 I ActivityManager: Start proc 6360:com.google.android.apps.wallpaper/u0a151 for broadcast {com.google.android.apps.wallpaper/com.android.wallpaper.module.DailyLoggingAlarmReceiver}
+12-22 02:01:31.493  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=0 hasar=0 kamera=0 dokunma=1 fizik=17.3ms
+12-22 02:01:32.085   519   568 I ActivityManager: Start proc 6427:com.android.providers.calendar/u0a84 for content provider {com.android.providers.calendar/com.android.providers.calendar.CalendarProvider2}
+12-22 02:01:32.208   519   568 I ActivityManager: Start proc 6450:com.google.android.partnersetup/u0a116 for content provider {com.google.android.partnersetup/com.google.android.partnersetup.RlzAppProvider}
+12-22 02:01:32.978  6286  6305 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:01:32.978  6286  6305 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:01:33.531  6286  6305 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:01:33.531  6286  6305 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:01:34.494  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=1 hasar=0 kamera=0 dokunma=1 fizik=33.7ms
+12-22 02:01:37.706  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=2 hasar=0 kamera=0 dokunma=1 fizik=28.5ms
+12-22 02:01:40.492  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=2 hasar=0 kamera=0 dokunma=1 fizik=40.4ms
+12-22 02:01:40.908   519   613 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.drive.ApiService.RESET_AFTER_BOOT flg=0x4 cmp=com.google.android.gms/.drive.api.ApiService (has extras) } U=0: not found
+12-22 02:01:43.603  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=3 hasar=0 kamera=0 dokunma=1 fizik=44.2ms
+12-22 02:01:43.664  6519  6519 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 02:01:43.668  6519  6519 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-22 02:01:43.668  6519  6519 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-22 02:01:43.668  6519  6519 I AndroidRuntime: Using default boot image
+12-22 02:01:43.668  6519  6519 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-22 02:01:43.668  6519  6519 I AndroidRuntime: Leaving lock profiling enabled
+12-22 02:01:43.669  6519  6519 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-22 02:01:43.785  6519  6519 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 02:01:46.470  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=16 hasar=0 kamera=0 dokunma=2 fizik=39.8ms
+12-22 02:01:48.157   519  1224 I ActivityManager: Killing 5261:com.google.android.apps.restore/u0a121 (adj 975): empty #17
+12-22 02:01:49.410  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=31 hasar=0 kamera=0 dokunma=2 fizik=30.1ms
+12-22 02:01:52.558  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=48 hasar=0 kamera=0 dokunma=2 fizik=27.2ms
+12-22 02:01:55.624  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=61 hasar=0 kamera=0 dokunma=2 fizik=38.1ms
+12-22 02:01:58.538  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=77 hasar=0 kamera=0 dokunma=2 fizik=42.0ms
+12-22 02:01:59.012   519  2387 I ActivityManager: Killing 3706:com.google.android.calendar/u0a145 (adj 975): empty #17
+12-22 02:02:01.531  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=87 hasar=0 kamera=0 dokunma=2 fizik=30.4ms
+12-22 02:02:04.427  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=99 hasar=0 kamera=0 dokunma=2 fizik=28.5ms
+12-22 02:02:07.410  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=111 hasar=0 kamera=0 dokunma=2 fizik=22.7ms
+12-22 02:02:08.371   519  2010 I ActivityManager: Killing 5648:com.google.android.apps.docs/u0a143 (adj 975): empty #17
+12-22 02:02:10.462  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=122 hasar=0 kamera=0 dokunma=2 fizik=29.6ms
+12-22 02:02:13.601  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=134 hasar=0 kamera=0 dokunma=2 fizik=26.1ms
+12-22 02:02:16.588  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=145 hasar=0 kamera=0 dokunma=2 fizik=26.2ms
+12-22 02:02:19.427  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=155 hasar=0 kamera=0 dokunma=2 fizik=26.2ms
+12-22 02:02:22.378  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=162 hasar=0 kamera=0 dokunma=2 fizik=34.4ms
+12-22 02:02:23.932  6519  6519 D AndroidRuntime: Shutting down VM
+12-22 02:02:25.381  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=166 hasar=0 kamera=0 dokunma=2 fizik=46.6ms
+12-22 02:02:27.466  6554  6554 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 02:02:27.493  6554  6554 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-22 02:02:27.493  6554  6554 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-22 02:02:27.493  6554  6554 I AndroidRuntime: Using default boot image
+12-22 02:02:27.493  6554  6554 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-22 02:02:27.493  6554  6554 I AndroidRuntime: Leaving lock profiling enabled
+12-22 02:02:27.493  6554  6554 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-22 02:02:27.600  6554  6554 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 02:02:28.380  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=163 hasar=0 kamera=0 dokunma=3 fizik=33.0ms
+12-22 02:02:31.433  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=159 hasar=0 kamera=0 dokunma=3 fizik=25.0ms
+12-22 02:02:34.452  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=152 hasar=0 kamera=0 dokunma=3 fizik=20.1ms
+12-22 02:02:36.611  6554  6554 D AndroidRuntime: Shutting down VM
+12-22 02:02:37.469  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=34 hasar=60 kamera=0 dokunma=3 fizik=27.6ms
+12-22 02:02:39.867  6578  6578 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 02:02:39.869  6578  6578 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-22 02:02:39.869  6578  6578 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-22 02:02:39.869  6578  6578 I AndroidRuntime: Using default boot image
+12-22 02:02:39.869  6578  6578 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-22 02:02:39.869  6578  6578 I AndroidRuntime: Leaving lock profiling enabled
+12-22 02:02:39.869  6578  6578 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-22 02:02:40.014  6578  6578 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 02:02:40.546  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=8 hasar=81 kamera=1 dokunma=4 fizik=31.6ms
+12-22 02:02:40.725  6578  6578 D AndroidRuntime: Shutting down VM
+12-22 02:02:43.434  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=3 hasar=81 kamera=1 dokunma=4 fizik=24.9ms
+12-22 02:02:46.520  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=0 hasar=81 kamera=1 dokunma=4 fizik=42.6ms
+12-22 02:02:48.416   519  2018 I ActivityManager: Killing 5297:com.google.android.configupdater/u0a118 (adj 975): empty #17
+12-22 02:02:48.433   519  1186 I ActivityManager: Killing 5193:com.google.android.apps.photos/u0a138 (adj 985): empty #17
+12-22 02:02:49.503  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=0 hasar=81 kamera=1 dokunma=4 fizik=22.1ms
+12-22 02:02:52.505  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=0 hasar=81 kamera=1 dokunma=4 fizik=32.7ms
+12-22 02:02:52.535  6606  6606 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 02:02:52.537  6606  6606 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-22 02:02:52.537  6606  6606 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-22 02:02:52.537  6606  6606 I AndroidRuntime: Using default boot image
+12-22 02:02:52.537  6606  6606 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-22 02:02:52.537  6606  6606 I AndroidRuntime: Leaving lock profiling enabled
+12-22 02:02:52.537  6606  6606 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-22 02:02:52.618  6606  6606 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 02:02:53.329  6606  6606 D AndroidRuntime: Shutting down VM
+12-22 02:02:55.550  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=1 hasar=0 kamera=1 dokunma=5 fizik=25.7ms
+12-22 02:02:58.512  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=2 hasar=0 kamera=1 dokunma=5 fizik=40.2ms
+12-22 02:03:01.504  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=2 hasar=0 kamera=1 dokunma=5 fizik=38.4ms
+12-22 02:03:01.612  6286  6332 E libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-22 02:03:01.612  6286  6332 E libc    : Access denied finding property "service.adb.tls.port"
+12-22 02:03:04.591  5944  5967 I Unity   : CEYOBEAM durum menu=False hiz=3 hasar=0 kamera=1 dokunma=5 fizik=25.0ms
+12-22 02:03:04.666  6634  6634 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 02:03:04.679  6634  6634 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.profilebootclasspath"
+12-22 02:03:04.679  6634  6634 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_apex_image"
+12-22 02:03:04.679  6634  6634 I AndroidRuntime: Using default boot image
+12-22 02:03:04.679  6634  6634 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.disable_lock_profiling"
+12-22 02:03:04.679  6634  6634 I AndroidRuntime: Leaving lock profiling enabled
+12-22 02:03:04.680  6634  6634 E libc    : Access denied finding property "persist.device_config.runtime_native_boot.enable_generational_cc"
+12-22 02:03:04.829  6634  6634 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 02:03:05.546  6634  6634 D AndroidRuntime: Shutting down VM
+12-22 02:03:07.376  5944  5967 I Unity   : CEYOBEAM durum menu=True hiz=3 hasar=0 kamera=1 dokunma=6 fizik=25.1ms
+12-22 02:03:10.419  5944  5967 I Unity   : CEYOBEAM durum menu=True hiz=3 hasar=0 kamera=1 dokunma=6 fizik=25.1ms
+12-22 02:03:13.384  5944  5967 I Unity   : CEYOBEAM durum menu=True hiz=3 hasar=0 kamera=1 dokunma=6 fizik=25.1ms
