@@ -58,7 +58,7 @@ namespace Ceyobeam
             RectTransform h = Kutu("hasar", hud, ul, new Vector2(24, -20), new Vector2(230, 62)); Resim(h, kutu, new Color(.04f, .05f, .08f, .50f)); hasarT = Yazi(h, "", 21, TextAnchor.MiddleCenter, Color.white);
             RectTransform f = Kutu("fps", hud, ul, new Vector2(30, -86), new Vector2(230, 26)); fpsT = Yazi(f, "", 16, TextAnchor.MiddleLeft, new Color(1, 1, 1, .7f), false);
             RectTransform b = Kutu("bilgi", hud, new Vector2(.5f, 1), new Vector2(0, -164), new Vector2(600, 130)); bilgiT = Yazi(b, "", 25, TextAnchor.UpperCenter, Color.white); bilgiT.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, .75f);
-            SemaKur(); MenuKur(); ModKur(); KoyKur(); IndirKur(); GonderKur(); Menu(true); GuvenliAlan();
+            SemaKur(); MenuKur(); ModKur(); KoyKur(); IndirKur(); GonderKur(); OnlineKur(); Menu(true); GuvenliAlan();
         }
 
         // kus bakisi hasar semasi: beyaz saglam, turuncu acik/ezik, kirmizi kopuk
@@ -85,7 +85,7 @@ namespace Ceyobeam
             RectTransform p = ana = Kutu("panel", menu, Vector2.one * .5f, Vector2.zero, new Vector2(1120, 640)); Vector2 ul = new Vector2(0, 1);
             RectTransform bs = Kutu("baslik", p, ul, new Vector2(0, 4), new Vector2(520, 84)); menuBaslik = Yazi(bs, "CEYOBEAM", 66, TextAnchor.MiddleLeft, Color.white); RectTransform al = Kutu("alt", p, ul, new Vector2(4, -76), new Vector2(520, 30)); altT = Yazi(al, "", 20, TextAnchor.MiddleLeft, new Color(1, .62f, .32f), false);
             Vector2 b = new Vector2(500, 64);
-            Dugme dv = D("devam", p, ul, new Vector2(0, -128), new Vector2(316, 82), kutu, "SÜR", 34, () => Menu(false), true); dv.c = VUR; D("modlar", p, ul, new Vector2(326, -128), new Vector2(174, 82), kutu, "MODLAR", 25, () => ModAc(true), true);
+            Dugme dv = D("devam", p, ul, new Vector2(0, -128), new Vector2(200, 82), kutu, "SÜR", 34, () => Menu(false), true); dv.c = VUR; D("modlar", p, ul, new Vector2(210, -128), new Vector2(140, 82), kutu, "MODLAR", 23, () => ModAc(true), true); D("online", p, ul, new Vector2(360, -128), new Vector2(140, 82), kutu, "ONLINE", 23, OnlineAc, true);
             Baslik(p, 0, -226, "NEREDE?"); for (int i = 0; i < o.sehir.noktalar.Count; i++) { int k = i; D("konum" + i, p, ul, new Vector2(0, -262 - i * 60), new Vector2(500, 52), kutu, o.sehir.noktalar[i].Key, 23, () => { o.Isinla(k); Menu(false); }, true, () => o.konum == k); }
             Baslik(p, 580, -10, "GRAFİK"); for (int i = 0; i < 3; i++) { int k = i; D("grafik" + i, p, ul, new Vector2(580 + i * 182, -46), new Vector2(172, 72), kutu, Ayar.GrafikAd[i], 25, () => Ayar.Grafik = k, true, () => Ayar.Grafik == k); }
             Baslik(p, 580, -140, "SÜRÜŞ DESTEĞİ (ABS, çekiş, denge)"); Ikili(p, -176, "destek", "Açık", "Kapalı", () => Ayar.Destek, v => Ayar.Destek = v);
@@ -172,6 +172,34 @@ namespace Ceyobeam
         }
         void FormAc() { if (!gonHazir) { GonDe("Önce 1. ZIP HAZIRLA'ya bas.", true); return; } Application.OpenURL(FORM + "?title=" + Uri.EscapeDataString("Mod: " + gonV[0].Trim()) + "&body=" + Uri.EscapeDataString("Zip dosyasını buraya ekle:\n\n")); }
 
+        // ------------------------------------------------------------ online sayfasi
+        RectTransform onS; Text onKod, onM, onYaz; Dugme onKur, onKatil, onAlan, onAyril; TouchScreenKeyboard kodKlavye; string kodV = "";
+        void OnlineKur()
+        {
+            RectTransform p = onS = Kutu("online", menu, Vector2.one * .5f, Vector2.zero, new Vector2(1120, 640)); Vector2 ul = new Vector2(0, 1); RectTransform bs = Kutu("baslik", p, ul, new Vector2(0, 4), new Vector2(620, 70)); Yazi(bs, "ONLINE", 52, TextAnchor.MiddleLeft, Color.white);
+            D("onGeri", p, ul, new Vector2(956, -4), new Vector2(160, 62), kutu, "GERİ", 25, () => { onS.gameObject.SetActive(false); ana.gameObject.SetActive(true); }, true).c = VUR;
+            Baslik(p, 0, -100, "SEN KURACAKSAN"); onKur = D("onKur", p, ul, new Vector2(0, -136), new Vector2(500, 82), kutu, "ODA KUR", 30, () => o.online.OdaKur(), true);
+            Baslik(p, 580, -100, "ARKADAŞIN KURDUYSA"); onAlan = D("onAlan", p, ul, new Vector2(580, -136), new Vector2(536, 82), kutu, "", 30, () => { if (!o.online.Acik && !o.online.mesgul && TouchScreenKeyboard.isSupported) kodKlavye = TouchScreenKeyboard.Open(kodV, TouchScreenKeyboardType.ASCIICapable, false, false, false, false, "Oda kodu", 12); }, true); onYaz = onAlan.t;
+            onKatil = D("onKatil", p, ul, new Vector2(580, -228), new Vector2(536, 82), kutu, "ODAYA KATIL", 30, () => o.online.Katil(kodV), true);
+            RectTransform kr = Kutu("kod", p, ul, new Vector2(0, -330), new Vector2(1116, 110)); onKod = Yazi(kr, "", 84, TextAnchor.MiddleCenter, new Color(1, .72f, .45f));
+            RectTransform mr = Kutu("mesaj", p, ul, new Vector2(4, -450), new Vector2(1112, 90)); onM = Yazi(mr, "", 24, TextAnchor.MiddleCenter, Color.white, false); onM.horizontalOverflow = HorizontalWrapMode.Wrap;
+            onAyril = D("onAyril", p, ul, new Vector2(330, -560), new Vector2(456, 70), kutu, "ODADAN ÇIK", 26, () => o.online.Ayril(), true);
+            o.online.degisti = OnlineCiz; onS.gameObject.SetActive(false);
+        }
+        void OnlineAc() { AyarKaydet(); ana.gameObject.SetActive(false); onS.gameObject.SetActive(true); OnlineCiz(); }
+        void OnlineCiz()
+        {
+            if (onS == null) return; Online n = o.online; bool bos = !n.Acik && !n.mesgul;
+            onYaz.text = kodV == "" ? "Kodu yazmak için dokun" : kodV; onKod.text = n.kod; onAyril.r.gameObject.SetActive(!bos);
+            onM.text = n.durum != "" ? n.durum : "İki kişilik. İkiniz de Bavara ile aynı yerde başlarsınız. İnternet gerekir."; onM.color = n.hata ? new Color(1, .45f, .35f) : Color.white;
+        }
+        void KodBak()
+        {
+            if (kodKlavye == null) return; string s = System.Text.RegularExpressions.Regex.Replace((kodKlavye.text ?? "").ToUpperInvariant(), "[^A-Z0-9]", "");
+            if (kodKlavye.status != TouchScreenKeyboard.Status.Canceled && s != kodV) { kodV = s; OnlineCiz(); }
+            if (kodKlavye.status != TouchScreenKeyboard.Status.Visible) kodKlavye = null;
+        }
+
         // ------------------------------------------------------------ mod indirme sayfasi
         class Kart { public Dugme d; public RawImage r; public Text ad, alt; } RectTransform indS; Text indM, indN; readonly Kart[] kart = new Kart[6]; int indSayfa; ModIndir indir;
         void IndirKur()
@@ -225,7 +253,7 @@ namespace Ceyobeam
         public void ModMesaj(string s, bool hata) { if (mesajT == null) return; mesajT.text = s; mesajT.color = hata ? new Color(1, .45f, .35f) : new Color(.75f, .95f, .78f); if (indS != null && indS.gameObject.activeInHierarchy) { indM.text = s; indM.color = mesajT.color; IndirCiz(false); } ModYenile(); if (!MenuAcik) Bildir(s); }
 
         bool ilk = true;
-        public void Menu(bool ac) { if (modS != null) { if (!ac) AyarKaydet(); modS.gameObject.SetActive(false); yapS.gameObject.SetActive(false); if (koyS != null) koyS.gameObject.SetActive(false); if (indS != null) indS.gameObject.SetActive(false); if (gonS != null) { gonS.gameObject.SetActive(false); klavye = null; } ana.gameObject.SetActive(true); ModYenile(); } menu.gameObject.SetActive(ac); hud.gameObject.SetActive(!ac); o.duraklat = ac; foreach (Dugme d in dugmeler) d.basili = false; parmak.Clear(); gz = fr = dr = 0; if (!ac && ilk) { ilk = false; Bildir("Kamerayı çevirmek için boş alana dokunup sürükle"); } }
+        public void Menu(bool ac) { if (modS != null) { if (!ac) AyarKaydet(); modS.gameObject.SetActive(false); yapS.gameObject.SetActive(false); if (onS != null) { onS.gameObject.SetActive(false); kodKlavye = null; } if (koyS != null) koyS.gameObject.SetActive(false); if (indS != null) indS.gameObject.SetActive(false); if (gonS != null) { gonS.gameObject.SetActive(false); klavye = null; } ana.gameObject.SetActive(true); ModYenile(); } menu.gameObject.SetActive(ac); hud.gameObject.SetActive(!ac); o.duraklat = ac; foreach (Dugme d in dugmeler) d.basili = false; parmak.Clear(); gz = fr = dr = 0; if (!ac && ilk) { ilk = false; Bildir("Kamerayı çevirmek için boş alana dokunup sürükle"); } }
         public void Bildir(string s) { bilgi.Add(s); if (bilgi.Count > 3) bilgi.RemoveAt(0); bilgiT.text = string.Join("\n", bilgi.ToArray()); bilgiS = 2.6f; }
 
         Rect guv; int sw, sh;
@@ -252,7 +280,7 @@ namespace Ceyobeam
 
         public void Oku()
         {
-            KlavyeBak(); GuvenliAlan(); foreach (Dugme d in dugmeler) d.basili = false;
+            KlavyeBak(); KodBak(); GuvenliAlan(); foreach (Dugme d in dugmeler) d.basili = false;
             for (int i = 0; i < Input.touchCount; i++) { Touch t = Input.GetTouch(i); if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) { parmak.Remove(t.fingerId); continue; } Nokta(t.fingerId, t.position, t.deltaPosition, t.phase == TouchPhase.Began); }
             if (Input.touchCount == 0) { Vector2 m = Input.mousePosition; if (Input.GetMouseButton(0)) Nokta(-1, m, m - fare, Input.GetMouseButtonDown(0)); else parmak.Remove(-1); fare = m; }
             // bos alanda iki parmak: yakinlastir

@@ -108,7 +108,7 @@ jobs:
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" telefon-sonuc
   yayinla:
     needs: [test, android, telefon]
-    if: always() && needs.android.result == 'success' && needs.test.result != 'failure' && needs.telefon.result != 'failure'
+    if: always() && needs.android.result == 'success' && needs.test.result != 'failure' && needs.telefon.result != 'failure' && !contains(github.event.head_commit.message, '[dene]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

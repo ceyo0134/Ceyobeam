@@ -203,7 +203,7 @@ namespace Ceyobeam.Cekirdek
         {
             int k; while ((k = Interlocked.Increment(ref sira) - 1) < gruplar.Count) try
                 {
-                    Grup g = gruplar[k]; Arac[] a = g.a.ToArray(); Arac.Cift[] c = g.c.ToArray(); foreach (Arac x in a) x.Basla(adim, x == aktif ? girdi : new Girdi { elFreni = 1 });
+                    Grup g = gruplar[k]; Arac[] a = g.a.ToArray(); Arac.Cift[] c = g.c.ToArray(); foreach (Arac x in a) x.Basla(adim, x == aktif ? girdi : x.disVar ? x.dis : new Girdi { elFreni = 1 });
                     for (int i = 0; i < adim; i++) { for (int j = 0; j < a.Length; j++) a[j].Kuvvet(); if (c.Length > 0) { for (int j = 0; j < a.Length; j++) a[j].KatDevir(); for (int j = 0; j < c.Length; j++) c[j].Adim(); } for (int j = 0; j < a.Length; j++) a[j].Yurut(); }
                     foreach (Arac x in a) x.Bitir(adim);
                 }
