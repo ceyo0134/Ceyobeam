@@ -1,13 +1,14 @@
 # CEYOBEAM MOD
 
 Kullanıcı sana bu zip'i ve bir 3D araba modeli verdi.
+Kullanıcının istediği mod adı: **{AD}** (dosyanın adı tam olarak `{AD}.cybem` olsun).
 Görevin: arabayı parçalara ayrılmış, oyunda çalışan **tam** bir `.cybem` dosyası yapmak.
 
 ## Yap
 
 1. Model hangi uzantıda olursa olsun kabul et, GLB'ye çevir (sıkıştırmasız, dokular içinde).
 2. Elle bölme, hazır aracı çalıştır:
-   `python bol.py model.glb istenen_isim.cybem`
+   `python bol.py model.glb "{AD}.cybem" --motor motor.glb`
    Tekeri jantıyla birlikte ayırır; kaput, bagaj, tampon, kapı, cam, motor ve iç mekânı böler; yönü ve birimi düzeltir.
 3. Çıkan `onizleme.png` resmine **kendin bak**. Her parça ayrı renktedir. Yanlışsa düzelt ve tekrar çalıştır:
    - ÖN yazısı arabanın arkasındaysa: `--on -z` (ya da `z`, `x`, `-x`; modelin kendi ekseni)
@@ -15,6 +16,17 @@ Görevin: arabayı parçalara ayrılmış, oyunda çalışan **tam** bir `.cybem
 4. `SONUC: TAMAM` yazana kadar bitirme. `HATA` varsa düzelt.
 5. Teker resimde yamuk, eksik ya da garipse uğraşma, oyunun hazır tekerini tak: `--teker bavara`
 6. Kullanıcı motor sesi verdiyse 16 bit PCM WAV'a çevir, `--ses motor.wav` ekle (devrini biliyorsan `--devir 3000`). Vermediyse uydurma.
+
+## Motor (her zaman ekle)
+
+Zip'in içinde hazır bir motor var: `motor.glb`. Her arabaya koy:
+
+`python bol.py model.glb "{AD}.cybem" --motor motor.glb`
+
+- Araç motoru arabanın boyuna göre ölçekler ve **öne**, kaputun altına yerleştirir.
+- Motoru arkada olan arabalarda (ör. Porsche 911) ayrıca `--motor-arka` yaz.
+- `onizleme.png` üzerinde bak: motor gövdeden ya da kaputtan dışarı taşmamalı.
+- Motor `CC BY 4.0` lisanslı: modu paylaşan, yapanın adını (paraverun) yazmalı. `MOTOR_LISANS.txt` dosyasına bak.
 
 ## En çok yapılan hatalar
 

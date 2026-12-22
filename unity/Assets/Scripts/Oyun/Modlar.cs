@@ -83,10 +83,11 @@ namespace Ceyobeam
         public static bool Inen(string ad) { return PlayerPrefs.GetString("inen:" + ad, "") != ""; }
 
         // ---- paket
-        public static string PaketYaz(AracAyar a)
+        public static string PaketYaz(AracAyar a, string ad)
         {
             List<KeyValuePair<string, byte[]>> l = new List<KeyValuePair<string, byte[]>>();
-            l.Add(new KeyValuePair<string, byte[]>("README.md", Resources.Load<TextAsset>("Mod/readme").bytes)); l.Add(new KeyValuePair<string, byte[]>("ayarlar.json", new UTF8Encoding(false).GetBytes(a.Yaz())));
+            l.Add(new KeyValuePair<string, byte[]>("README.md", new UTF8Encoding(false).GetBytes(Resources.Load<TextAsset>("Mod/readme").text.Replace("{AD}", ad))));
+            l.Add(new KeyValuePair<string, byte[]>("motor.glb", Resources.Load<TextAsset>("Mod/motor").bytes)); l.Add(new KeyValuePair<string, byte[]>("MOTOR_LISANS.txt", Resources.Load<TextAsset>("Mod/motorlisans").bytes)); l.Add(new KeyValuePair<string, byte[]>("ayarlar.json", new UTF8Encoding(false).GetBytes(a.Yaz())));
             l.Add(new KeyValuePair<string, byte[]>("kontrol.py", Resources.Load<TextAsset>("Mod/kontrol").bytes)); l.Add(new KeyValuePair<string, byte[]>("bol.py", Resources.Load<TextAsset>("Mod/bol").bytes)); l.Add(new KeyValuePair<string, byte[]>("bavara_teker.glb", Resources.Load<TextAsset>("Mod/teker").bytes)); l.Add(new KeyValuePair<string, byte[]>("ornek_araba.cybem", Resources.Load<TextAsset>("Mod/ornek").bytes));
             string y = Path.Combine(Application.temporaryCachePath, "ceyobeam_mod.zip"); File.WriteAllBytes(y, Paket.Zip(l, DateTime.Now)); return y;
         }

@@ -114,7 +114,7 @@ namespace Ceyobeam
         }
         string inen;
         public void InenYukle(string ad, string yol, string surum) { if (yukleme != null || Kilitli()) return; inen = surum; Baslat(Modlar.Yukle(ad, yol)); }
-        public void PaketYazildi(string s) { string[] p = s.Split('|'); if (ui.GonderBitti(p)) return; if (p[0] == "OK") ui.ModMesaj("Kaydedildi: İndirilenler > Ceyobeam > " + p[1] + ".  Bunu ve 3D modeli yapay zekâya at.", false); else ui.ModMesaj(p[0] == "IPTAL" ? "Kaydedilmedi." : "Kaydedilemedi: " + (p.Length > 1 ? p[1] : ""), true); }
+        public void PaketYazildi(string s) { string[] p = s.Split('|'); if (p[0] == "OK") ui.ModMesaj("Kaydedildi: İndirilenler > Ceyobeam > " + p[1] + ".  Bunu ve 3D modeli yapay zekâya at.", false); else ui.ModMesaj(p[0] == "IPTAL" ? "Kaydedilmedi." : "Kaydedilemedi: " + (p.Length > 1 ? p[1] : ""), true); }
         public void AyarDegisti() { Modlar.AyarYaz(aracAd, ayar); if (online.Acik) { ui.Bildir("Ayar odadan çıkınca uygulanır"); return; } Bekle(); su.ayar = ayar; arac.AyarUygula(ayar); Isinla(konum); }
 
         void ModBak()

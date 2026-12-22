@@ -13,7 +13,7 @@ namespace Ceyobeam
     /// <summary>Mod sitesindeki listeyi okur, resimleri ve arabalari indirir. Internet yoksa oyunun geri kalani etkilenmez.</summary>
     public class ModIndir : MonoBehaviour
     {
-        public const string SITE = "https://ceyo0134.github.io/ceyobeam-modlar/"; const string DEPO = "https://raw.githubusercontent.com/ceyo0134/ceyobeam-modlar/gh-pages/";
+        public const string SITE = "https://ceyo0134.github.io/ceyobeam-modlar/"; public const string DEPO = "https://raw.githubusercontent.com/ceyo0134/ceyobeam-modlar/gh-pages/";
         static readonly Regex Guvenli = new Regex(@"^https://github\.com/ceyo0134/ceyobeam-modlar/releases/download/[\w.\-]+/[\w.\-]+\.cybem$");
         public class Mod { public string id, ad, yapan, url, resim, sha; public long boyut; public int surum, indirme; public Texture2D doku; public bool resimIstendi; public string yerel; }
         public readonly List<Mod> liste = new List<Mod>(); public bool yukleniyor, iniyor; public string durum = ""; public bool hata; public Action degisti; float sonListe = -999;

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Ceyobeam araba bolucu.
-    python bol.py model.glb araba.cybem [--on z|-z|x|-x|y|-y] [--ses motor.wav] [--ata "isim=kaput"] [--teker bavara]
+    python bol.py model.glb araba.cybem [--on z|-z|x|-x|y|-y] [--ses motor.wav] [--ata "isim=kaput"] [--teker bavara] [--motor motor.glb [--motor-arka]]
 Tekerleri bulur, govdeyi oyunun parcalarina keser, .cybem ve onizleme.png yazar. Gereken: numpy (resim icin Pillow).
 --on   arabanin onu hangi yone bakiyor (onizlemede ON yazisi yanlis taraftaysa ver)
 --ata  adinda bu yazi gecen parca/malzemeyi verilen parcaya koyar; birden cok yazilabilir
---teker bavara   modelin tekeri bozuksa ya da yamuk duruyorsa oyunun hazir tekerini (bavara_teker.glb) ayni yere, ayni boyda takar"""
+--teker bavara   modelin tekeri bozuksa ya da yamuk duruyorsa oyunun hazir tekerini (bavara_teker.glb) ayni yere, ayni boyda takar
+--motor  verilen motoru arabanin boyuna gore kaputun altina koyar; --motor-arka: motoru arkada olan arabalar icin"""
 import argparse, json, math, os, re, struct, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -328,6 +329,33 @@ def hazir_teker(g, b, V, M, ad, S):
     print('Bavara tekeri takildi'); return g, bytes(b), np.concatenate(V), np.concatenate(M), np.concatenate(ad)
 
 
+def motor_ekle(g, b, V, M, ad, S, yol, arka):
+    """Modelin motorunu atip verilen motoru kaputun altina, arabanin boyuna gore yerlestirir."""
+    mg, mbin = glb_oku(yol); P, N, U, MM, _, _ = ucgenler(mg, mbin); al = P.reshape(-1, 3); alt, ust = al.min(0), al.max(0); e = ust - alt; orta = (alt + ust) / 2
+    g = json.loads(json.dumps(g)); b = bytearray(b); m0, t0, i0 = len(g.setdefault('materials', [])), len(g.setdefault('textures', [])), len(g.setdefault('images', []))
+    for x in mg.get('images', []):
+        v = mg['bufferViews'][x['bufferView']]; o = v.get('byteOffset', 0)
+        while len(b) % 4: b.append(0)
+        g.setdefault('bufferViews', []).append(dict(buffer=0, byteOffset=len(b), byteLength=v['byteLength'])); b += mbin[o:o + v['byteLength']]; g['images'].append(dict(mimeType=x['mimeType'], bufferView=len(g['bufferViews']) - 1))
+    g['textures'] += [dict(source=i0 + t['source']) for t in mg.get('textures', [])]
+    def kaydir(o):
+        if isinstance(o, dict): return {k: (v + t0 if k == 'index' else kaydir(v)) for k, v in o.items()}
+        return o
+    g['materials'] += [kaydir(m) for m in mg.get('materials', [])]
+    tz = 1 if arka else 0; z = (S[0, tz][0][2] + S[1, tz][0][2]) / 2; iz = abs(S[0, 0][0][0] - S[1, 0][0][0]); R = (S[0, tz][1] + S[1, tz][1]) / 2
+    k = ad != 'motor'; V, M, ad = V[k], M[k], ad[k]
+    taban = .75 * R; en, uzun = .48 * iz, min(.75, 2.3 * R)
+    kap = V[ad == ('bagaj' if arka else 'kaput')][..., :3].reshape(-1, 3)
+    kap = kap[(np.abs(kap[:, 0]) < en / 2) & (np.abs(kap[:, 2] - z) < uzun / 2)]
+    tavan = (np.percentile(kap[:, 1], 3) if len(kap) else 2.3 * R) - .04
+    yuk = max(tavan - taban, .5 * R); o = min(en / e[0], uzun / e[2], yuk / e[1])
+    p = (P - orta) * o + [0, taban + e[1] * o / 2, z]
+    q = np.concatenate([p, N, U], 2)
+    print('Motor %s yerlestirildi: %.2f x %.2f x %.2f m (CC BY 4.0, paraverun)' % ('arkaya' if arka else 'one', *(e * o)))
+    g.setdefault('asset', {})['copyright'] = (g.get('asset', {}).get('copyright', '') + ' | Motor: "Car Engine" by paraverun, CC BY 4.0').strip(' |')
+    return g, bytes(b), np.concatenate([V, q]), np.concatenate([M, np.where(MM >= 0, MM + m0, -1)]), np.concatenate([ad, np.full(len(q), 'motor', object)])
+
+
 def yaz(yol, g, b, V, M, ad, ses, ayar):
     bn = bytearray(); vw, ac, no, me = [], [], [], []
     def vi(d, t=None):
@@ -388,7 +416,7 @@ def onizle(yol, V, ad):
 
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('model'); a.add_argument('cikti'); a.add_argument('--on', choices=['z', '-z', 'x', '-x', 'y', '-y']); a.add_argument('--ses'); a.add_argument('--teker', choices=['bavara']); a.add_argument('--devir', type=float); a.add_argument('--ata', action='append', default=[]); a.add_argument('--eksik-tamam', action='store_true'); av = sys.argv[1:]
+    a = argparse.ArgumentParser(); a.add_argument('model'); a.add_argument('cikti'); a.add_argument('--on', choices=['z', '-z', 'x', '-x', 'y', '-y']); a.add_argument('--ses'); a.add_argument('--teker', choices=['bavara']); a.add_argument('--motor'); a.add_argument('--motor-arka', action='store_true'); a.add_argument('--devir', type=float); a.add_argument('--ata', action='append', default=[]); a.add_argument('--eksik-tamam', action='store_true'); av = sys.argv[1:]
     for i in range(len(av) - 1, 0, -1):
         if av[i - 1] == '--on': av[i - 1:i + 1] = ['--on=' + av[i]]                # '-z' secenek sanilmasin
     s = a.parse_args(av)
@@ -433,6 +461,7 @@ def main():
     for x in s.ata:
         y, _, h = x.rpartition('='); h = kontrol.coz(h) or dur('--ata: bilinmeyen parca ' + x); w = np.array([y.lower() in t.lower() for t in isim])[cc]; ad[w] = h; print('--ata %s: %d ucgen' % (x, w.sum()))
     if s.teker: g, b, V, M, ad = hazir_teker(g, b, V, M, ad, S)
+    if s.motor: g, b, V, M, ad = motor_ekle(g, b, V, M, ad, S, s.motor, s.motor_arka)
     for t in TEKER:
         if not (ad == t).any(): dur(t + ' bos kaldi: o kosede ayri teker modeli yok.')
     V[..., 3:6] /= np.maximum(np.linalg.norm(V[..., 3:6], axis=2, keepdims=True), 1e-9); ay = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ayarlar.json'); ayar = json.load(open(ay, encoding='utf8')) if os.path.exists(ay) else None
