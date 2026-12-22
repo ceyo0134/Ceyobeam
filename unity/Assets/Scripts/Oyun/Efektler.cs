@@ -7,7 +7,7 @@ namespace Ceyobeam
     public class Efektler : MonoBehaviour
     {
         ParticleSystem duman, kivilcim, camP, buhar, parca; Material md, mk;
-        Mesh iz; Vector3[] iv; Color32[] ic; int[] it; const int IZ = 1400; int izS; readonly Vector3[] sonA = new Vector3[4], sonB = new Vector3[4]; readonly bool[] vardi = new bool[4]; bool izDegisti;
+        Mesh iz; Vector3[] iv; Color32[] ic; int[] it; const int IZ = 1400; int izS; class SonIz { public readonly Vector3[] a = new Vector3[4], b = new Vector3[4]; public readonly bool[] var = new bool[4]; } readonly System.Collections.Generic.Dictionary<Arac, SonIz> sonlar = new System.Collections.Generic.Dictionary<Arac, SonIz>(); bool izDegisti;
 
         ParticleSystem Sis(string ad, Material m, int max, float omur, float g, AnimationCurve boy, bool mesh = false)
         {
@@ -40,8 +40,9 @@ namespace Ceyobeam
         }
         static void At(ParticleSystem p, Vector3 y, Vector3 v, float boy, Color32 c, float omur) { ParticleSystem.EmitParams e = new ParticleSystem.EmitParams { position = y, velocity = v, startSize = boy, startColor = c, startLifetime = omur, rotation = Random.value * 360 }; p.Emit(e, 1); }
 
-        public void Guncelle(Arac a, float dt)
+        public void Guncelle(Arac a, float dt, Color boyaRengi)
         {
+            SonIz so; if (!sonlar.TryGetValue(a, out so)) { if (sonlar.Count > 12) sonlar.Clear(); sonlar[a] = so = new SonIz(); } Vector3[] sonA = so.a, sonB = so.b; bool[] vardi = so.var;
             Vector3 v = AracGorsel.U(a.hiz), r = AracGorsel.U(a.sag);
             for (int w = 0; w < 4; w++)
             {
@@ -53,7 +54,7 @@ namespace Ceyobeam
                 else { sonA[w] = A; sonB[w] = B; }
                 vardi[w] = ciz;
             }
-            while (a.boyaIzleri.Count > 0) { Arac.BoyaIz z = a.boyaIzleri.Dequeue(); BoyaIzi(AracGorsel.U(z.yer), AracGorsel.U(z.n), AracGorsel.U(z.yon), (float)z.boy, Oyun.I.gorsel.boyaRengi); }
+            while (a.boyaIzleri.Count > 0) { Arac.BoyaIz z = a.boyaIzleri.Dequeue(); BoyaIzi(AracGorsel.U(z.yer), AracGorsel.U(z.n), AracGorsel.U(z.yon), (float)z.boy, boyaRengi); }
             if (boyaDeg) { boyaM.vertices = bv; boyaM.colors32 = bc; boyaDeg = false; }
             if (izDegisti && Time.frameCount % 2 == 0) { iz.vertices = iv; iz.colors32 = ic; izDegisti = false; }
             if (a.surtunme > 6000) { Vector3 y = AracGorsel.U(a.surtunmeYer); int n = Mathf.Min(6, (int)(a.surtunme / 22000) + 1); for (int i = 0; i < n; i++) At(kivilcim, y, v * .45f + Random.insideUnitSphere * 3.2f + Vector3.up * 1.6f, Random.Range(.03f, .07f), new Color(1, .72f, .28f, 1), Random.Range(.2f, .6f)); }
@@ -70,6 +71,6 @@ namespace Ceyobeam
             int n = (int)Mathf.Clamp(g / 9000, 2, 16); for (int i = 0; i < n; i++) { At(kivilcim, y, v * .3f + Random.insideUnitSphere * 5 + Vector3.up, Random.Range(.03f, .08f), new Color(1, .75f, .35f, 1), Random.Range(.2f, .5f)); if (i % 2 == 0) At(parca, y, v * .4f + Random.insideUnitSphere * 4 + Vector3.up * 1.5f, Random.Range(.03f, .09f), Random.value < .5f ? new Color32(18, 18, 20, 255) : new Color32(20, 60, 160, 255), 2.2f); }
             if (g > 40000) for (int i = 0; i < 5; i++) At(duman, y + Random.insideUnitSphere * .5f, v * .1f + Random.insideUnitSphere * 1.5f, Random.Range(1f, 2.4f), new Color(.6f, .58f, .55f, .28f), 1.3f);
         }
-        public void Temizle() { foreach (ParticleSystem p in new[] { duman, buhar, kivilcim, camP, parca }) p.Clear(); System.Array.Clear(iv, 0, iv.Length); iz.vertices = iv; System.Array.Clear(bv, 0, bv.Length); boyaM.vertices = bv; }
+        public void Temizle() { sonlar.Clear(); foreach (ParticleSystem p in new[] { duman, buhar, kivilcim, camP, parca }) p.Clear(); System.Array.Clear(iv, 0, iv.Length); iz.vertices = iv; System.Array.Clear(bv, 0, bv.Length); boyaM.vertices = bv; }
     }
 }

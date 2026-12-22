@@ -100,7 +100,8 @@ namespace Ceyobeam.Cekirdek
             return en;
         }
 
-        public void Bul(double minx, double maxx, double miny, double minz, double maxz, List<Cisim> sonuc)
+        public void Bul(double minx, double maxx, double miny, double minz, double maxz, List<Cisim> sonuc) { lock (gorulen) Bul_(minx, maxx, miny, minz, maxz, sonuc); }      // arabalar ayri is parcaciklarinda sorabilir
+        void Bul_(double minx, double maxx, double miny, double minz, double maxz, List<Cisim> sonuc)
         {
             sonuc.Clear();
             damga++;
