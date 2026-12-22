@@ -16,5 +16,9 @@ adb shell input swipe $((117*H/720)) $(Y 600) $((117*H/720)) $(Y 600) 5000; cek 
 adb shell input tap $(XR 84) $(Y 123); sleep 4; cek 5_kamera
 adb shell input tap $(XR 214) $(Y 51); sleep 4; cek 6_sifirla
 adb shell input tap $(XR 84) $(Y 51); sleep 4; cek 7_menu
+adb logcat -d -s Unity | grep "CEYOBEAM durum" | cut -c 60- > $O/durum.txt; tail -40 $O/durum.txt
 adb logcat -d -s Unity ActivityManager AndroidRuntime libc DEBUG > $O/logcat.txt; adb logcat -d -b crash > $O/cokme.txt; grep -E 'Exception|FATAL|SIG|CEYOBEAM' $O/logcat.txt | head -30
+grep -q "menu=False" $O/durum.txt && echo "DOKUNMA: MENU GECILDI" || { echo "DOKUNMA: CALISMADI"; HATA=1; }
+EN=$(grep -oE "hiz=[0-9]+" $O/durum.txt | cut -d= -f2 | sort -n | tail -1); echo "EN YUKSEK HIZ: $EN km/s"; [ "${EN:-0}" -ge 5 ] || HATA=1
+[ -z "$HATA" ] || { echo "TELEFON: DOKUNMA HATASI" | tee $O/sonuc.txt; exit 1; }
 if adb shell pidof $P > /dev/null; then echo "TELEFON: CALISIYOR" | tee $O/sonuc.txt; else echo "TELEFON: COKTU" | tee $O/sonuc.txt; exit 1; fi

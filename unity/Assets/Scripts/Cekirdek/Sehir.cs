@@ -282,7 +282,7 @@ namespace Ceyobeam.Cekirdek
 
         void Ada(int i, int j)
         {
-            double x0 = YolX[i] + Gen(i), x1 = YolX[i + 1] - Gen(i + 1), z0 = YolZ[j] + Gen(j), z1 = YolZ[j + 1] - Gen(j + 1), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, kh = .16;
+            double x0 = YolX[i] + Gen(i), x1 = YolX[i + 1] - Gen(i + 1), z0 = YolZ[j] + Gen(j), z1 = YolZ[j + 1] - Gen(j + 1), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, kh = .10;
             Kutu(new V3(cx, kh / 2, cz), (x1 - x0) / 2, kh / 2, (z1 - z0) / 2, Yuz.Kaldirim, new V3(1, 1, 1), 0, 0, true, 3);
             // sokak esyalari
             for (double q = 12; q < x1 - x0 - 8; q += 26) { Koy(Esya.Lamba, x0 + q, z0 + .9, Math.PI, kh); Koy(Esya.Lamba, x0 + q + 8, z1 - .9, 0, kh); }
@@ -358,10 +358,10 @@ namespace Ceyobeam.Cekirdek
             // rampalar: egim (ic yuz -z'ye tirmanir)
             Rampa(-30, -560, 4, 10, 1.6, Math.PI); Rampa(-45, -580, 4.5, 16, 3.4, Math.PI); Rampa(-62.2, -540, 1.0, 9, 1.25, Math.PI);  // sonuncu: takla rampasi
             // tumsekler, kasisler
-            for (int k = 0; k < 9; k++) { Orgu o = O(120, -500 - k * 7, Yuz.Renk); Kutu(new V3(120, -.06, -500 - k * 7), 6, .16, .55, Yuz.Renk, k % 2 == 0 ? SARI : new V3(.12, .12, .12), 0, .0); }
-            for (int k = 0; k < 10; k++) Kutu(new V3(k % 2 == 0 ? 138 : 142.4, -.05, -500 - k * 5), 1.8, .2, .9, Yuz.Beton, bt);
+            for (int k = 0; k < 9; k++) { Orgu o = O(120, -500 - k * 7, Yuz.Renk); Kutu(new V3(120, -.05, -500 - k * 7), 6, .12, .55, Yuz.Renk, k % 2 == 0 ? SARI : new V3(.12, .12, .12), 0, .0); }
+            for (int k = 0; k < 10; k++) Kutu(new V3(k % 2 == 0 ? 138 : 142.4, -.05, -500 - k * 5), 1.8, .13, .9, Yuz.Beton, bt);
             // basamaklar
-            for (int k = 0; k < 9; k++) Kutu(new V3(160, .11 * (k + 1), -520 - k * 1.1), 7, .11 * (k + 1), .55, Yuz.Beton, new V3(.9, .9, .92)); Kutu(new V3(160, 1, -537), 7, 1, 7, Yuz.Beton, bt);
+            for (int k = 0; k < 9; k++) Kutu(new V3(160, .07 * (k + 1), -520 - k * 1.1), 7, .07 * (k + 1), .55, Yuz.Beton, new V3(.9, .9, .92)); Kutu(new V3(160, .63, -537), 7, .63, 7, Yuz.Beton, bt);
             // variller ve koniler
             for (int s = 0; s < 5; s++) for (int k = 0; k <= s; k++) Koy(Esya.Varil, -20 + (k - s / 2.0) * .75, -640 - s * .7, 0);
             for (int k = 0; k < 14; k++) Koy(Esya.Koni, -85, -470 - k * 15, 0);
@@ -400,7 +400,7 @@ namespace Ceyobeam.Cekirdek
             }
             for (int k = 0; k < 40; k++)
             {   // arazide kayalar
-                double x = 470 + r.NextDouble() * 170, z = -300 + r.NextDouble() * 620; if (Patika(x, z) || Patika(x + 4, z) || Patika(x - 4, z)) continue; double h; V3 n; int yz; Zemin(x, z, out h, out n, out yz);
+                double x = 470 + r.NextDouble() * 170, z = -300 + r.NextDouble() * 620; if (Patika(x, z) || Patika(x + 6, z) || Patika(x - 6, z) || Patika(x, z + 6) || Patika(x, z - 6)) continue; double h; V3 n; int yz; Zemin(x, z, out h, out n, out yz);
                 double s = .4 + r.NextDouble() * 1.1; Kutu(new V3(x, h + s * .2, z), s, s * .6, s * .8, Yuz.Renk, new V3(.36, .35, .33), r.NextDouble() * 3, (r.NextDouble() - .5) * .6);
             }
         }

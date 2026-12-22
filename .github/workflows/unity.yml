@@ -102,3 +102,14 @@ jobs:
         run: |
           mkdir -p telefon && cd telefon && git init -q && git checkout -q -b telefon-sonuc && git add -A && git -c user.name=ceyo-bot -c user.email=bot@users.noreply.github.com commit -qm "telefon ${{ github.run_number }}" --allow-empty
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" telefon-sonuc
+  yayinla:
+    needs: [test, android, telefon]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: Ceyobeam-apk, path: apk }
+      - name: APK'yi yayinla
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release create "ceyobeam-1.${{ github.run_number }}" apk/Ceyobeam.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest \
+            --title "Ceyobeam 1.${{ github.run_number }}" --notes "Android 8 ve ustu, 64 bit (ARM64). Oyun ici testler ve sanal telefon acilis testi gecti. Arac modeli: BMW M3 (G80), alex20010804, Sketchfab, CC BY 4.0 (parcalara bolunup yeniden adlandirildi)."

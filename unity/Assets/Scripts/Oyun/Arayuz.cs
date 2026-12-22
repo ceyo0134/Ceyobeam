@@ -134,10 +134,11 @@ namespace Ceyobeam
                 girdi = new Girdi { gaz = gz, fren = fr, direksiyon = dr, elFreni = el.basili || Input.GetKey(KeyCode.Space) ? 1 : 0 };
                 if (Input.GetKeyDown(KeyCode.R)) o.Sifirla(); if (Input.GetKeyDown(KeyCode.C)) Bas("kamera");
             }
+            if (Input.GetMouseButtonDown(0) || Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began) dokunma++;
             foreach (Dugme d in dugmeler) { Color c = d.secili != null && d.secili() ? VUR : d.c; if (d.basili) c = Color.Lerp(c, Color.white, .45f); if (d.im.color != c) d.im.color = c; }
         }
 
-        int sHiz = -1, sHasar = -1, sV = -9;
+        int dokunma, gunlukN; int sHiz = -1, sHasar = -1, sV = -9;
         public void Guncelle(Arac a, float dt)
         {
             int h = Mathf.RoundToInt((float)Math.Abs(a.hizIleri) * 3.6f); if (h != sHiz) { sHiz = h; hizT.text = h.ToString(); }
@@ -146,6 +147,7 @@ namespace Ceyobeam
             int y = Time.frameCount % 10 == 0 ? Mathf.RoundToInt((float)a.HasarYuzde()) : sHasar; if (y != sHasar && y >= 0) { sHasar = y; hasarT.text = "HASAR  %" + y; hasarT.color = Color.Lerp(Color.white, new Color(1, .3f, .2f), y / 60f); }
             if (Time.frameCount % 10 == 0) SemaGuncelle(a);
             if (bilgiS > 0) { bilgiS -= dt; bilgiT.color = new Color(1, 1, 1, Mathf.Clamp01(bilgiS * 2)); if (bilgiS <= 0) { bilgi.Clear(); bilgiT.text = ""; } }
+            if (Debug.isDebugBuild == false && Time.unscaledTime > gunlukN * 3) { gunlukN++; if (gunlukN < 40) Debug.Log("CEYOBEAM durum menu=" + MenuAcik + " hiz=" + h + " hasar=" + sHasar + " kamera=" + o.kam.mod + " dokunma=" + dokunma + " fizik=" + o.fizikMs.ToString("0.0") + "ms"); }
             fpsS += Time.unscaledDeltaTime; fpsN++; if (fpsS > .5f) { fpsT.text = Ayar.Fps ? Mathf.RoundToInt(fpsN / fpsS) + " FPS   fizik " + o.fizikMs.ToString("0.0") + " ms" : ""; fpsS = 0; fpsN = 0; }
         }
     }

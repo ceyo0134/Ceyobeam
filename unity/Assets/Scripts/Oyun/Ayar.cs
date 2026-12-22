@@ -15,10 +15,32 @@ namespace Ceyobeam
         static int ekranW, ekranH;
         public static float Uzak { get { return Grafik == 0 ? 420 : Grafik == 1 ? 750 : 1500; } }
 
+        /// <summary>Android durum ve gezinme cubuklarini gizler (tam ekran).</summary>
+        public static void TamEkran()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                AndroidJavaObject e = new AndroidJavaClass("com.unity3d.player.UnityPlayer").GetStatic<AndroidJavaObject>("currentActivity"); int api = new AndroidJavaClass("android.os.Build$VERSION").GetStatic<int>("SDK_INT");
+                e.Call("runOnUiThread", new AndroidJavaRunnable(() =>
+                {
+                    try
+                    {
+                        AndroidJavaObject w = e.Call<AndroidJavaObject>("getWindow"); w.Call("addFlags", 1024);   // FLAG_FULLSCREEN
+                        if (api >= 30) { w.Call("setDecorFitsSystemWindows", false); AndroidJavaObject c = w.Call<AndroidJavaObject>("getInsetsController"); if (c != null) { c.Call("setSystemBarsBehavior", 2); c.Call("hide", new AndroidJavaClass("android.view.WindowInsets$Type").CallStatic<int>("systemBars")); } }
+                        else w.Call<AndroidJavaObject>("getDecorView").Call("setSystemUiVisibility", 5894);
+                    }
+                    catch (System.Exception x) { Debug.LogWarning("tam ekran: " + x.Message); }
+                }));
+            }
+            catch (System.Exception x) { Debug.LogWarning("tam ekran: " + x.Message); }
+#endif
+        }
+
         public static void Uygula()
         {
             int g = Mathf.Clamp(Grafik, 0, 2);
-            if (ekranW == 0) { ekranW = Mathf.Max(Screen.width, Screen.height); ekranH = Mathf.Min(Screen.width, Screen.height); }
+            if (ekranW == 0) { int a = Display.main.systemWidth, b = Display.main.systemHeight; if (a < 100 || b < 100) { a = Screen.width; b = Screen.height; } ekranW = Mathf.Max(a, b); ekranH = Mathf.Min(a, b); }
             QualitySettings.vSyncCount = 0; Application.targetFrameRate = g == 0 ? 60 : 60;
             QualitySettings.shadows = g == 0 ? ShadowQuality.Disable : g == 1 ? ShadowQuality.HardOnly : ShadowQuality.All;
             QualitySettings.shadowResolution = g == 2 ? ShadowResolution.VeryHigh : ShadowResolution.Medium;

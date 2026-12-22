@@ -21,7 +21,7 @@ namespace Ceyobeam
 
         void Awake()
         {
-            I = this; Screen.sleepTimeout = SleepTimeout.NeverSleep; Time.fixedDeltaTime = .02f; Ayar.Uygula();
+            I = this; Screen.sleepTimeout = SleepTimeout.NeverSleep; Time.fixedDeltaTime = .02f; Ayar.TamEkran(); Ayar.Uygula();
             gunes = new GameObject("Gunes").AddComponent<Light>(); gunes.type = LightType.Directional; gunes.color = new Color(1, .955f, .87f); gunes.intensity = 1.55f; gunes.transform.rotation = Quaternion.Euler(44, 38, 0); gunes.shadowStrength = .78f; gunes.shadowBias = .04f; gunes.shadowNormalBias = .3f;
             Material gok = new Material(Resources.Load<Shader>("Golge/Gok")); RenderSettings.skybox = gok; RenderSettings.sun = gunes;
             RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.66f, .74f, .84f); RenderSettings.ambientEquatorColor = new Color(.58f, .60f, .62f); RenderSettings.ambientGroundColor = new Color(.32f, .31f, .29f);
@@ -65,6 +65,7 @@ namespace Ceyobeam
         }
         void Bekle() { if (calisiyor) { bitti.WaitOne(); calisiyor = false; if (hata != null) { Debug.LogException(hata); hata = null; arac.Sifirla(arac.merkez, 0); } } }
         void OnDestroy() { Bekle(); son = true; git.Set(); }
+        void OnApplicationFocus(bool v) { if (v) Ayar.TamEkran(); }
         void OnApplicationPause(bool d) { if (d && ui != null && !duraklat && bot == null) ui.Menu(true); }
 
         double YerY(double x, double z) { double h; V3 n; int yz; sehir.Zemin(x, z, out h, out n, out yz); return h; }

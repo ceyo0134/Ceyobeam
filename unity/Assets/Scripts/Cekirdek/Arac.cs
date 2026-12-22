@@ -298,6 +298,7 @@ namespace Ceyobeam.Cekirdek
                 tork = TorkEgri(devir) * gaz * gucKat;
                 if (devir < 2600 && bag < devir) tork *= 1 + .6 * (1 - bag / Math.Max(devir, 1));
                 tork *= M.Clamp01((KIRMIZI + 250 - bag) / 400);
+                if (vites == 0) tork *= .7 * M.Clamp01((13.5 + v) / 2.5);
             }
             tork -= (1 - gaz) * (motorOldu ? 90 : 55) * M.Clamp01(bag / 1500);
             if (vitesT > 0 || bosta) tork = 0;
