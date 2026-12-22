@@ -115,7 +115,7 @@ namespace Ceyobeam
         string inen;
         public void InenYukle(string ad, string yol, string surum) { if (yukleme != null || Kilitli()) return; inen = surum; Baslat(Modlar.Yukle(ad, yol)); }
         public void PaketYazildi(string s) { string[] p = s.Split('|'); if (ui.GonderBitti(p)) return; if (p[0] == "OK") ui.ModMesaj("Kaydedildi: İndirilenler > Ceyobeam > " + p[1] + ".  Bunu ve 3D modeli yapay zekâya at.", false); else ui.ModMesaj(p[0] == "IPTAL" ? "Kaydedilmedi." : "Kaydedilemedi: " + (p.Length > 1 ? p[1] : ""), true); }
-        public void AyarDegisti() { Modlar.AyarYaz(aracAd, ayar); Bekle(); su.ayar = ayar; arac.AyarUygula(ayar); Isinla(konum); }
+        public void AyarDegisti() { Modlar.AyarYaz(aracAd, ayar); if (online.Acik) { ui.Bildir("Ayar odadan çıkınca uygulanır"); return; } Bekle(); su.ayar = ayar; arac.AyarUygula(ayar); Isinla(konum); }
 
         void ModBak()
         {
@@ -173,30 +173,79 @@ namespace Ceyobeam
         }
         public void Duzelt() { Bekle(); arac.Duzelt(); }
 
+        public void HaritaOnar() { Bekle(); sehirG.Onar(); }
+
         // ------------------------------------------------------------ online
-        Araba uzakAraba;
+        class Uzak { public Oda.AracBilgi bilgi; public Araba b; public Modlar.Is yukle; public byte[] hasar; public AgDurum son; public bool durumVar, olmadi; }
+        readonly Dictionary<int, Uzak> uzaklar = new Dictionary<int, Uzak>(); int odaKonum;
         bool Kilitli() { if (online == null || !online.Acik && !online.mesgul) return false; ui.Bildir("Online odadayken araba değiştirilemez"); return true; }
-        /// <summary>Iki oyuncu baglandi: ikisi de Bavara ile ayni yerde, yan yana baslar.</summary>
-        public void OnlineBasladi(bool kuran)
+        Uzak UzakAl(int no) { Uzak u; if (!uzaklar.TryGetValue(no, out u)) uzaklar[no] = u = new Uzak(); return u; }
+        /// <summary>Oyuncu numarasina gore baslangic yeri: kuran noktada, digerleri arkasinda sirayla.</summary>
+        void Yerlestir(int no, Arac a, out V3 yer, out double yaw)
         {
-            Bekle(); foreach (Araba b in arabalar.ToArray()) if (b != su) Cikar(b); if (aracAd != "") BavaraKur();
-            Isinla(konum); V3 m = su.yer; double yaw = su.yaw, sx = Math.Cos(yaw) * 4.5, sz = -Math.Sin(yaw) * 4.5;
-            V3 yan = new V3(m.x + sx, m.y, m.z + sz);
-            if (!kuran) { su.yer = yan; arac.Sifirla(yan, yaw); filo.Uyandir(arac); yan = m; }
-            uzakAraba = BavaraYap(); uzakAraba.uzak = true; uzakAraba.a.disVar = true; uzakAraba.yer = yan; uzakAraba.yaw = yaw; uzakAraba.a.Sifirla(yan, yaw); filo.Uyandir(uzakAraba.a); zaman = 1;
+            double[] d = sehir.noktalar[odaKonum].Value; yaw = d[3]; double x = d[0], z = d[2], yari = Math.Max(2.6, a.Boy * .5 + .2);
+            for (int q = 0; q < 6 && no > 0; q++)
+            {
+                double geri = 7.5 * no, yan = (q + 1) / 2 * 4 * (q % 2 == 0 ? -1 : 1), xx = d[0] - Math.Sin(yaw) * geri + Math.Cos(yaw) * yan, zz = d[2] - Math.Cos(yaw) * geri - Math.Sin(yaw) * yan;
+                if (q == 0 || Bos(xx, zz, yari, su)) { x = xx; z = zz; }
+                if (Bos(xx, zz, yari, su)) break;
+            }
+            yer = new V3(x, YerY(x, z) + d[1], z);
         }
-        public void OnlineBitti() { Bekle(); if (uzakAraba != null && arabalar.Contains(uzakAraba)) Cikar(uzakAraba); uzakAraba = null; }
-        public AgDurum OnlineBen() { return new AgDurum { yer = arac.merkez, ileri = arac.ileri, yukari = arac.yukari, hiz = arac.hiz, girdi = duraklat ? new Girdi { elFreni = 1 } : girdi, vites = arac.vites }; }
-        public void OnlineDurum(AgDurum h, bool onar)
+        public void OnlineBasladi(int no, int harita)
         {
-            if (uzakAraba == null) return; Arac a = uzakAraba.a; a.dis = h.girdi; a.vites = h.vites;
+            Bekle(); foreach (Araba b in arabalar.ToArray()) if (b != su) Cikar(b); uzaklar.Clear(); odaKonum = Mathf.Clamp(harita, 0, sehir.noktalar.Count - 1); konum = odaKonum;
+            V3 yer; double yaw; Yerlestir(no, arac, out yer, out yaw); su.yer = yer; su.yaw = yaw; arac.Sifirla(yer, yaw); filo.Uyandir(arac); efekt.Temizle(); kam.Ziplat(); sehirG.HepsiniGizle(AracGorsel.U(arac.merkez)); zaman = 1;
+        }
+        public void OnlineBitti()
+        {
+            Bekle(); foreach (Uzak u in uzaklar.Values) if (u.b != null && arabalar.Contains(u.b)) Cikar(u.b); uzaklar.Clear(); Resources.UnloadUnusedAssets();
+        }
+        public void OnlineArac(int no, Oda.AracBilgi a) { Uzak u = UzakAl(no); u.bilgi = a; if (a.dosya != null) ui.Bildir(a.ad + " yükleniyor..."); }
+        public void OnlineHasar(int no, byte[] v) { Uzak u = UzakAl(no); if (u.b == null) u.hasar = v; else if (u.b.a.HasarOku(v)) Uyan(u.b); }
+        void Uyan(Araba b) { b.a.uyku = false; b.a.durgun = 0; b.cizildi = false; }
+        public void OnlineGitti(int no) { Uzak u; if (!uzaklar.TryGetValue(no, out u)) return; uzaklar.Remove(no); if (u.b != null && arabalar.Contains(u.b)) { Bekle(); Cikar(u.b); Resources.UnloadUnusedAssets(); } ui.Bildir("Bir oyuncu ayrıldı"); }
+        public AgDurum OnlineBen() { return new AgDurum { yer = arac.merkez, ileri = arac.ileri, yukari = arac.yukari, hiz = arac.hiz, girdi = duraklat ? new Girdi { elFreni = 1 } : girdi, vites = arac.vites }; }
+
+        /// <summary>Gelen arabalar sirayla (her seferinde biri) yuklenir.</summary>
+        void OnlineAdim()
+        {
+            if (!online.bagli) return; bool yukleniyor = false;
+            foreach (Uzak u in uzaklar.Values) if (u.yukle != null) yukleniyor = true;
+            foreach (var q in uzaklar)
+            {
+                Uzak u = q.Value; if (u.b != null || u.bilgi == null || u.olmadi) continue;
+                if (u.bilgi.dosya == null) { UzakKoy(q.Key, u, null); continue; }
+                if (u.yukle == null) { if (!yukleniyor) { u.yukle = Modlar.YukleGecici(u.bilgi.ad, u.bilgi.dosya); yukleniyor = true; } continue; }
+                if (!u.yukle.bitti) continue;
+                Modlar.Is s = u.yukle; u.yukle = null;
+                if (s.hata != null) { ui.Bildir(u.bilgi.ad + " açılamadı: " + s.hata); u.bilgi.dosya = null; }      // yerine Bavara gosterilir
+                else UzakKoy(q.Key, u, s);
+            }
+        }
+        void UzakKoy(int no, Uzak u, Modlar.Is s)
+        {
+            Araba b = null; AracGorsel g = null;
+            try
+            {
+                if (s == null) b = BavaraYap();
+                else { g = new GameObject(u.bilgi.ad).AddComponent<AracGorsel>(); g.Kur(s.arac, s.model); s.arac.saglamTeker = true; b = Ekle(new Araba { ad = u.bilgi.ad, a = s.arac, g = g }); }
+                if (u.bilgi.ayar != "") { AracAyar a = new AracAyar(); a.Oku(Json.Oku(u.bilgi.ayar)); a.Sinirla(); b.ayar = a; b.a.AyarUygula(a); }
+            }
+            catch (Exception e) { Debug.LogWarning("online araba: " + e); if (b == null) { if (g != null) Destroy(g.gameObject); u.olmadi = true; return; } }
+            b.uzak = true; b.a.disVar = true; u.b = b;
+            V3 yer; double yaw; if (u.durumVar) { yer = u.son.yer - new V3(0, .02, 0); yaw = Math.Atan2(u.son.ileri.x, u.son.ileri.z); } else Yerlestir(no, b.a, out yer, out yaw);
+            b.yer = yer; b.yaw = yaw; b.a.Sifirla(yer, yaw); filo.Uyandir(b.a); if (u.hasar != null) b.a.HasarOku(u.hasar); u.hasar = null; u.bilgi.dosya = null;
+        }
+        public void OnlineDurum(int no, AgDurum h, bool onar)
+        {
+            Uzak u = UzakAl(no); u.son = h; u.durumVar = true; if (u.b == null) return; Arac a = u.b.a; a.dis = h.girdi; a.vites = h.vites;
             h.yer = h.yer + h.hiz * .08;                                  // yolda gecen sure kadar ileri al
-            if (onar) { double yaw = Math.Atan2(h.ileri.x, h.ileri.z); a.Sifirla(h.yer - new V3(0, .02, 0), yaw); a.vites = h.vites; filo.Uyandir(a); uzakAraba.cizildi = false; return; }
+            if (onar) { double yaw = Math.Atan2(h.ileri.x, h.ileri.z); a.Sifirla(h.yer - new V3(0, .02, 0), yaw); a.vites = h.vites; filo.Uyandir(a); u.b.cizildi = false; return; }
             double fark = (h.yer - a.merkez).Len, aci = (h.ileri - a.ileri).Len + (h.yukari - a.yukari).Len;
             if (fark < .08 && aci < .04 && h.hiz.Len < .3) return;         // duruyorsa uyuyabilsin
             a.uyku = false; a.durgun = 0; a.AgDuzelt(h, fark > 6 || aci > 1.2 ? 1 : .15);
         }
-        public void HaritaOnar() { Bekle(); sehirG.Onar(); }
 
         static readonly string[] ParcaAd = { "", "Kaput", "Ön tampon", "Arka tampon", "Bagaj kapağı", "Sol ön kapı", "Sağ ön kapı", "Sol arka kapı", "Sağ arka kapı", "Sol ayna", "Sağ ayna", "Sol çamurluk", "Sağ çamurluk" };
         static readonly string[] TekerAd = { "Sol ön", "Sağ ön", "Sol arka", "Sağ arka" };
@@ -234,7 +283,7 @@ namespace Ceyobeam
 
         void Update()
         {
-            Bekle(); ModBak(); online.Isle();
+            Bekle(); ModBak(); online.Isle(); OnlineAdim();
             bool akis = !duraklat || online.bagli; if (online.bagli) zaman = 1;      // online'da menu acikken de dunya durmaz
             float dt = bot != null && botDt > 0 ? botDt : Mathf.Min(Time.unscaledDeltaTime, .05f);
             ui.Oku(); girdi = bot != null ? bot() : ui.girdi; arac.destek = Ayar.Destek; Olaylar();

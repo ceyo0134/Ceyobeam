@@ -64,6 +64,19 @@ namespace Ceyobeam
             }) { IsBackground = true, Name = "ModYukle" }.Start();
             return s;
         }
+        /// <summary>Online'da baska oyuncunun modu: yalniz bellekte acilir, telefona hicbir sey yazilmaz.</summary>
+        public static Is YukleGecici(string ad, byte[] veri)
+        {
+            Is s = new Is { ad = ad }; if (sablon == null) sablon = Resources.Load<TextAsset>("bavara").bytes; if (teker == null) teker = Resources.Load<TextAsset>("Mod/teker").bytes;
+            new Thread(() =>
+            {
+                try { ModOku m = new ModOku(veri, teker); IskeletKur k = new IskeletKur(m); byte[] v = k.Kur(sablon); s.arac = new Arac(v); s.model = m; }
+                catch (OutOfMemoryException) { s.hata = "telefonun belleği yetmedi"; }
+                catch (Exception e) { s.hata = e.Message; Debug.LogWarning("online mod: " + e); }
+                s.bitti = true;
+            }) { IsBackground = true, Name = "ModGecici" }.Start();
+            return s;
+        }
         public static void Sil(string ad) { if (string.IsNullOrEmpty(ad)) return; foreach (string u in new[] { UZANTI, ".json" }) if (File.Exists(Yol(ad, u))) File.Delete(Yol(ad, u)); PlayerPrefs.DeleteKey("ayar:" + ad); PlayerPrefs.DeleteKey("inen:" + ad); if (Aktif == ad) Aktif = ""; }
 
         public static byte[] Dosya(string ad) { return File.ReadAllBytes(Yol(ad)); }

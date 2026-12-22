@@ -1,10 +1,15 @@
 using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using Ceyobeam.Cekirdek;
 using Unity.Collections;
 using Unity.Networking.Transport;
 using Unity.Networking.Transport.Relay;
+using Unity.Networking.Transport.Utilities;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
+using Unity.Services.Lobbies;
+using Unity.Services.Lobbies.Models;
 using Unity.Services.Relay;
 using Unity.Services.Relay.Models;
 using UnityEngine;
@@ -12,113 +17,196 @@ using UnityEngine;
 namespace Ceyobeam
 {
     /// <summary>
-    /// Iki kisilik online oyun. Unity Relay uzerinden: biri oda kurar, digeri oda koduyla girer.
-    /// Herkes kendi arabasini kendi telefonunda hesaplar; karsiya yer, yon, hiz ve girdi gider.
+    /// Online oyun: oda listesi Unity Lobby'de, baglanti Unity Relay uzerinden. Odayi kuran telefon ortadadir.
+    /// Mesaj duzeni Cekirdek/Oda.cs icinde; burada yalniz baglanti vardir.
     /// </summary>
     public class Online : MonoBehaviour
     {
-        const byte SURUM = 1;
-        public string kod = "", durum = ""; public bool hata, mesgul, bagli; public bool Acik { get { return driver.IsCreated; } }
-        public Action degisti; Oyun o;
-        NetworkDriver driver; NetworkConnection bag; bool kuran; float gonderT, sonGelen; int deneme, sonTamir = -1; public int tamir;
-        readonly float[] d = new float[AgDurum.SAYI];
+        const string SIFRE_ON = "ceyobeam:";                 // servis en az 8 harf sifre ister
+        public string durum = "", odaAdi = ""; public bool hata, mesgul, bagli; public int kisi = 4;
+        public bool Acik { get { return driver.IsCreated; } }
+        public readonly List<Lobby> odalar = new List<Lobby>();
+        public Action degisti; public int tamir; Oyun o;
+
+        NetworkDriver driver; NetworkPipeline guvenli; bool kuran; Oda oda; string odaNo = "";
+        class Hat { public NetworkConnection c; public float son; }
+        readonly Dictionary<int, Hat> hatlar = new Dictionary<int, Hat>(); int hatSayac, deneme; readonly Dictionary<int, string> kimlikler = new Dictionary<int, string>();
+        float gonderT, kalpT, hasarT, zorlaT, sonT, listeT; long sonImza; int sonKisi;
 
         public void Kur(Oyun oyun) { o = oyun; }
         void De(string s, bool h = false) { durum = s; hata = h; if (degisti != null) degisti(); }
+        public int Oyuncu { get { return oda == null ? 0 : oda.Oyuncu; } }
 
-        async System.Threading.Tasks.Task Giris()
+        async Task Giris()
         {
-            if (string.IsNullOrEmpty(Application.cloudProjectId)) throw new InvalidOperationException("YOK");
+            if (string.IsNullOrEmpty(Application.cloudProjectId)) throw new InvalidOperationException("Online bu sürümde kurulmadı.");
+            if (Application.internetReachability == NetworkReachability.NotReachable) throw new InvalidOperationException("İnternet yok.");
             if (UnityServices.State != ServicesInitializationState.Initialized) await UnityServices.InitializeAsync();
             if (!AuthenticationService.Instance.IsSignedIn) await AuthenticationService.Instance.SignInAnonymouslyAsync();
         }
-        void Hata(Exception e)
+        static string Acikla(Exception e)
         {
-            Debug.LogWarning("online: " + e); Kapat();
-            De(e.Message == "YOK" ? "Online bu sürümde henüz kurulmadı." : Application.internetReachability == NetworkReachability.NotReachable ? "İnternet yok." : "Bağlanamadı. Kodu ve interneti kontrol et, tekrar dene.", true);
+            LobbyServiceException l = e as LobbyServiceException;
+            if (l != null)
+            {
+                if (l.Reason == LobbyExceptionReason.IncorrectPassword) return "Şifre yanlış.";
+                if (l.Reason == LobbyExceptionReason.LobbyFull) return "Oda dolu.";
+                if (l.Reason == LobbyExceptionReason.LobbyNotFound) return "Oda kapanmış. YENİLE'ye bas.";
+                if (l.Reason == LobbyExceptionReason.RateLimited) return "Çok hızlı bastın, biraz bekle.";
+            }
+            if (e is InvalidOperationException) return e.Message;
+            string m = e.Message ?? ""; if (m.Length > 90) m = m.Substring(0, 90);
+            return "Bağlanamadı: " + m;
         }
 
-        public async void OdaKur()
+        public async void Listele()
         {
-            if (mesgul || Acik) return; mesgul = true; int bu = ++deneme; De("Oda kuruluyor...");
+            if (mesgul || Acik || Time.unscaledTime < listeT) return; listeT = Time.unscaledTime + 1.2f; int bu = ++deneme; De("Odalar aranıyor...");
             try
             {
-                await Giris(); Allocation a = await RelayService.Instance.CreateAllocationAsync(1); string k = await RelayService.Instance.GetJoinCodeAsync(a.AllocationId);
+                await Giris(); QueryResponse q = await LobbyService.Instance.QueryLobbiesAsync();
                 if (bu != deneme || this == null) return;
-                Baslat(AllocationUtils.ToRelayServerData(a, "dtls"));
-                if (driver.Bind(NetworkEndpoint.AnyIpv4) != 0 || driver.Listen() != 0) throw new Exception("dinlenemedi");
-                kuran = true; kod = k; mesgul = false; De("Oda hazır. Kodu arkadaşına söyle, o girene kadar oyunu kapatma.");
+                odalar.Clear(); foreach (Lobby l in q.Results) { DataObject v; if (l.Data != null && l.Data.TryGetValue("v", out v) && v.Value == Oda.SURUM.ToString()) odalar.Add(l); }
+                De(odalar.Count == 0 ? "Açık oda yok. Sen bir tane kur." : "Girmek istediğin odaya dokun.");
             }
-            catch (Exception e) { if (bu == deneme) Hata(e); }
+            catch (Exception e) { Debug.LogWarning("online liste: " + e); if (bu == deneme) De(Acikla(e), true); }
         }
-        public async void Katil(string girilen)
+
+        Oda.AracBilgi Benim()
         {
-            if (mesgul || Acik) return; girilen = (girilen ?? "").Trim().ToUpperInvariant(); if (girilen.Length < 6) { De("Önce oda kodunu yaz.", true); return; }
-            mesgul = true; int bu = ++deneme; De("Odaya giriliyor...");
+            Oda.AracBilgi a = new Oda.AracBilgi { ad = o.aracAd, ayar = o.ayar.Yaz() };
+            if (o.aracAd != "") { a.dosya = Modlar.Dosya(o.aracAd); if (a.dosya.Length > Oda.DOSYA_EN) throw new InvalidOperationException("Seçili mod online için çok büyük (en çok 40 MB). Başka araba seç."); }
+            return a;
+        }
+
+        public async void OdaKur(string ad, string sifre, int enCok)
+        {
+            if (mesgul || Acik) return; if (o.yukleme != null) { De("Araban yüklensin, sonra bas.", true); return; }
+            mesgul = true; int bu = ++deneme; De("Oda kuruluyor..."); string kurulan = "";
             try
             {
-                await Giris(); JoinAllocation a = await RelayService.Instance.JoinAllocationAsync(girilen);
+                Oda.AracBilgi benim = Benim(); await Giris();
+                Allocation a = await RelayService.Instance.CreateAllocationAsync(enCok - 1); string kod = await RelayService.Instance.GetJoinCodeAsync(a.AllocationId);
                 if (bu != deneme || this == null) return;
                 Baslat(AllocationUtils.ToRelayServerData(a, "dtls"));
-                kuran = false; kod = girilen; bag = driver.Connect(); sonGelen = Time.unscaledTime;
+                if (driver.Bind(NetworkEndpoint.AnyIpv4) != 0 || driver.Listen() != 0) throw new InvalidOperationException("Oda açılamadı.");
+                CreateLobbyOptions s = new CreateLobbyOptions
+                {
+                    Password = sifre == "" ? null : SIFRE_ON + sifre,
+                    Data = new Dictionary<string, DataObject> { { "v", new DataObject(DataObject.VisibilityOptions.Public, Oda.SURUM.ToString()) }, { "r", new DataObject(DataObject.VisibilityOptions.Member, kod) } }
+                };
+                Lobby l = await LobbyService.Instance.CreateLobbyAsync(ad, enCok, s); kurulan = l.Id;
+                if (bu != deneme || this == null) { Sil(kurulan); return; }
+                kuran = true; odaNo = l.Id; odaAdi = ad; kisi = enCok; mesgul = false;
+                oda = new Oda(true, enCok, o.konum, benim, AuthenticationService.Instance.PlayerId); Bagla();
+                bagli = true; sonKisi = 1; o.OnlineBasladi(0, o.konum); De("Oda hazır. Arkadaşların listeden \"" + ad + "\" odasına girsin.");
             }
-            catch (Exception e) { if (bu == deneme) Hata(e); }
+            catch (Exception e) { Debug.LogWarning("online kur: " + e); if (kurulan != "") Sil(kurulan); if (bu == deneme) { Kapat(); De(Acikla(e), true); } }
         }
+
+        public async void Katil(Lobby l, string sifre)
+        {
+            if (mesgul || Acik) return; if (o.yukleme != null) { De("Araban yüklensin, sonra bas.", true); return; }
+            mesgul = true; int bu = ++deneme; De("Odaya giriliyor..."); string girilen = "";
+            try
+            {
+                Oda.AracBilgi benim = Benim(); await Giris();
+                JoinLobbyByIdOptions s = new JoinLobbyByIdOptions { Password = l.HasPassword ? SIFRE_ON + sifre : null };
+                Lobby g = await LobbyService.Instance.JoinLobbyByIdAsync(l.Id, s); girilen = g.Id;
+                if (bu != deneme || this == null) { Cik(girilen); return; }
+                JoinAllocation a = await RelayService.Instance.JoinAllocationAsync(g.Data["r"].Value);
+                if (bu != deneme || this == null) { Cik(girilen); return; }
+                Baslat(AllocationUtils.ToRelayServerData(a, "dtls"));
+                kuran = false; odaNo = girilen; odaAdi = g.Name; kisi = g.MaxPlayers;
+                oda = new Oda(false, kisi, 0, benim, AuthenticationService.Instance.PlayerId); Bagla();
+                hatlar[0] = new Hat { c = driver.Connect(), son = Time.unscaledTime };
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("online katil: " + e); if (girilen != "") Cik(girilen);
+                if (bu == deneme) { Kapat(); De(l.HasPassword && e is LobbyServiceException && girilen == "" ? Acikla(e) + " Şifreyi kontrol et." : Acikla(e), true); }
+            }
+        }
+
         void Baslat(RelayServerData veri)
         {
-            NetworkSettings s = new NetworkSettings(); s.WithRelayParameters(ref veri); driver = NetworkDriver.Create(s); bag = default(NetworkConnection);
+            NetworkSettings s = new NetworkSettings(); s.WithRelayParameters(ref veri);
+            s.WithReliableStageParameters(windowSize: 64); s.WithNetworkConfigParameters(sendQueueCapacity: 512, receiveQueueCapacity: 512);
+            driver = NetworkDriver.Create(s); guvenli = driver.CreatePipeline(typeof(ReliableSequencedPipelineStage)); hatlar.Clear(); kimlikler.Clear(); hatSayac = 0;
         }
+
+        void Bagla()
+        {
+            oda.Gonder = Gonder;
+            oda.Kes = no => { Hat h; if (hatlar.TryGetValue(no, out h)) { driver.Disconnect(h.c); hatlar.Remove(no); oda.Koptu(no); } };
+            oda.Girdim = (no, konum) => { bagli = true; mesgul = false; o.OnlineBasladi(no, konum); De("Odadasın. Arabalar yükleniyor olabilir."); };
+            oda.AracGeldi = (no, a) => o.OnlineArac(no, a);
+            oda.HasarGeldi = (no, v) => o.OnlineHasar(no, v);
+            oda.DurumGeldi = (no, h, onar) => o.OnlineDurum(no, h, onar);
+            oda.Gitti = no => { o.OnlineGitti(no); string k; if (kuran && kimlikler.TryGetValue(no, out k)) { kimlikler.Remove(no); At(odaNo, k); } };
+            oda.OyuncuKimlik = (no, k) => kimlikler[no] = k;
+        }
+
+        bool Gonder(int no, byte[] m, bool garanti)
+        {
+            Hat h; if (!driver.IsCreated || !hatlar.TryGetValue(no, out h)) return false;
+            DataStreamWriter w; if (driver.BeginSend(garanti ? guvenli : NetworkPipeline.Null, h.c, out w, m.Length) != 0) return false;
+            for (int i = 0; i < m.Length; i++) w.WriteByte(m[i]);
+            return driver.EndSend(w) >= 0;
+        }
+
+        static async void Sil(string id) { try { await LobbyService.Instance.DeleteLobbyAsync(id); } catch (Exception e) { Debug.LogWarning("oda sil: " + e.Message); } }
+        static async void At(string id, string kimlik) { try { await LobbyService.Instance.RemovePlayerAsync(id, kimlik); } catch (Exception e) { Debug.LogWarning("odadan cikar: " + e.Message); } }
+        static void Cik(string id) { At(id, AuthenticationService.Instance.PlayerId); }
+
         public void Ayril() { deneme++; bool vardi = Acik || mesgul; Kapat(); if (vardi) De("Odadan çıkıldı."); }
         void Kapat()
         {
-            bool vardi = bagli; bagli = mesgul = false; kod = ""; sonTamir = -1;
-            if (driver.IsCreated) { if (bag.IsCreated) { driver.Disconnect(bag); driver.ScheduleUpdate().Complete(); } driver.Dispose(); }
-            bag = default(NetworkConnection); if (vardi && o != null) o.OnlineBitti();
+            bool vardi = bagli; bagli = mesgul = false;
+            if (odaNo != "") { if (kuran) Sil(odaNo); else Cik(odaNo); odaNo = ""; }
+            if (driver.IsCreated) { foreach (Hat h in hatlar.Values) driver.Disconnect(h.c); driver.ScheduleUpdate().Complete(); driver.Dispose(); }
+            hatlar.Clear(); oda = null; odalar.Clear(); if (vardi && o != null) o.OnlineBitti();
         }
         void OnDestroy() { o = null; Kapat(); }
-
-        void Baglandi() { bagli = true; mesgul = false; sonGelen = Time.unscaledTime; o.OnlineBasladi(kuran); De("Bağlandı. İyi çarpışmalar!"); }
         void Koptu(string neden) { Kapat(); De(neden, true); o.ui.Bildir(neden); }
 
         /// <summary>Oyun dongusunden, fizik is parcacigi dururken cagrilir.</summary>
         public void Isle()
         {
-            if (!driver.IsCreated) return; driver.ScheduleUpdate().Complete();
+            if (!driver.IsCreated || oda == null) return; driver.ScheduleUpdate().Complete();
+            float simdi = Time.unscaledTime;
+            if (simdi - sonT > 3) foreach (Hat h in hatlar.Values) h.son = simdi;      // uygulama arkadaydi: hemen kopmus sayma
+            sonT = simdi;
             if (kuran)
             {
                 NetworkConnection c;
-                while ((c = driver.Accept()) != default(NetworkConnection))
-                {
-                    if (bagli) { driver.Disconnect(c); continue; }      // oda dolu
-                    bag = c; Baglandi();
-                }
+                while ((c = driver.Accept()) != default(NetworkConnection)) { int no = ++hatSayac; hatlar[no] = new Hat { c = c, son = simdi }; oda.Baglandi(no); }
             }
-            if (bag.IsCreated)
+            foreach (int no in new List<int>(hatlar.Keys))
             {
-                DataStreamReader r; NetworkEvent.Type t;
-                while (driver.IsCreated && (t = driver.PopEventForConnection(bag, out r)) != NetworkEvent.Type.Empty)
+                Hat h; DataStreamReader r; NetworkEvent.Type t;
+                while (oda != null && hatlar.TryGetValue(no, out h) && (t = driver.PopEventForConnection(h.c, out r)) != NetworkEvent.Type.Empty)
                 {
-                    if (t == NetworkEvent.Type.Connect) Baglandi();
-                    else if (t == NetworkEvent.Type.Disconnect) { Koptu(bagli ? "Diğer oyuncu ayrıldı." : "Odaya girilemedi."); return; }
-                    else if (t == NetworkEvent.Type.Data) Oku(ref r);
+                    h.son = simdi;
+                    if (t == NetworkEvent.Type.Connect) oda.Baglandi(no);
+                    else if (t == NetworkEvent.Type.Disconnect) { Dustu(no); break; }
+                    else if (t == NetworkEvent.Type.Data) { byte[] m = new byte[r.Length]; for (int i = 0; i < m.Length; i++) m[i] = r.ReadByte(); oda.Veri(no, m); }
                 }
+                if (oda == null) return;
+                if (hatlar.TryGetValue(no, out h) && simdi - h.son > 20) { driver.Disconnect(h.c); Dustu(no); if (oda == null) return; }
             }
-            if (!bagli) { if (!kuran && bag.IsCreated && Time.unscaledTime - sonGelen > 20) Koptu("Oda cevap vermedi."); return; }
-            if (Time.unscaledTime - sonGelen > 12) { Koptu("Bağlantı koptu."); return; }
-            gonderT -= Time.unscaledDeltaTime; if (gonderT <= 0) { gonderT = .05f; Gonder(); }
+            if (!bagli) return;
+            if (kuran) { kalpT -= Time.unscaledDeltaTime; if (kalpT <= 0) { kalpT = 14; Kalp(); } if (oda.Oyuncu != sonKisi) { sonKisi = oda.Oyuncu; if (degisti != null) degisti(); } }
+            gonderT -= Time.unscaledDeltaTime; if (gonderT <= 0) { gonderT = .05f; oda.DurumYolla(o.OnlineBen(), tamir); }
+            hasarT -= Time.unscaledDeltaTime; zorlaT -= Time.unscaledDeltaTime;
+            if (hasarT <= 0) { hasarT = .5f; long imza = o.arac.HasarImza(); if (imza != sonImza || zorlaT <= 0) { sonImza = imza; zorlaT = 4; oda.HasarYolla(o.arac.HasarYaz()); } }
+            oda.Adim();
         }
-        void Oku(ref DataStreamReader r)
+        void Dustu(int no)
         {
-            if (!bagli || r.Length != 3 + AgDurum.SAYI * 4 || r.ReadByte() != SURUM) return;
-            int vites = r.ReadByte(), tm = r.ReadByte(); for (int i = 0; i < d.Length; i++) d[i] = r.ReadFloat();
-            AgDurum h = new AgDurum(); if (!h.Oku(d)) return; h.vites = Mathf.Clamp(vites, 0, 8); h.tamir = tm; sonGelen = Time.unscaledTime;
-            bool onar = sonTamir >= 0 && tm != sonTamir; sonTamir = tm; o.OnlineDurum(h, onar);
+            hatlar.Remove(no);
+            if (!kuran) Koptu(bagli ? "Oda kapandı." : "Odaya girilemedi."); else oda.Koptu(no);
         }
-        void Gonder()
-        {
-            AgDurum h = o.OnlineBen(); DataStreamWriter w; if (driver.BeginSend(bag, out w) != 0) return;
-            w.WriteByte(SURUM); w.WriteByte((byte)h.vites); w.WriteByte((byte)tamir); h.Yaz(d); for (int i = 0; i < d.Length; i++) w.WriteFloat(d[i]);
-            driver.EndSend(w);
-        }
+        async void Kalp() { try { await LobbyService.Instance.SendHeartbeatPingAsync(odaNo); } catch (Exception e) { Debug.LogWarning("oda kalp: " + e.Message); } }
     }
 }

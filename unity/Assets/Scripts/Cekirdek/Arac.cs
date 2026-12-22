@@ -1005,7 +1005,7 @@ namespace Ceyobeam.Cekirdek
 
         void Bol(double z)
         {
-            z = M.Clamp(z + .02, esle.Yer(0, .2, -.55).z, esle.Yer(0, .2, .30).z); bolundu = true; motorOldu = true; destek = false;
+            z = M.Clamp(z + .02, esle.Yer(0, .2, -.55).z, esle.Yer(0, .2, .30).z); bolundu = true; bolZ = z - .02; motorOldu = true; destek = false;
             double[] pz0 = new double[13]; int[] ps = new int[13]; for (int i = nFrame; i < nn; i++) if (part[i] < 13) { pz0[part[i]] += Z0[i]; ps[part[i]]++; }
             for (int i = 0; i < nn; i++) { int p = part[i]; bool on = p == 0 ? Array.IndexOf(eng, i) >= 0 || Z0[i] > z : p >= 17 ? p < 19 : pz0[p] / ps[p] > z; taraf[i] = (sbyte)(on ? 1 : -1); }
             for (int i = 0; i < nb; i++) if (bOk[i] && taraf[ba[i]] != taraf[bb[i]]) { if (bg[i] >= 100 && bg[i] < 300) { sarkOmr[bg[i] % 100] = 0; Kop(i); } bOk[i] = false; }

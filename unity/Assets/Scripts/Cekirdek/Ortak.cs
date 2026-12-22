@@ -32,6 +32,7 @@ namespace Ceyobeam.Cekirdek
 
     public static class M
     {
+        public static bool Sayi(double v) { return !double.IsNaN(v) && !double.IsInfinity(v); }
         public static double Clamp(double v, double a, double b) { return v < a ? a : (v > b ? b : v); }
         public static double Clamp01(double v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
         public static double Smooth(double a, double b, double x) { double t = Clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }

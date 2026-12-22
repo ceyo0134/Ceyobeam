@@ -173,31 +173,60 @@ namespace Ceyobeam
         void FormAc() { if (!gonHazir) { GonDe("Önce 1. ZIP HAZIRLA'ya bas.", true); return; } Application.OpenURL(FORM + "?title=" + Uri.EscapeDataString("Mod: " + gonV[0].Trim()) + "&body=" + Uri.EscapeDataString("Zip dosyasını buraya ekle:\n\n")); }
 
         // ------------------------------------------------------------ online sayfasi
-        RectTransform onS; Text onKod, onM, onYaz; Dugme onKur, onKatil, onAlan, onAyril; TouchScreenKeyboard kodKlavye; string kodV = "";
+        RectTransform onS, onDis, onIc; Text onM, onOdaBilgi, onSayfaT, onKisiT; Dugme onAdD, onSifreD; readonly Dugme[] onSatir = new Dugme[5];
+        TouchScreenKeyboard kodKlavye; Action<string> klavyeBitti; string odaAdV = "", odaSifreV = ""; int odaKisi = 4, onSayfa;
+        static string Temiz(string s, int en) { s = System.Text.RegularExpressions.Regex.Replace(s ?? "", "[\\x00-\\x1f<>]", "").Trim(); return s.Length > en ? s.Substring(0, en) : s; }
         void OnlineKur()
         {
             RectTransform p = onS = Kutu("online", menu, Vector2.one * .5f, Vector2.zero, new Vector2(1120, 640)); Vector2 ul = new Vector2(0, 1); RectTransform bs = Kutu("baslik", p, ul, new Vector2(0, 4), new Vector2(620, 70)); Yazi(bs, "ONLINE", 52, TextAnchor.MiddleLeft, Color.white);
             D("onGeri", p, ul, new Vector2(956, -4), new Vector2(160, 62), kutu, "GERİ", 25, () => { onS.gameObject.SetActive(false); ana.gameObject.SetActive(true); }, true).c = VUR;
-            Baslik(p, 0, -100, "SEN KURACAKSAN"); onKur = D("onKur", p, ul, new Vector2(0, -136), new Vector2(500, 82), kutu, "ODA KUR", 30, () => o.online.OdaKur(), true);
-            Baslik(p, 580, -100, "ARKADAŞIN KURDUYSA"); onAlan = D("onAlan", p, ul, new Vector2(580, -136), new Vector2(536, 82), kutu, "", 30, () => { if (!o.online.Acik && !o.online.mesgul && TouchScreenKeyboard.isSupported) kodKlavye = TouchScreenKeyboard.Open(kodV, TouchScreenKeyboardType.ASCIICapable, false, false, false, false, "Oda kodu", 12); }, true); onYaz = onAlan.t;
-            onKatil = D("onKatil", p, ul, new Vector2(580, -228), new Vector2(536, 82), kutu, "ODAYA KATIL", 30, () => o.online.Katil(kodV), true);
-            RectTransform kr = Kutu("kod", p, ul, new Vector2(0, -330), new Vector2(1116, 110)); onKod = Yazi(kr, "", 84, TextAnchor.MiddleCenter, new Color(1, .72f, .45f));
-            RectTransform mr = Kutu("mesaj", p, ul, new Vector2(4, -450), new Vector2(1112, 90)); onM = Yazi(mr, "", 24, TextAnchor.MiddleCenter, Color.white, false); onM.horizontalOverflow = HorizontalWrapMode.Wrap;
-            onAyril = D("onAyril", p, ul, new Vector2(330, -560), new Vector2(456, 70), kutu, "ODADAN ÇIK", 26, () => o.online.Ayril(), true);
+            onDis = Kutu("dis", p, ul, Vector2.zero, new Vector2(1120, 540));
+            Baslik(onDis, 0, -84, "AÇIK ODALAR"); D("onYenile", onDis, ul, new Vector2(430, -72), new Vector2(200, 54), kutu, "YENİLE", 22, () => o.online.Listele(), true);
+            for (int i = 0; i < 5; i++) { int k = i; onSatir[i] = D("oda" + i, onDis, ul, new Vector2(0, -136 - i * 68), new Vector2(630, 60), kutu, "", 23, () => OdaDokun(onSayfa * 5 + k), true); }
+            D("onOnce", onDis, ul, new Vector2(0, -480), new Vector2(96, 50), kutu, "<", 26, () => { onSayfa = Mathf.Max(0, onSayfa - 1); OnlineCiz(); }, true); RectTransform sr = Kutu("sayfa", onDis, ul, new Vector2(100, -480), new Vector2(120, 50)); onSayfaT = Yazi(sr, "", 20, TextAnchor.MiddleCenter, Color.white, false);
+            D("onSonra", onDis, ul, new Vector2(224, -480), new Vector2(96, 50), kutu, ">", 26, () => { onSayfa++; OnlineCiz(); }, true);
+            Baslik(onDis, 670, -84, "KENDİ ODANI KUR");
+            onAdD = D("onAd", onDis, ul, new Vector2(670, -136), new Vector2(446, 66), kutu, "", 22, () => Klavye(odaAdV, "Oda adı", 20, s => odaAdV = Temiz(s, 20)), true);
+            onSifreD = D("onSifre", onDis, ul, new Vector2(670, -210), new Vector2(446, 66), kutu, "", 22, () => Klavye(odaSifreV, "Şifre (boş bırakılabilir)", 20, s => odaSifreV = Temiz(s, 20)), true);
+            D("onAz", onDis, ul, new Vector2(670, -284), new Vector2(100, 66), kutu, "–", 32, () => { odaKisi = Mathf.Max(2, odaKisi - 1); OnlineCiz(); }, true);
+            RectTransform kr = Kutu("kisi", onDis, ul, new Vector2(776, -284), new Vector2(234, 66)); onKisiT = Yazi(kr, "", 24, TextAnchor.MiddleCenter, Color.white);
+            D("onCok", onDis, ul, new Vector2(1016, -284), new Vector2(100, 66), kutu, "+", 32, () => { odaKisi = Mathf.Min(Oda.ENCOK, odaKisi + 1); OnlineCiz(); }, true);
+            D("onKur", onDis, ul, new Vector2(670, -372), new Vector2(446, 90), kutu, "ODA KUR", 30, () => o.online.OdaKur(odaAdV == "" ? "Ceyobeam odası" : odaAdV, odaSifreV, odaKisi), true).c = VUR;
+            onIc = Kutu("ic", p, ul, Vector2.zero, new Vector2(1120, 540));
+            RectTransform br = Kutu("bilgi", onIc, ul, new Vector2(0, -130), new Vector2(1116, 170)); onOdaBilgi = Yazi(br, "", 44, TextAnchor.MiddleCenter, new Color(1, .72f, .45f));
+            D("onSur", onIc, ul, new Vector2(140, -340), new Vector2(400, 90), kutu, "SÜR", 36, () => Menu(false), true).c = VUR;
+            D("onAyril", onIc, ul, new Vector2(580, -340), new Vector2(400, 90), kutu, "ODADAN ÇIK", 28, () => o.online.Ayril(), true);
+            RectTransform mr = Kutu("mesaj", p, ul, new Vector2(4, -545), new Vector2(1112, 94)); onM = Yazi(mr, "", 22, TextAnchor.MiddleCenter, Color.white, false); onM.horizontalOverflow = HorizontalWrapMode.Wrap;
             o.online.degisti = OnlineCiz; onS.gameObject.SetActive(false);
         }
-        void OnlineAc() { AyarKaydet(); ana.gameObject.SetActive(false); onS.gameObject.SetActive(true); OnlineCiz(); }
+        void OnlineAc() { AyarKaydet(); ana.gameObject.SetActive(false); onS.gameObject.SetActive(true); OnlineCiz(); if (!o.online.Acik) o.online.Listele(); }
+        void Klavye(string ilkYazi, string baslik, int en, Action<string> bitti)
+        {
+            if (o.online.mesgul || !TouchScreenKeyboard.isSupported) return; klavyeBitti = bitti; kodKlavye = TouchScreenKeyboard.Open(ilkYazi, TouchScreenKeyboardType.Default, false, false, false, false, baslik, en);
+        }
+        void OdaDokun(int n)
+        {
+            if (n >= o.online.odalar.Count || o.online.mesgul) return; var l = o.online.odalar[n];
+            if (l.HasPassword) { onM.text = "Bu oda şifreli: şifreyi yaz."; Klavye("", "Oda şifresi", 20, s => o.online.Katil(l, Temiz(s, 20))); } else o.online.Katil(l, "");
+        }
         void OnlineCiz()
         {
-            if (onS == null) return; Online n = o.online; bool bos = !n.Acik && !n.mesgul;
-            onYaz.text = kodV == "" ? "Kodu yazmak için dokun" : kodV; onKod.text = n.kod; onAyril.r.gameObject.SetActive(!bos);
-            onM.text = n.durum != "" ? n.durum : "İki kişilik. İkiniz de Bavara ile aynı yerde başlarsınız. İnternet gerekir."; onM.color = n.hata ? new Color(1, .45f, .35f) : Color.white;
+            if (onS == null) return; Online n = o.online; onDis.gameObject.SetActive(!n.Acik); onIc.gameObject.SetActive(n.Acik);
+            onAdD.t.text = odaAdV == "" ? "Oda adı: dokun ve yaz" : "Oda adı: " + odaAdV; onSifreD.t.text = odaSifreV == "" ? "Şifre: yok (dokun)" : "Şifre: " + odaSifreV; onKisiT.text = odaKisi + " KİŞİ";
+            onSayfa = Mathf.Clamp(onSayfa, 0, Mathf.Max(0, (n.odalar.Count - 1) / 5)); onSayfaT.text = (onSayfa + 1) + " / " + (Mathf.Max(0, n.odalar.Count - 1) / 5 + 1);
+            for (int i = 0; i < 5; i++)
+            {
+                int k = onSayfa * 5 + i; bool var_ = k < n.odalar.Count; onSatir[i].r.gameObject.SetActive(var_); if (!var_) continue; var l = n.odalar[k];
+                onSatir[i].t.text = Temiz(l.Name, 20) + "     " + (l.MaxPlayers - l.AvailableSlots) + " / " + l.MaxPlayers + (l.HasPassword ? "     ŞİFRELİ" : "");
+            }
+            onOdaBilgi.text = n.bagli ? Temiz(n.odaAdi, 20) + "\n" + n.Oyuncu + " / " + n.kisi + " oyuncu" : "Bağlanıyor...";
+            onM.text = n.durum; onM.color = n.hata ? new Color(1, .45f, .35f) : Color.white;
         }
         void KodBak()
         {
-            if (kodKlavye == null) return; string s = System.Text.RegularExpressions.Regex.Replace((kodKlavye.text ?? "").ToUpperInvariant(), "[^A-Z0-9]", "");
-            if (kodKlavye.status != TouchScreenKeyboard.Status.Canceled && s != kodV) { kodV = s; OnlineCiz(); }
-            if (kodKlavye.status != TouchScreenKeyboard.Status.Visible) kodKlavye = null;
+            if (kodKlavye == null || kodKlavye.status == TouchScreenKeyboard.Status.Visible) return;
+            bool tamam = kodKlavye.status == TouchScreenKeyboard.Status.Done; string s = kodKlavye.text; kodKlavye = null; Action<string> b = klavyeBitti; klavyeBitti = null;
+            if (tamam && b != null) { b(s); OnlineCiz(); }
         }
 
         // ------------------------------------------------------------ mod indirme sayfasi
