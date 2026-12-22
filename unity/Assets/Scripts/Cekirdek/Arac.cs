@@ -43,7 +43,7 @@ namespace Ceyobeam.Cekirdek
         public readonly bool[] tekerKopuk = new bool[4], temas = new bool[4];
         public readonly int[] tekerYuzey = new int[4];
         public readonly V3[] temasYer = new V3[4], tekerC = new V3[4], tekerEks = new V3[4];
-        readonly double[] rotBoy0 = new double[4];
+        readonly double[] rotBoy0 = new double[4], rotHiz = new double[4];
         public const double R = .335, YG = .11;
         const double IW = 1.35;
 
@@ -128,6 +128,7 @@ namespace Ceyobeam.Cekirdek
                 V3 h = new V3((k & 1) == 0 ? -.42 : .42, (k & 2) == 0 ? .27 : .52, (k & 4) == 0 ? -1.10 : -1.80); double e = 1e9;
                 for (int i = 0; i < nFrame; i++) { double d = (P0(i) - h).Len; if (d < e) { e = d; dif[k] = i; } }
             }
+            for (int k = 0; k < 8; k++) govdeN[k] = rf[k];
             for (int i = 0; i < aday.Length; i++) aday[i] = new List<Cisim>();
             KomsuKur();
             Sifirla(new V3(0, 0, 0), 0);
@@ -167,11 +168,11 @@ namespace Ceyobeam.Cekirdek
             for (int w = 0; w < 4; w++)
             {
                 bRest[yay[w]] = bL0[yay[w]] + (w < 2 ? 3700.0 / 52000 : 3500.0 / 56000);
-                rotBoy0[w] = bL0[rot[w]]; omega[w] = hizBas / R; bsx[w] = bsy[w] = 0; tekerKopuk[w] = false; lastikHava[w] = 1; egrilik[w] = 0;
+                rotBoy0[w] = bL0[rot[w]]; rotHiz[w] = 0; omega[w] = hizBas / R; bsx[w] = bsy[w] = 0; tekerKopuk[w] = false; lastikHava[w] = 1; egrilik[w] = 0;
             }
             for (int i = 0; i < 13; i++) { durum[i] = 0; durumDarbe[i] = 0; kopuk[i] = false; kilitAcik[i] = false; mentN[i] = mentT[i]; kilitN[i] = kilitT[i]; }
             vites = 2; devir = RELANTI; gucKat = 1; isi = 90; radyator = 1; motorOldu = false; dirA = 0; vitesT = 0; darbeSon = 0; sapmaDolu = 0; niyet = 0;
-            olaylar.Clear(); for (int i = 0; i < 13; i++) vurusT[i] = -9; zamanS = 0;
+            olaylar.Clear(); for (int i = 0; i < 13; i++) vurusT[i] = -9; for (int i = 0; i < 4; i++) tekerVurus[i] = -9; zamanS = 0;
             Eksen();
             onMesafe0 = V3.Dot((P0(rf[8]) + P0(rf[9])) * .5 - MotorOrta(true), new V3(0, 0, 1));
             motorKayma0 = V3.Dot(MotorOrta(true), new V3(0, 0, 1));
@@ -250,7 +251,7 @@ namespace Ceyobeam.Cekirdek
             return Math.Max(0, 581 - (rpm - 6250) * .14);
         }
 
-        double motorTork, frenTork, elTork, tcK = 1; readonly double[] tekFren = new double[4]; double sapmaDolu, niyet;
+        double motorTork, frenTork, elTork, tcK = 1; readonly double[] tekFren = new double[4]; double sapmaDolu, niyet, hasarliDon; readonly int[] govdeN = new int[8];
 
         void Surus(double dt, Girdi g)
         {
@@ -267,8 +268,10 @@ namespace Ceyobeam.Cekirdek
             }
             hedef = M.Clamp(hedef, -.60, .60);
             dirA = M.Move(dirA, hedef, dt * (Math.Abs(hedef) < Math.Abs(dirA) ? 4.0 : 2.8) * (.55 + .45 * M.Clamp01(1 - av / 60)));
-            for (int w = 0; w < 2; w++) if (bOk[rot[w]]) RotAyar(w);
+            for (int w = 0; w < 2; w++) if (bOk[rot[w]]) RotAyar(w, dt);
 
+            hasarliDon = 0; bool onBozuk = false, yerde = false; for (int w = 0; w < 4; w++) { if (temas[w]) yerde = true; if (w < 2 && (tekerKopuk[w] || !bOk[rot[w]] || lastikHava[w] < .5 || egrilik[w] > .05)) onBozuk = true; }
+            if (onBozuk && yerde && yukari.y > .6 && av > .8 && Math.Abs(g.direksiyon) > .05) hasarliDon = g.direksiyon * Math.Sign(v) * Math.Min(Math.Min(.95, av / 5.5), 9 / av);
             // vites: dururken frene basmak geri vitese alir
             double gaz = g.gaz, fren = g.fren;
             if (vites == 0) { if (gaz > .05 && v > -1.2) { vites = 2; vitesT = .15; } }
@@ -319,7 +322,7 @@ namespace Ceyobeam.Cekirdek
 
         double OranKayma(int w) { return tekerKopuk[w] ? 0 : (omega[w] * R - hizIleri) * Math.Sign(Vites[vites]) / Math.Max(3, Math.Abs(hizIleri)); }
 
-        void RotAyar(int w)
+        void RotAyar(int w, double dt)
         {
             // rot kolu ucunu direksiyon ekseni (alt-ust rotil) etrafinda dondurup gereken rot boyunu bulur
             V3 U = P0(hub[w, 0]), L = P0(hub[w, 1]), T = P0(hub[w, 2]);
@@ -330,7 +333,7 @@ namespace Ceyobeam.Cekirdek
             V3 k = (U - L).Norm, d = T - L; double c = Math.Cos(a), s = Math.Sin(a);
             V3 q = d * c + V3.Cross(k, d) * s + k * (V3.Dot(k, d) * (1 - c));
             double boy = (L + q - inn).Len;
-            bRest[rot[w]] += boy - rotBoy0[w]; rotBoy0[w] = boy;   // kalici egrilik korunur
+            rotHiz[w] = (boy - rotBoy0[w]) / Math.Max(1, Math.Round(dt / DT));   // kalici egrilik korunur
         }
 
         // ------------------------------------------------------------ cevre adaylari
@@ -369,7 +372,7 @@ namespace Ceyobeam.Cekirdek
                 double F = bk[i] * u;
                 if (tp == 0 || tp == 4)
                 {
-                    int gg = bg[i]; double Y = bY[i]; if (gg > 0 && gg < 13) Y *= akmaK[gg];
+                    int gg = bg[i]; double Y = bY[i]; if (gg > 0 && gg < 13) Y *= akmaK[gg]; else if (gg >= 20 && gg < 24 && zamanS - tekerVurus[gg - 20] > .35) Y = 1e12;   // darbe yoksa aski ve rot bukulmez
                     if (F > Y || F < -Y)
                     {
                         // akma: dinlenme boyu kalici degisir
@@ -398,11 +401,17 @@ namespace Ceyobeam.Cekirdek
                 double X = F * dx, Y1 = F * dy, Z = F * dz;
                 fx[a] += X; fy[a] += Y1; fz[a] += Z; fx[b] -= X; fy[b] -= Y1; fz[b] -= Z;
             }
+            // direksiyon her fizik adiminda azar azar islenir: dusuk FPS'te kare basi atlama rot kolunu bukup koparmasin
+            for (int w = 0; w < 2; w++) if (rotHiz[w] != 0 && bOk[rot[w]]) { bRest[rot[w]] += rotHiz[w]; rotBoy0[w] += rotHiz[w]; }
             // cekis denetimi: arka teker kaymasini sinirlar
             double hed = 1;
             if (destek && gosterGaz > 0) { double k = Math.Max(OranKayma(2), OranKayma(3)); double es = .10 - .045 * M.Clamp01(Math.Abs(dirA) * 9) * M.Clamp01((Math.Abs(hizIleri) - 9) / 8); if (k > es) hed = M.Clamp(1 - (k - es) * 9, .08, 1); }
             tcK += (hed - tcK) * (hed < tcK ? .02 : .004);
             for (int w = 0; w < 4; w++) Teker(w);
+            if (hasarliDon != 0)
+            {   // on teker kirik/kopukken de dondurulebilsin: govdeye sinirli donme momenti
+                double fk = hasarliDon - sapma; Moment(govdeN, yukari * M.Clamp(fk * 14000, -11000, 11000));
+            }
             Govde();
             if (acikVar) AcikPanel();
             if (--sonumS <= 0) { sonumS = 8; Sondur(8 * DT); }
@@ -479,10 +488,12 @@ namespace Ceyobeam.Cekirdek
                 if (k.dayanim > 0 && Nk > k.dayanim) Yik(k, C, Vc);
                 if (!ust && Nk > 5000)
                 {
+                    if (V3.Dot(Vc, n) < -1.5) tekerVurus[w] = zamanS;
                     if (Nk > darbe) darbe = Nk;
                     if (Nk > 42000 && lastikHava[w] > .5) { lastikHava[w] = 0; olaylar.Enqueue(new Olay { tur = OlayTur.LastikPatladi, id = w, yer = C, hiz = Vc }); }
                 }
             }
+            if (topN > 38000) tekerVurus[w] = zamanS;      // cok sert inis
             temas[w] = topN > 1; tekerYuzey[w] = yz; yukN[w] = topN;
             if (!ana) { bsx[w] *= .99; bsy[w] *= .99; }
 
@@ -520,6 +531,12 @@ namespace Ceyobeam.Cekirdek
                 V3 dA = new V3(vx[h0] * a0 + vx[h1] * a1 + vx[h2] * a2 + vx[h3] * a3, vy[h0] * a0 + vy[h1] * a1 + vy[h2] * a2 + vy[h3] * a3, vz[h0] * a0 + vz[h1] * a1 + vz[h2] * a2 + vz[h3] * a3);
                 double sp = V3.Dot(dA, ileri) + sapma;      // A = sag: saga donuste sapma > 0 iken dA.ileri = -sapma
                 Tq = Tq + yukari * M.Clamp(sp * 150, -900, 900);
+                if (zamanS - tekerVurus[w] > .35)
+                {
+                    bool rk = !bOk[rot[w]]; double pay = rk || egrilik[w] >= .05 ? .02 : .14;   // rot kirik ya da aks egik olsa da teker direksiyonu izler
+                    double ac = Math.Atan2(-V3.Dot(A, ileri), V3.Dot(A, sag)), fk = (w < 2 ? dirA : 0) - ac;
+                    if (Math.Abs(fk) > pay) Tq = Tq + yukari * M.Clamp((fk - Math.Sign(fk) * pay) * 9000, -3500, 3500);
+                }
             }
             fx[h0] += F.x * c0; fy[h0] += F.y * c0; fz[h0] += F.z * c0; fx[h1] += F.x * c1; fy[h1] += F.y * c1; fz[h1] += F.z * c1;
             fx[h2] += F.x * c2; fy[h2] += F.y * c2; fz[h2] += F.z * c2; fx[h3] += F.x * c3; fy[h3] += F.y * c3; fz[h3] += F.z * c3;
@@ -638,7 +655,7 @@ namespace Ceyobeam.Cekirdek
             double ft = Math.Min(mu * N, .3 * me * vt / DT); double fk = vt > 1e-6 ? ft / vt : 0;
             double X = n.x * N - tx * fk, Y = n.y * N - ty * fk, Z = n.z * N - tz * fk;
             for (int q = o; q < o + 8; q++) { double w = sW[q]; int i = sIdx[q]; fx[i] += X * w; fy[i] += Y * w; fz[i] += Z * w; }
-            if (vn < -1.6 && N > 400) vurusT[sPart[s]] = zamanS;   // yere surtme darbe sayilmaz
+            if (vn < -1.6 && N > 400) { vurusT[sPart[s]] = zamanS; if (vn < -3 && N > 3000) tekerVurus[(z - merkez.z) * ileri.z + (x - merkez.x) * ileri.x > 0 ? ((x - merkez.x) * sag.x + (z - merkez.z) * sag.z > 0 ? 1 : 0) : ((x - merkez.x) * sag.x + (z - merkez.z) * sag.z > 0 ? 3 : 2)] = zamanS; }   // yere surtme darbe sayilmaz
             if (vt > 2 && ft * vt > surtunme) { surtunme = ft * vt; surtunmeYer = new V3(x, y, z); }
             if (vn < -.8 && N > darbe) { darbe = N; darbeYer = new V3(x, y, z); darbeId = sPart[s]; }
             int st = sState[s]; if (st > 0) durumDarbe[st] += N * DT;
@@ -649,7 +666,7 @@ namespace Ceyobeam.Cekirdek
         void Yik(Cisim k, V3 yer, V3 v) { k.yikildi = true; olaylar.Enqueue(new Olay { tur = OlayTur.DirekKirildi, id = cisimler.hepsi.IndexOf(k), yer = yer, hiz = v }); }
 
         // ------------------------------------------------------------ jole onleme
-        readonly double[] vurusT = new double[13], akmaK = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }; int[][] parcaN; int sonumS = 1; double zamanS;
+        readonly double[] tekerVurus = { -9, -9, -9, -9 }, vurusT = new double[13], akmaK = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }; int[][] parcaN; int sonumS = 1; double zamanS;
 
         /// <summary>
         /// Her parcanin rijit hareketini bulur ve noktalarin bundan sapan (sallanma) hizini sondurur. Cizgisel ve acisal
@@ -818,6 +835,8 @@ namespace Ceyobeam.Cekirdek
             olaylar.Enqueue(new Olay { tur = tr, id = c, yer = merkez + sag * s.x + yukari * s.y + ileri * s.z, hiz = v });
         }
 
+        /// <summary>En cok bukulen rot kolunun kalici boy degisimi (m); kopuksa 9.</summary>
+        public double RotHasar() { double e = 0; for (int w = 0; w < 4; w++) e = Math.Max(e, bOk[rot[w]] ? Math.Abs(bRest[rot[w]] - rotBoy0[w]) : 9); return e; }
         public string YayDokum(int g)
         {
             string s = "";
