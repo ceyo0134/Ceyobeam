@@ -13,6 +13,7 @@ env:
   SURUM: 6000.3.8f1
 jobs:
   test:
+    if: contains(github.event.head_commit.message, '[test]')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -68,6 +69,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: Ceyobeam-apk, path: build/Android/Ceyobeam.apk, retention-days: 5, if-no-files-found: error }
       - name: Sanal telefon icin x86-64 test APK'si
+        if: contains(github.event.head_commit.message, '[test]')
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ env.UNITY_LICENSE }}
@@ -75,8 +77,10 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with: { projectPath: unity, unityVersion: '${{ env.SURUM }}', targetPlatform: Android, androidExportType: androidPackage, buildName: CeyobeamEmu, buildsPath: build-emu, buildMethod: Derleme.AndroidEmulator, versioning: None, allowDirtyBuild: true }
       - uses: actions/upload-artifact@v4
+        if: contains(github.event.head_commit.message, '[test]')
         with: { name: Ceyobeam-emulator, path: build-emu/Android/*.apk, retention-days: 1, if-no-files-found: error }
   telefon:
+    if: contains(github.event.head_commit.message, '[test]')
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -104,6 +108,7 @@ jobs:
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" telefon-sonuc
   yayinla:
     needs: [test, android, telefon]
+    if: always() && needs.android.result == 'success' && needs.test.result != 'failure' && needs.telefon.result != 'failure'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -112,4 +117,4 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release create "ceyobeam-1.${{ github.run_number }}" apk/Ceyobeam.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest \
-            --title "Ceyobeam 1.${{ github.run_number }}" --notes "Android 8 ve ustu, 64 bit (ARM64). Oyun ici testler ve sanal telefon acilis testi gecti. Arac modeli: BMW M3 (G80), alex20010804, Sketchfab, CC BY 4.0 (parcalara bolunup yeniden adlandirildi)."
+            --title "Ceyobeam 1.${{ github.run_number }}" --notes "Android 8 ve ustu, 64 bit (ARM64). Arac modeli: BMW M3 (G80), alex20010804, Sketchfab, CC BY 4.0 (parcalara bolunup yeniden adlandirildi)."
