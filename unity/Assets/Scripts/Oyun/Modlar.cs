@@ -66,6 +66,9 @@ namespace Ceyobeam
         }
         public static void Sil(string ad) { if (string.IsNullOrEmpty(ad)) return; foreach (string u in new[] { UZANTI, ".json" }) if (File.Exists(Yol(ad, u))) File.Delete(Yol(ad, u)); PlayerPrefs.DeleteKey("ayar:" + ad); PlayerPrefs.DeleteKey("inen:" + ad); if (Aktif == ad) Aktif = ""; }
 
+        public static byte[] Dosya(string ad) { return File.ReadAllBytes(Yol(ad)); }
+        public static bool Inen(string ad) { return PlayerPrefs.GetString("inen:" + ad, "") != ""; }
+
         // ---- paket
         public static string PaketYaz(AracAyar a)
         {

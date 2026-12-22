@@ -112,7 +112,7 @@ namespace Ceyobeam
         }
         string inen;
         public void InenYukle(string ad, string yol, string surum) { if (yukleme != null) return; inen = surum; Baslat(Modlar.Yukle(ad, yol)); }
-        public void PaketYazildi(string s) { string[] p = s.Split('|'); if (p[0] == "OK") ui.ModMesaj("Kaydedildi: İndirilenler > Ceyobeam > " + p[1] + ".  Bunu ve 3D modeli yapay zekâya at.", false); else ui.ModMesaj(p[0] == "IPTAL" ? "Kaydedilmedi." : "Kaydedilemedi: " + (p.Length > 1 ? p[1] : ""), true); }
+        public void PaketYazildi(string s) { string[] p = s.Split('|'); if (ui.GonderBitti(p)) return; if (p[0] == "OK") ui.ModMesaj("Kaydedildi: İndirilenler > Ceyobeam > " + p[1] + ".  Bunu ve 3D modeli yapay zekâya at.", false); else ui.ModMesaj(p[0] == "IPTAL" ? "Kaydedilmedi." : "Kaydedilemedi: " + (p.Length > 1 ? p[1] : ""), true); }
         public void AyarDegisti() { Modlar.AyarYaz(aracAd, ayar); Bekle(); su.ayar = ayar; arac.AyarUygula(ayar); Isinla(konum); }
 
         void ModBak()
@@ -141,6 +141,15 @@ namespace Ceyobeam
         void Cubuk() { Ayar.TamEkran(); }
         void OnApplicationFocus(bool v) { if (v) Ayar.TamEkran(); }
         void OnApplicationPause(bool d) { if (d && ui != null && !duraklat && bot == null) ui.Menu(true); }
+
+        /// <summary>Surulen arabayi onden capraz ceker: mod sitesindeki resim.</summary>
+        public Texture2D ArabaCek(int W, int H)
+        {
+            Vector3 m = AracGorsel.U(arac.merkez), f = AracGorsel.U(arac.ileri), r = AracGorsel.U(arac.sag); float b = Mathf.Clamp((float)arac.Boy / 4.8f, .7f, 2.2f); Vector3 bak = m + Vector3.up * .62f * b, yer = bak; double en = -1;
+            foreach (Vector2 q in new[] { new Vector2(1, 1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(-1, -1) }) { Vector3 y = bak + (f * 4.9f * q.x + r * 3.9f * q.y) * b + Vector3.up * .95f * b; double e = sehir.cisimler.Engel(new V3(bak.x, bak.y, bak.z), new V3(y.x, y.y, y.z)); if (e > en + .01) { en = e; yer = y; } }
+            GameObject g = new GameObject("resimKamera"); Camera c = g.AddComponent<Camera>(); c.CopyFrom(kam.cam); c.transform.SetPositionAndRotation(yer, Quaternion.LookRotation(bak - yer)); c.fieldOfView = 34; c.nearClipPlane = .1f; gorsel.CamKoyu(false);
+            RenderTexture t = RenderTexture.GetTemporary(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4), o = RenderTexture.active; c.targetTexture = t; c.aspect = (float)W / H; c.Render(); RenderTexture.active = t; Texture2D k = new Texture2D(W, H, TextureFormat.RGB24, false); k.ReadPixels(new Rect(0, 0, W, H), 0, 0); k.Apply(false); RenderTexture.active = o; c.targetTexture = null; RenderTexture.ReleaseTemporary(t); Destroy(g); return k;
+        }
 
         double YerY(double x, double z) { double h; V3 n; int yz; sehir.Zemin(x, z, out h, out n, out yz); return h; }
         public void Isinla(int k) { Bekle(); konum = k; double[] d = sehir.noktalar[k].Value; double x = d[0], z = d[2], yari = Math.Max(2.6, arac.Boy * .5 + .2);
