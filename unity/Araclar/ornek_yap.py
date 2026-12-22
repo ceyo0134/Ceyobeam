@@ -45,7 +45,7 @@ for n, c, me, ro, t in MAT:
     if n == 'cam': m['alphaMode'] = 'BLEND'
     mats.append(m)
 while len(bin_) % 4: bin_.append(0)
-g = dict(asset=dict(version='2.0', generator='Ceyobeam ornek', copyright='BMW M3 (G80), alex20010804, Sketchfab, CC BY 4.0 (parcalara bolundu)', extras=dict(ceyobeam=dict(hiz=320, guc=510, agirlik=1650, tutus=1, suspansiyon=1, fren=1, saglamlik=1, cekis='arka'))),
+g = dict(asset=dict(version='2.0', generator='Ceyobeam ornek', extras=dict(ceyobeam=dict(hiz=320, guc=510, agirlik=1650, tutus=1, suspansiyon=1, fren=1, saglamlik=1, cekis='arka'))),
          scene=0, scenes=[dict(nodes=list(range(len(nodes))))], nodes=nodes, meshes=meshes, materials=mats, textures=[dict(source=i) for i in range(3)], images=imgs, accessors=accs, bufferViews=views, buffers=[dict(byteLength=len(bin_))])
 j = json.dumps(g, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
 with open(OUT, 'wb') as f: f.write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(bin_)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(bin_), b'BIN\0') + bin_)

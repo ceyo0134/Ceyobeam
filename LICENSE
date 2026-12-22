@@ -22,7 +22,6 @@ Telif hakkı (c) 2026 ceyo0134. Tüm hakları saklıdır.
 4. BAŞKALARINA AİT PARÇALAR
    Bu lisans aşağıdakileri kapsamaz; onlar kendi lisansına tabidir:
    - Araç modeli (Bavara M Sport): modeli yapan kişinin özel izniyle kullanılır.
-     Modeli oyundan çıkarıp ayrıca kullanmak ya da dağıtmak için bu izin geçmez.
    - Unity motoru ve paketleri: Unity Technologies.
 
 5. İZİN
@@ -36,6 +35,5 @@ Telif hakkı (c) 2026 ceyo0134. Tüm hakları saklıdır.
 English summary (the Turkish text above prevails): the game may not be copied,
 republished, sold or re-released. The physics code may be used only after being
 completely reworked into your own work; using it as is or with minor edits is not
-allowed. The car model is used with its author's special permission,
-which does not extend to others. Making and sharing .cybem
-mods is allowed.
+allowed. The car model is used with its author's special permission.
+Making and sharing .cybem mods is allowed.
