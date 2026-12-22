@@ -22,7 +22,7 @@ namespace Ceyobeam.Cekirdek
         public readonly List<byte[]> resim = new List<byte[]>();
         public readonly List<string> uyari = new List<string>();
         public readonly V3[] tekerYer = new V3[4]; public readonly double[] tekerR = new double[4], tekerG = new double[4];
-        public object ayarJson; public string yapan;
+        public object ayarJson; public string yapan; public Ses ses;
         object kok; byte[] bin; readonly Dictionary<long, int> malNo = new Dictionary<long, int>(); readonly HashSet<string> bilinmeyen = new HashSet<string>();
 
         static readonly string[] TekerAd = { "teker_sol_on", "teker_sag_on", "teker_sol_arka", "teker_sag_arka" };
@@ -44,11 +44,20 @@ namespace Ceyobeam.Cekirdek
                     o += n;
                 }
                 if (js == null || bin == null) throw new ModHata("Dosyanın içi boş: model verisi yok.");
-                kok = Json.Oku(js); Cevir();
+                kok = Json.Oku(js); Cevir(); SesOku();
             }
             catch (ModHata) { throw; }
             catch (Exception e) { throw new ModHata("Dosya bozuk, okunamadı (" + e.GetType().Name + "). Yapay zekâya kontrol.py çalıştırmasını söyle."); }
             Duzenle(); Bol();
+        }
+
+        /// <summary>asset.extras.ceyobeam_ses = { bufferView, devir }. Ses bozuksa araba yine acilir, oyunun kendi motor sesi calar.</summary>
+        void SesOku()
+        {
+            object s = Json.Nesne(Json.Nesne(Json.Nesne(kok, "asset"), "extras"), "ceyobeam_ses"); if (s == null) return;
+            try { object v = Json.Liste(kok, "bufferViews")[Json.Tam(s, "bufferView", -1)]; byte[] w = new byte[Json.Tam(v, "byteLength", 0)]; Buffer.BlockCopy(bin, Json.Tam(v, "byteOffset", 0), w, 0, w.Length); ses = Ses.Oku(w, Json.Sayi(s, "devir", 3000)); }
+            catch (ModHata e) { uyari.Add(e.Message + " Oyunun kendi sesi kullanılıyor."); }
+            catch (Exception) { uyari.Add("Motor sesi okunamadı, oyunun kendi sesi kullanılıyor."); }
         }
 
         // ------------------------------------------------------------ glTF

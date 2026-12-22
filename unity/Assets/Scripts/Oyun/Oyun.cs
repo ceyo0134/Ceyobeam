@@ -61,7 +61,7 @@ namespace Ceyobeam
 
         // ------------------------------------------------------------ araba secimi ve modlar
         public string aracAd = ""; public AracAyar ayar; public Modlar.Is yukleme; int yarimKare;
-        void BavaraKur() { arac = new Arac(Resources.Load<TextAsset>("bavara").bytes) { zemin = sehir, cisimler = sehir.cisimler }; gorsel = new GameObject("Bavara M Sport").AddComponent<AracGorsel>(); gorsel.Kur(arac); aracAd = ""; ayar = Modlar.AyarAl(""); arac.AyarUygula(ayar); }
+        void BavaraKur() { arac = new Arac(Resources.Load<TextAsset>("bavara").bytes) { zemin = sehir, cisimler = sehir.cisimler }; gorsel = new GameObject("Bavara M Sport").AddComponent<AracGorsel>(); gorsel.Kur(arac); aracAd = ""; ayar = Modlar.AyarAl(""); arac.AyarUygula(ayar); if (ses != null) ses.MotorSesi(null); }
         public void AracSec(string ad) { if (yukleme != null) return; if (ad == "") { if (aracAd != "") { Bekle(); Destroy(gorsel.gameObject); BavaraKur(); Isinla(konum); Resources.UnloadUnusedAssets(); } Modlar.Aktif = ""; ui.ModMesaj(Modlar.BAVARA + " seçildi.", false); return; } Baslat(Modlar.Yukle(ad)); }
         void Baslat(Modlar.Is s) { yukleme = s; Modlar.Yarim = s.ad; ui.ModMesaj(s.ad + " yükleniyor...", false); }
         /// <summary>Android dosya secicisi bitince Java tarafindan cagrilir.</summary>
@@ -82,8 +82,8 @@ namespace Ceyobeam
             try
             {
                 g = new GameObject(s.ad).AddComponent<AracGorsel>(); g.Kur(s.arac, s.model);
-                if (s.yeni) PlayerPrefs.DeleteKey("ayar:" + s.ad); Destroy(gorsel.gameObject); gorsel = g; arac = s.arac; arac.zemin = sehir; arac.cisimler = sehir.cisimler; aracAd = s.ad; ayar = Modlar.AyarAl(s.ad); arac.AyarUygula(ayar); Isinla(konum); Modlar.Aktif = s.ad; yarimKare = 40;
-                ui.ModMesaj(s.ad + " hazır." + (s.uyari != "" ? "  " + s.uyari : ""), false); Resources.UnloadUnusedAssets();
+                if (s.yeni) PlayerPrefs.DeleteKey("ayar:" + s.ad); Destroy(gorsel.gameObject); gorsel = g; arac = s.arac; arac.zemin = sehir; arac.cisimler = sehir.cisimler; aracAd = s.ad; ses.MotorSesi(s.model.ses); ayar = Modlar.AyarAl(s.ad); arac.AyarUygula(ayar); Isinla(konum); Modlar.Aktif = s.ad; yarimKare = 40;
+                ui.ModMesaj(s.ad + " hazır" + (s.model.ses != null ? " (kendi motor sesiyle)." : ".") + (s.uyari != "" ? "  " + s.uyari : ""), false); Resources.UnloadUnusedAssets();
             }
             catch (Exception e) { Debug.LogWarning("mod gorseli: " + e); if (g != null && g != gorsel) Destroy(g.gameObject); Modlar.Yarim = ""; ui.ModMesaj("Mod çizilemedi: " + e.Message, true); }
         }

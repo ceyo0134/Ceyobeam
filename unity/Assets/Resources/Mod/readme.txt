@@ -11,6 +11,8 @@ Arabayı parçalara böl, tek bir `.cybem` dosyası ver.
 - Kırılma noktası koyma, oyun isimlere göre kendisi kurar.
 - 150 bin üçgeni geçme.
 - `ayarlar.json` içeriğini `asset.extras.ceyobeam` alanına yaz.
+- Kullanıcı motor sesi de verdiyse 16 bit PCM WAV'a çevir ve dosyaya göm: `python kontrol.py araba.cybem motor.wav`
+  Sesteki motor devrini biliyorsan sonuna ekle (`motor.wav 3000`). Ses verilmediyse uydurma, oyun kendi sesini çalar.
 - Bitince `python kontrol.py araba.cybem` çalıştır. Basit isim hatalarını kendisi düzeltir, HATA yazarsa sen düzelt.
 - Doğru yapılmış örnek: `ornek_araba.cybem`.
 

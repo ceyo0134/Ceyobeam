@@ -6,7 +6,7 @@ namespace Ceyobeam
     /// <summary>Butun sesler koddan uretilir: sirali alti silindir motor, lastik, ruzgar, carpma, cam, surtunme.</summary>
     public class Sesler : MonoBehaviour
     {
-        AudioSource motor, motorY, lastik, ruzgar, surt; AudioSource[] tek; int ti; AudioClip[] carp; AudioClip cam, patla, kapi; const int HZ = 24000; float gazS, sonCarp;
+        AudioSource motor, motorY, lastik, ruzgar, surt; AudioSource[] tek; int ti; AudioClip[] carp; AudioClip cam, patla, kapi; const int HZ = 24000; float gazS, sonCarp; AudioClip motorKlip, ozelKlip; float ozelDevir;
         delegate float Fn(int i, int n);
         static AudioClip Yap(string ad, float sn, Fn f, bool dongu)
         {
@@ -24,7 +24,7 @@ namespace Ceyobeam
             Fn mt = (i, n) => { float t = i / (float)HZ, s = 0; for (int h = 0; h < genl.Length; h++) s += genl[h] * Mathf.Sin(2 * Mathf.PI * 50 * (h + 1) * .5f * 2 * t + h * h * 1.3f); s *= 1 + .18f * Mathf.Sin(2 * Mathf.PI * 25 * t); return (float)System.Math.Tanh(s * .8f); };
             float[] md = new float[nm]; for (int i = 0; i < nm; i++) md[i] = mt(i, nm) * .8f; AudioClip mc = AudioClip.Create("motor", nm, 1, HZ, false); mc.SetData(md, 0);
             float[] my = new float[nm]; for (int i = 0; i < nm; i++) { float t = i / (float)HZ; float s = 0; for (int h = 6; h < 30; h += 3) s += Mathf.Sin(2 * Mathf.PI * 50 * h * t + h) / (h * .16f); my[i] = (float)System.Math.Tanh(s * .55f) * .6f; } AudioClip myc = AudioClip.Create("motorY", nm, 1, HZ, false); myc.SetData(my, 0);
-            motor = K(mc, true); motorY = K(myc, true);
+            motorKlip = mc; motor = K(mc, true); motorY = K(myc, true);
             float b0 = 0, b1 = 0, b2 = 0; lastik = K(Yap("lastik", 1.2f, (i, n) => { float w = beyaz(i, n); b0 += .22f * (w - b0 - b1 * .5f); b1 += .22f * b0; float t = i / (float)HZ; return b0 * .7f + .35f * Mathf.Sin(2 * Mathf.PI * (760 + 40 * Mathf.Sin(t * 31)) * t) * (.6f + .4f * w); }, true), true);
             ruzgar = K(Yap("ruzgar", 2f, (i, n) => { b2 += .06f * (beyaz(i, n) - b2); return b2; }, true), true);
             float s0 = 0, s1 = 0; surt = K(Yap("surt", 1f, (i, n) => { float w = beyaz(i, n); s0 += .5f * (w - s0); s1 += .05f * (s0 - s1); return (s0 - s1) * (.5f + .5f * Mathf.Abs(Mathf.Sin(i * .0031f) * Mathf.Sin(i * .0117f))); }, true), true);
@@ -34,12 +34,19 @@ namespace Ceyobeam
             float k0 = 0; kapi = Yap("kapi", .35f, (i, n) => { float t = i / (float)HZ; k0 += .15f * (beyaz(i, n) - k0); return k0 * Mathf.Exp(-t * 25) * 2 + Mathf.Sin(2 * Mathf.PI * 130 * t) * Mathf.Exp(-t * 30); }, false);
             tek = new AudioSource[6]; for (int i = 0; i < 6; i++) tek[i] = K(null, false); AudioListener.volume = Ayar.Ses ? 1 : 0;
         }
+        /// <summary>Mod arabasinin kendi motor sesi; null ise oyunun sesi.</summary>
+        public void MotorSesi(Ses s)
+        {
+            AudioClip eski = ozelKlip; ozelKlip = null; if (s != null) { ozelKlip = AudioClip.Create("modMotor", s.d.Length, 1, s.hz, false); ozelKlip.SetData(s.d, 0); ozelDevir = (float)s.devir; }
+            motor.Stop(); motor.clip = ozelKlip != null ? ozelKlip : motorKlip; motor.loop = true; motor.volume = 0; motor.Play(); if (eski != null) Destroy(eski);
+        }
         void Cal(AudioClip c, float v, float p) { AudioSource s = tek[ti = (ti + 1) % tek.Length]; s.clip = c; s.volume = Mathf.Clamp01(v); s.pitch = p; s.Play(); }
 
         public void Guncelle(Arac a, float dt, float zaman, bool dur)
         {
             float z = Mathf.Lerp(.35f, 1, zaman); gazS = Mathf.Lerp(gazS, (float)a.gosterGaz, dt * 8); float rpm = (float)a.devir, p = Mathf.Max(.12f, rpm / 3000f) * z; bool c = !a.motorOldu && !dur;
-            motor.pitch = p; motorY.pitch = p; motor.volume = c ? .20f + .22f * gazS : 0; motorY.volume = c ? (.03f + .20f * gazS) * Mathf.Clamp01(rpm / 5000) : 0;
+            motor.pitch = p; motorY.pitch = p; motor.volume = c ? .20f + .22f * gazS : 0; if (ozelKlip != null) { motor.pitch = Mathf.Clamp(Mathf.Pow(rpm / ozelDevir, .8f), a.motorOldu ? .1f : .35f, 2.8f) * z; motor.volume = c ? .42f + .50f * gazS : 0; }   // kayit cok kalinlasip bozulmasin
+            motorY.volume = c && ozelKlip == null ? (.03f + .20f * gazS) * Mathf.Clamp01(rpm / 5000) : 0;
             float k = 0; for (int w = 0; w < 4; w++) if (a.temas[w] && a.tekerYuzey[w] != 1 && a.tekerYuzey[w] != 2) k = Mathf.Max(k, (float)a.kayma[w]); lastik.volume = dur ? 0 : Mathf.Lerp(lastik.volume, Mathf.Clamp01((k - 1.6f) * .09f) * .5f, dt * 10); lastik.pitch = (.85f + Mathf.Clamp(k * .02f, 0, .4f)) * z;
             float h = (float)a.hiz.Len; ruzgar.volume = dur ? 0 : Mathf.Clamp01(h * h / 3600) * .45f; ruzgar.pitch = (.7f + h * .012f) * z;
             surt.volume = dur ? 0 : Mathf.Lerp(surt.volume, Mathf.Clamp01((float)a.surtunme / 90000) * .6f, dt * 14); surt.pitch = z * (.8f + Mathf.Clamp01(h / 40) * .4f);
