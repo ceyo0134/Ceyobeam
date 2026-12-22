@@ -39,7 +39,7 @@ namespace Ceyobeam
 
         public void Kur(Oyun oy)
         {
-            o = oy; font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); yuvar = Sekil(128, (x, y) => 62 - Mathf.Sqrt(x * x + y * y), Vector4.zero);
+            o = oy; Input.multiTouchEnabled = true; font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); yuvar = Sekil(128, (x, y) => 62 - Mathf.Sqrt(x * x + y * y), Vector4.zero);
             kutu = Sekil(64, (x, y) => { float a = Mathf.Max(Mathf.Abs(x) - 14, 0), b = Mathf.Max(Mathf.Abs(y) - 14, 0); return 17 - Mathf.Sqrt(a * a + b * b); }, Vector4.one * 22); ok = Sekil(96, (x, y) => Mathf.Min(x + 30, (34 - x) * .5f * 1.05f - Mathf.Abs(y) + 4), Vector4.zero);
             Canvas c = gameObject.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; CanvasScaler s = gameObject.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1280, 720); s.matchWidthOrHeight = 1;
             kok = Kutu("guvenli", transform, Vector2.zero, Vector2.zero, Vector2.zero); hud = Kutu("hud", kok, Vector2.zero, Vector2.zero, Vector2.zero); hud.anchorMax = Vector2.one;
@@ -129,7 +129,7 @@ namespace Ceyobeam
             else
             {
                 float g = gaz.basili || Input.GetKey(KeyCode.W) ? 1 : 0, f = fren.basili || Input.GetKey(KeyCode.S) ? 1 : 0, d = (sag.basili || Input.GetKey(KeyCode.D) ? 1 : 0) - (sol.basili || Input.GetKey(KeyCode.A) ? 1 : 0);
-                if (Ayar.Egim) d = Mathf.Clamp(Mathf.Abs(Input.acceleration.x) < .03f ? 0 : Input.acceleration.x * 2.3f, -1, 1);
+                if (Ayar.Egim && d == 0) d = Mathf.Clamp(Mathf.Abs(Input.acceleration.x) < .03f ? 0 : Input.acceleration.x * 2.3f, -1, 1);   // oklar egim acikken de calisir
                 gz = Mathf.MoveTowards(gz, g, dt * (g > gz ? 5 : 9)); fr = Mathf.MoveTowards(fr, f, dt * (f > fr ? 6 : 10)); dr = Mathf.MoveTowards(dr, d, dt * 7);
                 girdi = new Girdi { gaz = gz, fren = fr, direksiyon = dr, elFreni = el.basili || Input.GetKey(KeyCode.Space) ? 1 : 0 };
                 if (Input.GetKeyDown(KeyCode.R)) o.Sifirla(); if (Input.GetKeyDown(KeyCode.C)) Bas("kamera");
@@ -147,7 +147,7 @@ namespace Ceyobeam
             int y = Time.frameCount % 10 == 0 ? Mathf.RoundToInt((float)a.HasarYuzde()) : sHasar; if (y != sHasar && y >= 0) { sHasar = y; hasarT.text = "HASAR  %" + y; hasarT.color = Color.Lerp(Color.white, new Color(1, .3f, .2f), y / 60f); }
             if (Time.frameCount % 10 == 0) SemaGuncelle(a);
             if (bilgiS > 0) { bilgiS -= dt; bilgiT.color = new Color(1, 1, 1, Mathf.Clamp01(bilgiS * 2)); if (bilgiS <= 0) { bilgi.Clear(); bilgiT.text = ""; } }
-            if (sanal && Time.unscaledTime > gunlukN * 3) { gunlukN++; if (gunlukN < 400) Debug.Log("CEYOBEAM durum menu=" + MenuAcik + " hiz=" + h + " hasar=" + sHasar + " kamera=" + o.kam.mod + " dokunma=" + dokunma + " fizik=" + o.fizikMs.ToString("0.0") + "ms"); }
+            if (sanal && Time.unscaledTime > gunlukN * 3) { gunlukN++; if (gunlukN < 400) Debug.Log("CEYOBEAM durum menu=" + MenuAcik + " hiz=" + h + " hasar=" + sHasar + " kamera=" + o.kam.mod + " gazB=" + girdi.gaz.ToString("0.0") + " dir=" + girdi.direksiyon.ToString("0.0") + " sapma=" + a.sapma.ToString("0.00") + " parmak=" + Input.touchCount + " dokunma=" + dokunma + " fizik=" + o.fizikMs.ToString("0.0") + "ms"); }
             fpsS += Time.unscaledDeltaTime; fpsN++; if (fpsS > .5f) { fpsT.text = Ayar.Fps ? Mathf.RoundToInt(fpsN / fpsS) + " FPS   fizik " + o.fizikMs.ToString("0.0") + " ms" : ""; fpsS = 0; fpsN = 0; }
         }
     }
