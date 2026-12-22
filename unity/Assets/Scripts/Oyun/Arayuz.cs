@@ -11,7 +11,7 @@ namespace Ceyobeam
     {
         class Dugme { public RectTransform r; public Image im; public Action bas; public bool basili, menu; public Color c; public Text t; public Func<bool> secili; public string ad; }
         readonly List<Dugme> dugmeler = new List<Dugme>(); Oyun o; public Girdi girdi; RectTransform kok, hud, menu; Font font; Sprite yuvar, kutu, ok;
-        Dugme sol, sag, gaz, fren, el; Text hizT, vitesT, hasarT, bilgiT, fpsT, kamT, menuBaslik; Image rpm; float gz, fr, dr, bilgiS, fpsS; int fpsN; readonly List<string> bilgi = new List<string>();
+        Dugme sol, sag, gaz, fren, el; Text hizT, vitesT, hasarT, bilgiT, fpsT, kamT, menuBaslik; Image rpm, dirG; float gz, fr, dr, bilgiS, fpsS; int fpsN; readonly List<string> bilgi = new List<string>();
         readonly Dictionary<int, int> parmak = new Dictionary<int, int>();   // parmak -> 0 bakis, 1 dugme
         Vector2 fare; float ikiUzak; public bool MenuAcik { get { return menu.gameObject.activeSelf; } }
         static readonly Color CAM = new Color(.05f, .07f, .10f, .46f), VUR = new Color(1f, .42f, .08f, 1);
@@ -52,6 +52,7 @@ namespace Ceyobeam
             RectTransform g = Kutu("gosterge", hud, or, new Vector2(0, 22), new Vector2(270, 118)); Resim(g, kutu, new Color(.04f, .05f, .08f, .55f)); hizT = Yazi(g, "0", 62, TextAnchor.UpperCenter, Color.white); hizT.rectTransform.offsetMin = new Vector2(-40, 0); hizT.rectTransform.offsetMax = new Vector2(-40, -2);
             Text km = Yazi(g, "km/s", 20, TextAnchor.UpperRight, new Color(.75f, .8f, .86f), false); km.rectTransform.offsetMax = new Vector2(-20, -40); vitesT = Yazi(g, "D1", 26, TextAnchor.UpperRight, VUR); vitesT.rectTransform.offsetMax = new Vector2(-20, -8);
             RectTransform rz = Kutu("devir", g, sa, new Vector2(18, 16), new Vector2(234, 12)); Resim(rz, kutu, new Color(1, 1, 1, .16f)); RectTransform rd = Kutu("dolu", rz, sa, Vector2.zero, new Vector2(0, 12)); rpm = Resim(rd, null, VUR);
+            RectTransform dz = Kutu("direksiyon", hud, or, new Vector2(0, 148), new Vector2(200, 8)); Resim(dz, kutu, new Color(1, 1, 1, .22f)); dirG = Resim(Kutu("uc", dz, Vector2.one * .5f, Vector2.zero, new Vector2(20, 20)), yuvar, Color.white);
             RectTransform h = Kutu("hasar", hud, ul, new Vector2(24, -20), new Vector2(230, 62)); Resim(h, kutu, new Color(.04f, .05f, .08f, .50f)); hasarT = Yazi(h, "", 21, TextAnchor.MiddleCenter, Color.white);
             RectTransform f = Kutu("fps", hud, ul, new Vector2(30, -86), new Vector2(230, 26)); fpsT = Yazi(f, "", 16, TextAnchor.MiddleLeft, new Color(1, 1, 1, .7f), false);
             RectTransform b = Kutu("bilgi", hud, new Vector2(.5f, 1), new Vector2(0, -164), new Vector2(600, 130)); bilgiT = Yazi(b, "", 25, TextAnchor.UpperCenter, Color.white); bilgiT.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, .75f);
@@ -113,6 +114,8 @@ namespace Ceyobeam
         {
             Dugme d = Bul(p);
             if (basla) { parmak[id] = d != null ? 1 : 0; if (d != null && d.bas != null) { d.basili = true; d.bas(); return; } }
+            // surus dugmeleri: parmak ustundeyse basilidir; nerede/nasil basladigi onemsiz
+            if (d != null && d.bas == null) { d.basili = true; if (!parmak.ContainsKey(id)) parmak[id] = 1; return; }
             int t; if (!parmak.TryGetValue(id, out t)) return; if (t == 1) { if (d != null && d.bas == null) d.basili = true; } else if (!MenuAcik) o.kam.Dondur(delta * (720f / Screen.height));
         }
 
@@ -143,6 +146,7 @@ namespace Ceyobeam
         {
             int h = Mathf.RoundToInt((float)Math.Abs(a.hizIleri) * 3.6f); if (h != sHiz) { sHiz = h; hizT.text = h.ToString(); }
             int v = a.vites; if (v != sV) { sV = v; vitesT.text = v == 0 ? "R" : v == 1 ? "N" : "D" + (v - 1); }
+            dirG.rectTransform.anchoredPosition = new Vector2((float)girdi.direksiyon * 90, 0); dirG.color = Math.Abs(girdi.direksiyon) > .05 ? VUR : Color.white;
             rpm.rectTransform.sizeDelta = new Vector2(234 * Mathf.Clamp01((float)a.devir / 7400), 12); rpm.color = a.devir > 6600 ? new Color(1, .12f, .08f) : VUR;
             int y = Time.frameCount % 10 == 0 ? Mathf.RoundToInt((float)a.HasarYuzde()) : sHasar; if (y != sHasar && y >= 0) { sHasar = y; hasarT.text = "HASAR  %" + y; hasarT.color = Color.Lerp(Color.white, new Color(1, .3f, .2f), y / 60f); }
             if (Time.frameCount % 10 == 0) SemaGuncelle(a);
