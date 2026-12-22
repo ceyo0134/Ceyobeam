@@ -14,6 +14,8 @@ public static class Derleme
 
     static string Arg(string ad) { string[] a = Environment.GetCommandLineArgs(); for (int i = 0; i < a.Length - 1; i++) if (a[i] == ad) return a[i + 1]; return null; }
 
+    static bool emulator;
+
     static void Hazirla()
     {
         AssetDatabase.Refresh();
@@ -24,7 +26,7 @@ public static class Derleme
         string s = Arg("-ceyoSurum") ?? "1.0"; PlayerSettings.bundleVersion = s; int kod; string[] p = s.Split('.'); PlayerSettings.Android.bundleVersionCode = int.TryParse(p[p.Length - 1], out kod) ? Mathf.Max(1, kod) : 1;
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation; PlayerSettings.allowedAutorotateToPortrait = false; PlayerSettings.allowedAutorotateToPortraitUpsideDown = false; PlayerSettings.allowedAutorotateToLandscapeLeft = true; PlayerSettings.allowedAutorotateToLandscapeRight = true;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP); PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.Android, Il2CppCompilerConfiguration.Master);
-        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64; PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)26;
+        PlayerSettings.Android.targetArchitectures = emulator ? AndroidArchitecture.X86_64 : AndroidArchitecture.ARM64; PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)26;
         PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
         PlayerSettings.SetMobileMTRendering(NamedBuildTarget.Android, true); PlayerSettings.Android.startInFullscreen = true; PlayerSettings.stripEngineCode = true;
         PlayerSettings.SplashScreen.backgroundColor = new Color(.03f, .04f, .06f); PlayerSettings.Android.useCustomKeystore = false; PlayerSettings.accelerometerFrequency = 60;
@@ -54,5 +56,7 @@ public static class Derleme
         catch (Exception e) { Debug.LogError("[CEYOBEAM] DERLEME HATASI: " + e); EditorApplication.Exit(1); }
     }
     public static void Android() { Yap(BuildTarget.Android, BuildTargetGroup.Android, "build/Android/Ceyobeam.apk"); }
+    /// <summary>Yalnizca sanal telefonda (x86-64) deneme icin; kullaniciya verilmez.</summary>
+    public static void AndroidEmulator() { emulator = true; Android(); }
     public static void Linux() { Yap(BuildTarget.StandaloneLinux64, BuildTargetGroup.Standalone, "build/StandaloneLinux64/Ceyobeam"); }
 }

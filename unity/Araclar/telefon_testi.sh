@@ -1,7 +1,8 @@
 #!/bin/bash
 # Derlenen APK'yi sanal Android'de acar, dokunarak oynar, goruntu ve gunluk toplar.
 P=com.ceyo.ceyobeam; O=telefon; mkdir -p $O
-adb wait-for-device; adb logcat -c; adb shell settings put system accelerometer_rotation 0
+adb wait-for-device; adb logcat -G 16M; adb logcat -c; adb shell settings put system accelerometer_rotation 0
+sleep 40; adb shell input keyevent 82; adb shell settings put global window_animation_scale 0
 adb install -r "$1" > $O/kurulum.txt 2>&1; cat $O/kurulum.txt
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 cek() { adb exec-out screencap -p > $O/$1.png; echo "$1 $(stat -c %s $O/$1.png) pid=$(adb shell pidof $P)"; }
@@ -15,5 +16,5 @@ adb shell input swipe $((117*H/720)) $(Y 600) $((117*H/720)) $(Y 600) 5000; cek 
 adb shell input tap $(XR 84) $(Y 123); sleep 4; cek 5_kamera
 adb shell input tap $(XR 214) $(Y 51); sleep 4; cek 6_sifirla
 adb shell input tap $(XR 84) $(Y 51); sleep 4; cek 7_menu
-adb logcat -d -s Unity ActivityManager AndroidRuntime libc DEBUG > $O/logcat.txt; grep -E 'Exception|FATAL|SIG|CEYOBEAM' $O/logcat.txt | head -30
+adb logcat -d -s Unity ActivityManager AndroidRuntime libc DEBUG > $O/logcat.txt; adb logcat -d -b crash > $O/cokme.txt; grep -E 'Exception|FATAL|SIG|CEYOBEAM' $O/logcat.txt | head -30
 if adb shell pidof $P > /dev/null; then echo "TELEFON: CALISIYOR" | tee $O/sonuc.txt; else echo "TELEFON: COKTU" | tee $O/sonuc.txt; exit 1; fi

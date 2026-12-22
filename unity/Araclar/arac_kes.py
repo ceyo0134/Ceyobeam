@@ -114,7 +114,7 @@ def kit(ids, keep, ratio, mat, part, sx=.93, dy=0.):
     P = V[I].astype(float); n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); ar = np.linalg.norm(n, axis=1); g = ar > 1e-9
     P = P[g]; n = n[g] / ar[g][:, None]
     add(P, np.repeat(n[:, None], 3, 1), np.zeros((len(P), 3, 2)), mat, part)
-kit((10,), lambda c: c[:, 2] > .55, .38, 11, 0, .92, -.015)
+kit((10,), lambda c: c[:, 2] > .55, .38, 11, 0, .92, -.06)
 INT = (16, 13, 14, 15)
 door = lambda c: (np.abs(c[:, 0]) > .66) & (c[:, 1] < .97) & (c[:, 2] < .74) & (c[:, 2] > -1.05)
 inb = lambda c: (c[:, 2] > -1.62) & (c[:, 2] < .86) & (np.abs(c[:, 0]) < .80) & (c[:, 1] < 1.22)

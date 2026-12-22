@@ -29,7 +29,7 @@ namespace Ceyobeam
             Texture2D far = Resources.Load<Texture2D>("Arac/far"), lastik = Resources.Load<Texture2D>("Arac/lastik"), fren = Resources.Load<Texture2D>("Arac/fren");
             // Kirvana City'deki Bavara M Sport renkleri: metalik mavi boya, parlak karbon siyahi tavan
             object[][] t = {
-                new object[] { new Color(.05f, .20f, .74f), .30f, .86f, null, 1f }, new object[] { new Color(.018f, .018f, .02f), .2f, .82f, null, 1f }, new object[] { new Color(.03f, .03f, .032f), 0f, .28f, null, 0f },
+                new object[] { new Color(.05f, .20f, .74f), .30f, .86f, null, 1f }, new object[] { new Color(.018f, .018f, .02f), .2f, .82f, null, 1f }, new object[] { new Color(.02f, .02f, .022f), 0f, .14f, null, 0f },
                 new object[] { new Color(.60f, .60f, .62f), .55f, .62f, null, 0f }, new object[] { new Color(.8f, .82f, .85f), .95f, .95f, null, 0f }, new object[] { new Color(.66f, .66f, .68f), .6f, .66f, null, 0f },
                 null, new object[] { Color.white, .1f, .9f, far, 0f }, new object[] { Color.white, 0f, .18f, lastik, 0f }, new object[] { Color.white, .3f, .4f, fren, 0f },
                 new object[] { new Color(.17f, .16f, .155f), 0f, .3f, null, 0f }, new object[] { new Color(.22f, .22f, .23f), .4f, .42f, null, 0f }, new object[] { Color.white, .1f, .9f, far, 0f } };
