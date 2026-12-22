@@ -13,11 +13,14 @@ namespace Ceyobeam
         int kDurum, kCer, kCerH;
         public static Vector3 U(V3 v) { return new Vector3((float)v.x, (float)v.y, (float)v.z); }
 
-        public void Kur(Arac a)
+        readonly List<Object> cop = new List<Object>(); readonly List<Material> farM = new List<Material>(), stopM = new List<Material>();
+        void OnDestroy() { foreach (Object o in cop) if (o != null) Destroy(o); }
+
+        public void Kur(Arac a, ModOku mod = null)
         {
             kDurum = Shader.PropertyToID("_Durum"); kCer = Shader.PropertyToID("_Cer"); kCerH = Shader.PropertyToID("_CerH");
             int n = a.CerceveSayisi; tampon = new float[n * 16];
-            cer = new Texture2D(4, n, TextureFormat.RGBAFloat, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "cerceve" };
+            cer = new Texture2D(4, n, TextureFormat.RGBAFloat, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "cerceve" }; cop.Add(cer);
             Vector3[] p = new Vector3[a.nv], nr = new Vector3[a.nv]; Vector4[] uv = new Vector4[a.nv], id = new Vector4[a.nv], w = new Vector4[a.nv];
             for (int i = 0; i < a.nv; i++)
             {
@@ -33,6 +36,7 @@ namespace Ceyobeam
                 new object[] { new Color(.60f, .60f, .62f), .55f, .62f, null, 0f }, new object[] { new Color(.8f, .82f, .85f), .95f, .95f, null, 0f }, new object[] { new Color(.66f, .66f, .68f), .6f, .66f, null, 0f },
                 null, new object[] { Color.white, .1f, .9f, far, 0f }, new object[] { Color.white, 0f, .18f, lastik, 0f }, new object[] { Color.white, .3f, .4f, fren, 0f },
                 new object[] { new Color(.17f, .16f, .155f), 0f, .3f, null, 0f }, new object[] { new Color(.22f, .22f, .23f), .4f, .42f, null, 0f }, new object[] { Color.white, .1f, .9f, far, 0f } };
+            if (mod != null) { ModKur(a, mod, p, nr, uv, id, w, s, sc, n); return; }
             mat = new Material[13]; List<int> sira = new List<int>();
             orgu = new Mesh { name = "bavara", indexFormat = IndexFormat.UInt32 }; Doldur(orgu, p, nr, uv, id, w);
             for (int k = 0; k < 13; k++) if (k != 6 && a.tris[k].Length > 0) sira.Add(k);
@@ -47,7 +51,7 @@ namespace Ceyobeam
             cam = new Material(sc) { name = "bavara_cam" }; cam.SetTexture(kCer, cer); cam.SetFloat(kCerH, n);
             govde = gameObject.AddComponent<MeshRenderer>(); gameObject.AddComponent<MeshFilter>().sharedMesh = orgu; govde.sharedMaterials = ms;
             GameObject g = new GameObject("camlar"); g.transform.SetParent(transform, false); g.AddComponent<MeshFilter>().sharedMesh = camOrgu; camR = g.AddComponent<MeshRenderer>(); camR.sharedMaterial = cam; camR.shadowCastingMode = ShadowCastingMode.Off;
-            farSol = Far("far_sol"); farSag = Far("far_sag");
+            farM.Add(mat[7]); stopM.Add(mat[12]); foreach (Material q in ms) cop.Add(q); cop.Add(cam); cop.Add(orgu); cop.Add(camOrgu); farSol = Far("far_sol"); farSag = Far("far_sag");
         }
         Light Far(string ad)
         {
@@ -62,16 +66,61 @@ namespace Ceyobeam
             transform.position = U(k);
             for (int i = 0; i < 13; i++) durum[i] = a.durum[i];
             // tek parca global: shader dizisi malzeme basina
-            for (int i = 0; i < 13; i++) if (mat[i] != null) mat[i].SetFloatArray(kDurum, durum);
+            for (int i = 0; i < mat.Length; i++) if (mat[i] != null) mat[i].SetFloatArray(kDurum, durum);
             cam.SetFloatArray(kDurum, durum);
-            mat[7].SetColor("_Isima", Color.white * (farAcik ? 5f : .15f));
-            mat[12].SetColor("_Isima", new Color(1, .25f, .2f) * (fren > .05f ? 3.2f : farAcik ? .9f : .12f) + (geri ? new Color(.25f, .25f, .25f) : Color.clear));
+            foreach (Material q in farM) q.SetColor("_Isima", Color.white * (farAcik ? 5f : .15f));
+            Color st = new Color(1, .25f, .2f) * (fren > .05f ? 3.2f : farAcik ? .9f : .12f) + (geri ? new Color(.25f, .25f, .25f) : Color.clear); foreach (Material q in stopM) q.SetColor("_Isima", st);
             bool iyi = Ayar.Grafik == 2 && farAcik;
             Vector3 f = U(a.ileri), r = U(a.sag), u = U(a.yukari);
             farSol.enabled = iyi && a.durum[7] < 2; farSag.enabled = iyi && a.durum[8] < 2;
-            if (iyi) { Quaternion q = Quaternion.LookRotation((f - u * .09f).normalized, u); farSol.transform.SetPositionAndRotation(U(k) - r * .65f + u * .65f + f * 2.3f, q); farSag.transform.SetPositionAndRotation(U(k) + r * .65f + u * .65f + f * 2.3f, q); }
+            if (iyi) { V3 fy = a.esle.Yer(.65, .65, 2.3); Quaternion q = Quaternion.LookRotation((f - u * .09f).normalized, u); farSol.transform.SetPositionAndRotation(U(k) - r * (float)fy.x + u * (float)fy.y + f * (float)fy.z, q); farSag.transform.SetPositionAndRotation(U(k) + r * (float)fy.x + u * (float)fy.y + f * (float)fy.z, q); }
         }
         public void CamKoyu(bool ic) { cam.SetColor("_Color", ic ? new Color(.02f, .03f, .04f, .10f) : new Color(.02f, .025f, .03f, .70f)); }
-        public void Boya(Color c) { mat[0].SetColor("_Color", c); }
+
+        // ------------------------------------------------------------ mod arabasi
+        void ModKur(Arac a, ModOku mod, Vector3[] p, Vector3[] nr, Vector4[] uv, Vector4[] id, Vector4[] w, Shader s, Shader sc, int n)
+        {
+            Texture2D[] dk = new Texture2D[mod.resim.Count]; Vector2[] mr = new Vector2[mod.resim.Count]; bool[] mrVar = new bool[mod.resim.Count];
+            foreach (ModMalzeme m in mod.malzeme) { if (m.resim >= 0 && dk[m.resim] == null && m.tur != 6) dk[m.resim] = Doku(mod.resim[m.resim]); if (m.mrResim >= 0 && !mrVar[m.mrResim]) { mr[m.mrResim] = Ortalama(mod.resim[m.mrResim]); mrVar[m.mrResim] = true; } }
+            mat = new Material[mod.malzeme.Count]; List<Material> ms = new List<Material>(); List<int[]> tr = new List<int[]>(); List<int> camT = new List<int>();
+            for (int k = 0; k < mod.malzeme.Count; k++)
+            {
+                if (a.tris[k].Length == 0) continue; ModMalzeme q = mod.malzeme[k]; if (q.tur == 6) { camT.AddRange(a.tris[k]); continue; }
+                float metal = (float)q.metal, puruz = (float)q.puruz; if (q.mrResim >= 0 && mrVar[q.mrResim]) { puruz *= mr[q.mrResim].x; metal *= mr[q.mrResim].y; }
+                // glTF renkleri dogrusaldir; Unity malzeme rengini sRGB bekler
+                Color c = new Color(Mathf.Clamp01((float)q.renk[0]), Mathf.Clamp01((float)q.renk[1]), Mathf.Clamp01((float)q.renk[2]), 1).gamma; c.a = (float)q.renk[3];
+                Material m = new Material(s) { name = "mod_" + k }; m.SetColor("_Color", c); m.SetFloat("_Metal", Mathf.Clamp(metal, 0, .92f)); m.SetFloat("_Puruz", Mathf.Clamp(1 - puruz, .05f, .93f)); m.SetFloat("_Boya", q.tur == 0 ? 1 : 0); m.SetFloat("_Cift", 1);
+                if (q.resim >= 0 && dk[q.resim] != null) m.SetTexture("_MainTex", dk[q.resim]); if (q.kesik > 0) { m.EnableKeyword("KESIK"); m.SetFloat("_Kes", (float)q.kesik); }
+                m.SetColor("_Isima", new Color(Mathf.Min(2, (float)q.isima[0]), Mathf.Min(2, (float)q.isima[1]), Mathf.Min(2, (float)q.isima[2])));
+                m.SetTexture(kCer, cer); m.SetFloat(kCerH, n); mat[k] = m; cop.Add(m); ms.Add(m); tr.Add(a.tris[k]); if (q.tur == 7) farM.Add(m); else if (q.tur == 12) stopM.Add(m);
+            }
+            Bounds hep = new Bounds(Vector3.zero, Vector3.one * 60); orgu = new Mesh { name = "mod", indexFormat = IndexFormat.UInt32 }; Doldur(orgu, p, nr, uv, id, w); orgu.subMeshCount = tr.Count; for (int k = 0; k < tr.Count; k++) orgu.SetTriangles(tr[k], k, false); orgu.bounds = hep; orgu.UploadMeshData(true); cop.Add(orgu);
+            govde = gameObject.AddComponent<MeshRenderer>(); gameObject.AddComponent<MeshFilter>().sharedMesh = orgu; govde.sharedMaterials = ms.ToArray();
+            cam = new Material(sc) { name = "mod_cam" }; cam.SetTexture(kCer, cer); cam.SetFloat(kCerH, n); cop.Add(cam);
+            if (camT.Count > 0)
+            {
+                camOrgu = new Mesh { name = "mod_cam", indexFormat = IndexFormat.UInt32 }; Doldur(camOrgu, p, nr, uv, id, w); camOrgu.SetTriangles(camT, 0, false); camOrgu.bounds = hep; camOrgu.UploadMeshData(true); cop.Add(camOrgu);
+                GameObject g = new GameObject("camlar"); g.transform.SetParent(transform, false); g.AddComponent<MeshFilter>().sharedMesh = camOrgu; camR = g.AddComponent<MeshRenderer>(); camR.sharedMaterial = cam; camR.shadowCastingMode = ShadowCastingMode.Off;
+                // on cam catlaklari camin ortasina denk gelsin (AracCam.shader ile ayni izdusum)
+                float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f; for (int i = 0; i < a.nv; i++) if (uv[i].z > .5f && uv[i].z < 1.5f) { float y = p[i].y * 1.25f - p[i].z * .35f + .2f; x0 = Mathf.Min(x0, p[i].x); x1 = Mathf.Max(x1, p[i].x); y0 = Mathf.Min(y0, y); y1 = Mathf.Max(y1, y); }
+                if (x1 > x0) cam.SetVector("_Cat", new Vector4(Mathf.Lerp(x0, x1, .3f), Mathf.Lerp(y0, y1, .58f), Mathf.Lerp(x0, x1, .76f), Mathf.Lerp(y0, y1, .42f)));
+            }
+            farSol = Far("far_sol"); farSag = Far("far_sag");
+        }
+
+        /// <summary>PNG/JPG'yi en cok 1024 piksele kucultur ve sikistirir; telefonun bellegi dolmasin.</summary>
+        Texture2D Doku(byte[] d)
+        {
+            if (d == null) return null; Texture2D t = new Texture2D(2, 2, TextureFormat.RGBA32, false); if (!t.LoadImage(d, false)) { Destroy(t); return null; }
+            int W = Mathf.Clamp(Mathf.ClosestPowerOfTwo(t.width), 4, 1024), H = Mathf.Clamp(Mathf.ClosestPowerOfTwo(t.height), 4, 1024); t.filterMode = FilterMode.Bilinear;
+            RenderTexture r = RenderTexture.GetTemporary(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB), once = RenderTexture.active; Graphics.Blit(t, r); RenderTexture.active = r;
+            Texture2D k = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = "mod_doku", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear, anisoLevel = 2 }; k.ReadPixels(new Rect(0, 0, W, H), 0, 0, true); RenderTexture.active = once; RenderTexture.ReleaseTemporary(r); Destroy(t);
+            k.Compress(true); k.Apply(false, true); cop.Add(k); return k;
+        }
+        /// <summary>Metal/puruz dokusunun ortalamasi (x puruz, y metal): yuzey basina tek deger yeter.</summary>
+        static Vector2 Ortalama(byte[] d)
+        {
+            Texture2D t = new Texture2D(2, 2, TextureFormat.RGBA32, true, true); Vector2 v = new Vector2(.6f, 0); if (d != null && t.LoadImage(d, false)) { Color c = t.GetPixels(t.mipmapCount - 1)[0]; v = new Vector2(c.g, c.b); } Destroy(t); return v;
+        }
     }
 }

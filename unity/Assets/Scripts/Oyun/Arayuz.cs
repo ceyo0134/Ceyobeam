@@ -9,7 +9,7 @@ namespace Ceyobeam
     /// <summary>Dokunmatik kontroller, gostergeler ve menu. Cok parmakli dokunma dogrudan okunur.</summary>
     public class Arayuz : MonoBehaviour
     {
-        class Dugme { public RectTransform r; public Image im; public Action bas; public bool basili, menu; public Color c; public Text t; public Func<bool> secili; public string ad; }
+        class Dugme { public RectTransform r; public Image im; public Action bas; public bool basili, menu, tekrar; public Color c; public Text t; public Func<bool> secili; public string ad; }
         readonly List<Dugme> dugmeler = new List<Dugme>(); Oyun o; public Girdi girdi; RectTransform kok, hud, menu; Font font; Sprite yuvar, kutu, ok;
         Dugme sol, sag, gaz, fren, el; Text hizT, vitesT, hasarT, bilgiT, fpsT, kamT, menuBaslik; Image rpm, dirG; float gz, fr, dr, bilgiS, fpsS; int fpsN; readonly List<string> bilgi = new List<string>();
         readonly Dictionary<int, int> parmak = new Dictionary<int, int>();   // parmak -> 0 bakis, 1 dugme
@@ -56,7 +56,7 @@ namespace Ceyobeam
             RectTransform h = Kutu("hasar", hud, ul, new Vector2(24, -20), new Vector2(230, 62)); Resim(h, kutu, new Color(.04f, .05f, .08f, .50f)); hasarT = Yazi(h, "", 21, TextAnchor.MiddleCenter, Color.white);
             RectTransform f = Kutu("fps", hud, ul, new Vector2(30, -86), new Vector2(230, 26)); fpsT = Yazi(f, "", 16, TextAnchor.MiddleLeft, new Color(1, 1, 1, .7f), false);
             RectTransform b = Kutu("bilgi", hud, new Vector2(.5f, 1), new Vector2(0, -164), new Vector2(600, 130)); bilgiT = Yazi(b, "", 25, TextAnchor.UpperCenter, Color.white); bilgiT.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, .75f);
-            SemaKur(); MenuKur(); Menu(true); GuvenliAlan();
+            SemaKur(); MenuKur(); ModKur(); Menu(true); GuvenliAlan();
         }
 
         // kus bakisi hasar semasi: beyaz saglam, turuncu acik/ezik, kirmizi kopuk
@@ -80,10 +80,10 @@ namespace Ceyobeam
         void MenuKur()
         {
             menu = Kutu("menu", kok, Vector2.zero, Vector2.zero, Vector2.zero); menu.anchorMax = Vector2.one; menu.offsetMin = new Vector2(-300, -100); menu.offsetMax = new Vector2(300, 100); Resim(menu, null, new Color(.02f, .03f, .05f, .80f));
-            RectTransform p = Kutu("panel", menu, Vector2.one * .5f, Vector2.zero, new Vector2(1120, 640)); Vector2 ul = new Vector2(0, 1);
-            RectTransform bs = Kutu("baslik", p, ul, new Vector2(0, 4), new Vector2(520, 84)); menuBaslik = Yazi(bs, "CEYOBEAM", 66, TextAnchor.MiddleLeft, Color.white); RectTransform al = Kutu("alt", p, ul, new Vector2(4, -76), new Vector2(520, 30)); Yazi(al, "Bavara M Sport  •  gerçek hasar fiziği", 20, TextAnchor.MiddleLeft, new Color(1, .62f, .32f), false);
+            RectTransform p = ana = Kutu("panel", menu, Vector2.one * .5f, Vector2.zero, new Vector2(1120, 640)); Vector2 ul = new Vector2(0, 1);
+            RectTransform bs = Kutu("baslik", p, ul, new Vector2(0, 4), new Vector2(520, 84)); menuBaslik = Yazi(bs, "CEYOBEAM", 66, TextAnchor.MiddleLeft, Color.white); RectTransform al = Kutu("alt", p, ul, new Vector2(4, -76), new Vector2(520, 30)); altT = Yazi(al, "", 20, TextAnchor.MiddleLeft, new Color(1, .62f, .32f), false);
             Vector2 b = new Vector2(500, 64);
-            Dugme dv = D("devam", p, ul, new Vector2(0, -128), new Vector2(500, 82), kutu, "SÜR", 34, () => Menu(false), true); dv.c = VUR;
+            Dugme dv = D("devam", p, ul, new Vector2(0, -128), new Vector2(316, 82), kutu, "SÜR", 34, () => Menu(false), true); dv.c = VUR; D("modlar", p, ul, new Vector2(326, -128), new Vector2(174, 82), kutu, "MODLAR", 25, () => ModAc(true), true);
             Baslik(p, 0, -226, "NEREDE?"); for (int i = 0; i < o.sehir.noktalar.Count; i++) { int k = i; D("konum" + i, p, ul, new Vector2(0, -262 - i * 60), new Vector2(500, 52), kutu, o.sehir.noktalar[i].Key, 23, () => { o.Isinla(k); Menu(false); }, true, () => o.konum == k); }
             Baslik(p, 580, -10, "GRAFİK"); for (int i = 0; i < 3; i++) { int k = i; D("grafik" + i, p, ul, new Vector2(580 + i * 182, -46), new Vector2(172, 72), kutu, Ayar.GrafikAd[i], 25, () => Ayar.Grafik = k, true, () => Ayar.Grafik == k); }
             Baslik(p, 580, -140, "SÜRÜŞ DESTEĞİ (ABS, çekiş, denge)"); Ikili(p, -176, "destek", "Açık", "Kapalı", () => Ayar.Destek, v => Ayar.Destek = v);
@@ -95,8 +95,43 @@ namespace Ceyobeam
         void Ikili(RectTransform p, float y, string ad, string a, string b, Func<bool> al, Action<bool> ver)
         { D(ad + "1", p, new Vector2(0, 1), new Vector2(580, y), new Vector2(263, 64), kutu, a, 23, () => ver(true), true, () => al()); D(ad + "0", p, new Vector2(0, 1), new Vector2(853, y), new Vector2(263, 64), kutu, b, 23, () => ver(false), true, () => !al()); }
 
+        // ------------------------------------------------------------ modlar sayfasi
+        RectTransform ana, modS; Text altT, mesajT, sayfaT, ayarB; readonly Dugme[] satir = new Dugme[5]; readonly Text[] deger = new Text[7]; Dugme silD; int sayfa; float silS; bool ayarKirli; List<string> modL = new List<string>();
+        static readonly string[] AyarAd = { "Hız", "Güç", "Ağırlık", "Yol tutuşu", "Süspansiyon", "Fren", "Sağlamlık" };
+        void ModKur()
+        {
+            RectTransform p = modS = Kutu("modlar", menu, Vector2.one * .5f, Vector2.zero, new Vector2(1120, 640)); Vector2 ul = new Vector2(0, 1); RectTransform bs = Kutu("baslik", p, ul, new Vector2(0, 4), new Vector2(520, 70)); Yazi(bs, "MODLAR", 52, TextAnchor.MiddleLeft, Color.white);
+            D("modGeri", p, ul, new Vector2(956, -4), new Vector2(160, 62), kutu, "GERİ", 25, () => ModAc(false), true).c = VUR;
+            Baslik(p, 0, -84, "ARABA SEÇ");
+            for (int i = 0; i < 5; i++) { int k = i; satir[i] = D("araba" + i, p, ul, new Vector2(0, -118 - i * 58), new Vector2(500, 52), kutu, "", 23, () => { int n = sayfa * 5 + k; if (n < modL.Count) { AyarKaydet(); o.AracSec(modL[n]); ModYenile(); } }, true, () => sayfa * 5 + k < modL.Count && modL[sayfa * 5 + k] == o.aracAd); }
+            D("onceki", p, ul, new Vector2(0, -410), new Vector2(76, 48), kutu, "<", 26, () => { sayfa = Mathf.Max(0, sayfa - 1); ModYenile(); }, true); RectTransform sr = Kutu("sayfa", p, ul, new Vector2(80, -410), new Vector2(100, 48)); sayfaT = Yazi(sr, "", 20, TextAnchor.MiddleCenter, Color.white, false); D("sonraki", p, ul, new Vector2(184, -410), new Vector2(76, 48), kutu, ">", 26, () => { if ((sayfa + 1) * 5 < modL.Count) sayfa++; ModYenile(); }, true);
+            silD = D("modSil", p, ul, new Vector2(270, -410), new Vector2(230, 48), kutu, "SEÇİLİ MODU SİL", 19, ModSil, true);
+            Baslik(p, 0, -470, "YENİ ARABA EKLE"); D("zip", p, ul, new Vector2(0, -504), new Vector2(245, 64), kutu, "1. ZIP KAYDET", 22, ZipKaydet, true); D("modYukle", p, ul, new Vector2(255, -504), new Vector2(245, 64), kutu, "2. MOD YÜKLE", 22, () => { AyarKaydet(); if (o.yukleme == null) { ModMesaj(".cybem dosyasını seç", false); Modlar.DosyaSec(); } }, true);
+            RectTransform ab = Kutu("ayarB", p, ul, new Vector2(584, -84), new Vector2(530, 30)); ayarB = Yazi(ab, "", 18, TextAnchor.MiddleLeft, new Color(.68f, .75f, .84f));
+            for (int i = 0; i < 7; i++)
+            {
+                int k = i; float y = -118 - i * 49; RectTransform l = Kutu("ad", p, ul, new Vector2(584, y), new Vector2(200, 44)); Yazi(l, AyarAd[i], 22, TextAnchor.MiddleLeft, Color.white); Dugme a = D("eksi" + i, p, ul, new Vector2(780, y), new Vector2(92, 44), kutu, "–", 28, () => AyarOyna(k, -1), true), b = D("arti" + i, p, ul, new Vector2(1024, y), new Vector2(92, 44), kutu, "+", 28, () => AyarOyna(k, 1), true); a.tekrar = b.tekrar = true;
+                RectTransform d = Kutu("deger", p, ul, new Vector2(876, y), new Vector2(144, 44)); deger[i] = Yazi(d, "", 22, TextAnchor.MiddleCenter, new Color(1, .72f, .45f));
+            }
+            RectTransform cl = Kutu("ad", p, ul, new Vector2(584, -461), new Vector2(200, 44)); Yazi(cl, "Çekiş", 22, TextAnchor.MiddleLeft, Color.white); string[] ca = { "Ön", "Arka", "4x4" }; for (int i = 0; i < 3; i++) { int k = i; D("cekis" + i, p, ul, new Vector2(780 + i * 114, -461), new Vector2(108, 44), kutu, ca[i], 21, () => { o.ayar.cekis = k; ayarKirli = true; }, true, () => o.ayar.cekis == k); }
+            D("ozgun", p, ul, new Vector2(580, -516), new Vector2(536, 52), kutu, "ORİJİNALE DÖN", 22, () => { o.ayar = Modlar.Ozgun(o.aracAd); ayarKirli = true; ModYenile(); }, true);
+            RectTransform mr = Kutu("mesaj", p, ul, new Vector2(4, -580), new Vector2(1112, 62)); mesajT = Yazi(mr, "", 20, TextAnchor.UpperLeft, Color.white, false); mesajT.horizontalOverflow = HorizontalWrapMode.Wrap; modS.gameObject.SetActive(false);
+        }
+        public void ModAc(bool ac) { AyarKaydet(); ana.gameObject.SetActive(!ac); modS.gameObject.SetActive(ac); if (ac) { if (o.yukleme == null && mesajT.text == "") ModMesaj("ZIP KAYDET'e bas, zip ile 3D modeli yapay zekâya at. Gelen .cybem dosyasını MOD YÜKLE ile seç.", false); ModYenile(); } }
+        void AyarOyna(int i, int y) { o.ayar.Degistir(i, y); ayarKirli = true; DegerYaz(); }
+        void AyarKaydet() { if (!ayarKirli) return; ayarKirli = false; o.AyarDegisti(); }
+        void DegerYaz() { for (int i = 0; i < 7; i++) { double v = o.ayar.d[i]; deger[i].text = i == 0 ? v.ToString("0") + " km/s" : i == 1 ? v.ToString("0") + " bg" : i == 2 ? v.ToString("0") + " kg" : "%" + (v * 100).ToString("0"); } }
+        void ModYenile()
+        {
+            if (modS == null) return; modL = Modlar.Liste(); sayfa = Mathf.Clamp(sayfa, 0, (modL.Count - 1) / 5); for (int i = 0; i < 5; i++) { int n = sayfa * 5 + i; satir[i].r.gameObject.SetActive(n < modL.Count); if (n < modL.Count) satir[i].t.text = Modlar.Ad(modL[n]); }
+            sayfaT.text = (sayfa + 1) + " / " + ((modL.Count - 1) / 5 + 1); silD.r.gameObject.SetActive(o.aracAd != ""); silD.t.text = "SEÇİLİ MODU SİL"; silS = 0; ayarB.text = "AYARLAR:  " + Modlar.Ad(o.aracAd); altT.text = Modlar.Ad(o.aracAd) + "  •  gerçek hasar fiziği"; DegerYaz();
+        }
+        void ModSil() { if (o.aracAd == "" || o.yukleme != null) return; if (Time.unscaledTime > silS) { silS = Time.unscaledTime + 4; silD.t.text = "EMİN MİSİN? SİL"; return; } string ad = o.aracAd; ayarKirli = false; o.AracSec(""); Modlar.Sil(ad); ModMesaj(ad + " silindi.", false); ModYenile(); }
+        void ZipKaydet() { try { ModMesaj("Zip hazırlanıyor...", false); Modlar.PaketVer(Modlar.PaketYaz(o.ayar), "ceyobeam_mod.zip"); } catch (Exception e) { ModMesaj("Kaydedilemedi: " + e.Message, true); } }
+        public void ModMesaj(string s, bool hata) { if (mesajT == null) return; mesajT.text = s; mesajT.color = hata ? new Color(1, .45f, .35f) : new Color(.75f, .95f, .78f); ModYenile(); if (!MenuAcik) Bildir(s); }
+
         bool ilk = true;
-        public void Menu(bool ac) { menu.gameObject.SetActive(ac); hud.gameObject.SetActive(!ac); o.duraklat = ac; foreach (Dugme d in dugmeler) d.basili = false; parmak.Clear(); gz = fr = dr = 0; if (!ac && ilk) { ilk = false; Bildir("Kamerayı çevirmek için boş alana dokunup sürükle"); } }
+        public void Menu(bool ac) { if (modS != null) { if (!ac) AyarKaydet(); modS.gameObject.SetActive(false); ana.gameObject.SetActive(true); ModYenile(); } menu.gameObject.SetActive(ac); hud.gameObject.SetActive(!ac); o.duraklat = ac; foreach (Dugme d in dugmeler) d.basili = false; parmak.Clear(); gz = fr = dr = 0; if (!ac && ilk) { ilk = false; Bildir("Kamerayı çevirmek için boş alana dokunup sürükle"); } }
         public void Bildir(string s) { bilgi.Add(s); if (bilgi.Count > 3) bilgi.RemoveAt(0); bilgiT.text = string.Join("\n", bilgi.ToArray()); bilgiS = 2.6f; }
 
         Rect guv; int sw, sh;
@@ -106,14 +141,16 @@ namespace Ceyobeam
             kok.anchorMin = new Vector2(r.xMin / sw, r.yMin / sh); kok.anchorMax = new Vector2(r.xMax / sw, r.yMax / sh); kok.offsetMin = kok.offsetMax = Vector2.zero;
         }
 
-        Dugme Bul(Vector2 p) { bool m = MenuAcik; for (int i = dugmeler.Count - 1; i >= 0; i--) { Dugme d = dugmeler[i]; if (d.menu == m && RectTransformUtility.RectangleContainsScreenPoint(d.r, p, null)) return d; } return null; }
+        Dugme Bul(Vector2 p) { bool m = MenuAcik; for (int i = dugmeler.Count - 1; i >= 0; i--) { Dugme d = dugmeler[i]; if (d.menu == m && d.r.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(d.r, p, null)) return d; } return null; }
         /// <summary>Test robotu gercek dugme yolunu kullanir.</summary>
-        public bool Bas(string ad) { foreach (Dugme d in dugmeler) if (d.ad == ad && d.menu == MenuAcik && d.bas != null) { d.bas(); return true; } return false; }
+        public bool Bas(string ad) { foreach (Dugme d in dugmeler) if (d.ad == ad && d.menu == MenuAcik && d.bas != null && d.r.gameObject.activeInHierarchy) { d.bas(); return true; } return false; }
 
+        Dugme tut; float tutS;   // basili tutulan +/- dugmesi
         void Nokta(int id, Vector2 p, Vector2 delta, bool basla)
         {
             Dugme d = Bul(p);
-            if (basla) { parmak[id] = d != null ? 1 : 0; if (d != null && d.bas != null) { d.basili = true; d.bas(); return; } }
+            if (basla) { parmak[id] = d != null ? 1 : 0; if (d != null && d.bas != null) { d.basili = true; tut = d.tekrar ? d : null; tutS = Time.unscaledTime + .4f; d.bas(); return; } }
+            if (d != null && d == tut) { d.basili = true; if (Time.unscaledTime > tutS) { tutS = Time.unscaledTime + .07f; d.bas(); } return; }
             // surus dugmeleri: parmak ustundeyse basilidir; nerede/nasil basladigi onemsiz
             if (d != null && d.bas == null) { d.basili = true; if (!parmak.ContainsKey(id)) parmak[id] = 1; return; }
             int t; if (!parmak.TryGetValue(id, out t)) return; if (t == 1) { if (d != null && d.bas == null) d.basili = true; } else if (!MenuAcik) o.kam.Dondur(delta * (720f / Screen.height));

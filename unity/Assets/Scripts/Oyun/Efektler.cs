@@ -47,7 +47,7 @@ namespace Ceyobeam
             // motor: radyator buhari -> koyu duman
             if (a.radyator < .8 || a.motorOldu || a.isi > 112)
             {
-                Vector3 m = AracGorsel.U(a.merkez) + AracGorsel.U(a.ileri) * 1.45f + AracGorsel.U(a.yukari) * .85f; float g = a.motorOldu ? .22f : .82f, al = a.motorOldu ? .42f : (float)M.Clamp(.10 + (1 - a.radyator) * .35, 0, .45);
+                Vector3 m = AracGorsel.U(a.merkez) + AracGorsel.U(a.ileri) * (float)a.esle.Yer(0, .85, 1.45).z + AracGorsel.U(a.yukari) * (float)a.esle.Yer(0, .85, 1.45).y; float g = a.motorOldu ? .22f : .82f, al = a.motorOldu ? .42f : (float)M.Clamp(.10 + (1 - a.radyator) * .35, 0, .45);
                 if (Random.value < dt * (a.motorOldu ? 15 : 11)) At(buhar, m + Random.insideUnitSphere * .28f, v * .15f + Vector3.up * 1.2f + Random.insideUnitSphere * .35f, Random.Range(1.1f, 2.1f), new Color(g, g, g, al), 2.4f);
             }
         }

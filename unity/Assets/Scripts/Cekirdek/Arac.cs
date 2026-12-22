@@ -155,6 +155,7 @@ namespace Ceyobeam.Cekirdek
             AyarUygula(new AracAyar { d = new double[] { 320, BEYGIR, kutle0, 1, 1, 1, 1 } });
         }
 
+        public double Boy { get { return esle.z[0] - esle.z[3]; } }
         V3 kY0, kY1, kY2, kX;
         void parcaKutu() { kY0 = esle.Yer(.8, .78, 1.95); kY1 = esle.Yer(.8, .92, -2.2); kY2 = esle.Yer(.8, 1.32, .75); kX = esle.Yer(.8, .2, -1.55); }
 
@@ -227,16 +228,16 @@ namespace Ceyobeam.Cekirdek
             V3 f = new V3(ileri.x, 0, ileri.z).Norm; if (f.Len < .5) f = new V3(0, 0, 1);
             V3 r = V3.Cross(new V3(0, 1, 0), f); V3 o = merkez; double alt = 1e9;
             double h; V3 n; int yz; zemin.Zemin(o.x, o.z, out h, out n, out yz);
-            V3[] q = new V3[nn];
+            V3[] q = new V3[nn]; double yakin_ = Math.Max(4.5, Boy * .5 + 1.5);
             for (int i = 0; i < nn; i++)
             {
                 V3 d = Pn(i) - o; V3 l = new V3(V3.Dot(d, sag), V3.Dot(d, yukari), V3.Dot(d, ileri));
-                if (d.Len > 4.5) { q[i] = Pn(i); continue; }
+                if (d.Len > yakin_) { q[i] = Pn(i); continue; }
                 q[i] = o + r * l.x + new V3(0, 1, 0) * l.y + f * l.z; alt = Math.Min(alt, q[i].y);
             }
             for (int i = 0; i < nn; i++)
             {
-                if ((Pn(i) - o).Len > 4.5) continue;
+                if ((Pn(i) - o).Len > yakin_) continue;
                 px[i] = q[i].x; py[i] = q[i].y - alt + h + .35; pz[i] = q[i].z; vx[i] = vy[i] = vz[i] = 0;
             }
             for (int w = 0; w < 4; w++) omega[w] = 0;

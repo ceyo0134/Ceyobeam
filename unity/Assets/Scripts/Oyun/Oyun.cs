@@ -28,12 +28,12 @@ namespace Ceyobeam
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.customReflectionTexture = Yansit();
             kam = new GameObject("Kamera").AddComponent<Kamera>();
             sehir = new Sehir(); sehirG = new GameObject("Sehir").AddComponent<SehirGorsel>(); sehirG.Kur(sehir);
-            arac = new Arac(Resources.Load<TextAsset>("bavara").bytes) { zemin = sehir, cisimler = sehir.cisimler };
-            gorsel = new GameObject("Bavara M Sport").AddComponent<AracGorsel>(); gorsel.Kur(arac);
+            BavaraKur();
             efekt = new GameObject("Efektler").AddComponent<Efektler>(); efekt.Kur(); ses = new GameObject("Sesler").AddComponent<Sesler>(); ses.Kur();
             yansima = new GameObject("Yansima").AddComponent<ReflectionProbe>(); yansima.mode = ReflectionProbeMode.Realtime; yansima.refreshMode = ReflectionProbeRefreshMode.ViaScripting; yansima.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces; yansima.resolution = 128; yansima.size = Vector3.one * 5000; yansima.nearClipPlane = 2.8f; yansima.farClipPlane = 300; yansima.hdr = false; yansima.boxProjection = false; yansima.importance = 1;
             ui = new GameObject("Arayuz").AddComponent<Arayuz>(); ui.Kur(this);
             Isinla(0); GrafikDegisti(Ayar.Grafik);
+            string ya = Modlar.Yarim, ak = Modlar.Aktif; if (ya != "") { Modlar.Yarim = ""; Modlar.Aktif = ""; ui.ModMesaj("\"" + ya + "\" açılırken oyun kapanmış. Bavara ile devam ediliyor.", true); } else if (ak != "" && Modlar.Var(ak)) AracSec(ak);
             is_ = new Thread(Isci) { IsBackground = true, Priority = System.Threading.ThreadPriority.AboveNormal, Name = "Fizik" }; is_.Start();
             Invoke("Cubuk", 1); Invoke("Cubuk", 4);
             Debug.Log("CEYOBEAM_HAZIR " + SystemInfo.graphicsDeviceName + " " + Screen.width + "x" + Screen.height);
@@ -59,6 +59,35 @@ namespace Ceyobeam
             c.Apply(true); c.SmoothEdges(2); c.Apply(true); return c;
         }
 
+        // ------------------------------------------------------------ araba secimi ve modlar
+        public string aracAd = ""; public AracAyar ayar; public Modlar.Is yukleme; int yarimKare;
+        void BavaraKur() { arac = new Arac(Resources.Load<TextAsset>("bavara").bytes) { zemin = sehir, cisimler = sehir.cisimler }; gorsel = new GameObject("Bavara M Sport").AddComponent<AracGorsel>(); gorsel.Kur(arac); aracAd = ""; ayar = Modlar.AyarAl(""); arac.AyarUygula(ayar); }
+        public void AracSec(string ad) { if (yukleme != null) return; if (ad == "") { if (aracAd != "") { Bekle(); Destroy(gorsel.gameObject); BavaraKur(); Isinla(konum); Resources.UnloadUnusedAssets(); } Modlar.Aktif = ""; ui.ModMesaj(Modlar.BAVARA + " seçildi.", false); return; } Baslat(Modlar.Yukle(ad)); }
+        void Baslat(Modlar.Is s) { yukleme = s; Modlar.Yarim = s.ad; ui.ModMesaj(s.ad + " yükleniyor...", false); }
+        /// <summary>Android dosya secicisi bitince Java tarafindan cagrilir.</summary>
+        public void DosyaGeldi(string s)
+        {
+            string[] p = s.Split('|'); if (p[0] == "IPTAL") { ui.ModMesaj("Dosya seçilmedi.", false); return; } if (p[0] != "OK" || p.Length < 3) { ui.ModMesaj("Dosya alınamadı: " + (p.Length > 1 ? p[1] : ""), true); return; }
+            if (yukleme != null) return; try { string ad = Modlar.AdBul(p[1]); Baslat(Modlar.Yukle(ad, p[2])); } catch (ModHata e) { ui.ModMesaj(e.Message, true); }
+        }
+        public void PaketYazildi(string s) { string[] p = s.Split('|'); if (p[0] == "OK") ui.ModMesaj("Kaydedildi: İndirilenler > Ceyobeam > " + p[1] + ".  Bunu ve 3D modeli yapay zekâya at.", false); else ui.ModMesaj(p[0] == "IPTAL" ? "Kaydedilmedi." : "Kaydedilemedi: " + (p.Length > 1 ? p[1] : ""), true); }
+        public void AyarDegisti() { Modlar.AyarYaz(aracAd, ayar); Bekle(); arac.AyarUygula(ayar); Isinla(konum); }
+
+        void ModBak()
+        {
+            if (yarimKare > 0 && --yarimKare == 0) Modlar.Yarim = "";                      // mod birkac kare sorunsuz cizildi
+            if (yukleme == null || !yukleme.bitti) return; Modlar.Is s = yukleme; yukleme = null;
+            if (s.hata != null) { Modlar.Yarim = ""; ui.ModMesaj(s.hata, true); if (Modlar.Aktif == s.ad) Modlar.Aktif = aracAd; return; }
+            AracGorsel g = null;
+            try
+            {
+                g = new GameObject(s.ad).AddComponent<AracGorsel>(); g.Kur(s.arac, s.model);
+                if (s.yeni) PlayerPrefs.DeleteKey("ayar:" + s.ad); Destroy(gorsel.gameObject); gorsel = g; arac = s.arac; arac.zemin = sehir; arac.cisimler = sehir.cisimler; aracAd = s.ad; ayar = Modlar.AyarAl(s.ad); arac.AyarUygula(ayar); Isinla(konum); Modlar.Aktif = s.ad; yarimKare = 40;
+                ui.ModMesaj(s.ad + " hazır." + (s.uyari != "" ? "  " + s.uyari : ""), false); Resources.UnloadUnusedAssets();
+            }
+            catch (Exception e) { Debug.LogWarning("mod gorseli: " + e); if (g != null && g != gorsel) Destroy(g.gameObject); Modlar.Yarim = ""; ui.ModMesaj("Mod çizilemedi: " + e.Message, true); }
+        }
+
         void Isci()
         {
             System.Diagnostics.Stopwatch s = new System.Diagnostics.Stopwatch();
@@ -77,10 +106,10 @@ namespace Ceyobeam
         {
             Bekle(); V3 m = arac.merkez, f = arac.ileri; double yaw = Math.Atan2(f.x, f.z), y = YerY(m.x, m.z);
             if (Math.Abs(m.x) > 860 || Math.Abs(m.z) > 860) { Isinla(konum); return; }
-            List<Cisim> l = new List<Cisim>(); V3 en = m; bool bos = false;
+            List<Cisim> l = new List<Cisim>(); V3 en = m; bool bos = false; double yari = Math.Max(2.6, arac.Boy * .5 + .2);
             for (int hal = 0; hal < 14 && !bos; hal++) for (int q = 0; q < (hal == 0 ? 1 : 12) && !bos; q++)
                 {
-                    double a = q * Math.PI / 6, x = m.x + Math.Cos(a) * hal * 1.2, z = m.z + Math.Sin(a) * hal * 1.2; sehir.cisimler.Bul(x - 2.6, x + 2.6, -100, z - 2.6, z + 2.6, l); bos = true;
+                    double a = q * Math.PI / 6, x = m.x + Math.Cos(a) * hal * 1.2, z = m.z + Math.Sin(a) * hal * 1.2; sehir.cisimler.Bul(x - yari, x + yari, -100, z - yari, z + yari, l); bos = true;
                     foreach (Cisim c in l) { bool alcak = !c.silindir && c.ey.y > .98 && c.maxy < YerY(x, z) + .3; if (!alcak && !(c.silindir && c.dayanim > 0 && c.dayanim < 5000)) { bos = false; break; } }
                     if (bos) en = new V3(x, 0, z);
                 }
@@ -118,7 +147,7 @@ namespace Ceyobeam
 
         void Update()
         {
-            Bekle();
+            Bekle(); ModBak();
             float dt = bot != null && botDt > 0 ? botDt : Mathf.Min(Time.unscaledDeltaTime, .05f);
             ui.Oku(); girdi = bot != null ? bot() : ui.girdi; arac.destek = Ayar.Destek; Olaylar();
             gorsel.Guncelle(arac, arac.vites == 0 ? (float)girdi.gaz : (float)girdi.fren, arac.vites == 0, far);
