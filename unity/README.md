@@ -9,5 +9,5 @@ BeamNG tarzı, Android için gerçek zamanlı yumuşak gövdeli araç hasarı oy
 
 ## Araç modeli
 Oyunda yalnızca Bavara M Sport var; Kirvana City (Ceyo City) projesinden alındı.
-Kaynak model: "BMW M3 (G80)", alex20010804, Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Araç modeli, yapan kişinin özel izniyle kullanılır (bkz. LICENSE).
 Model parçalara bölündü, yeniden adlandırıldı, logoları karartılmış sürümü kullanıldı. Motor bölmesi ve iç mekan aynı projedeki karbon kitli sürümden sadeleştirildi.
