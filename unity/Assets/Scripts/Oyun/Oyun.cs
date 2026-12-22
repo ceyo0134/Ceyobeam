@@ -82,7 +82,7 @@ namespace Ceyobeam
             try
             {
                 g = new GameObject(s.ad).AddComponent<AracGorsel>(); g.Kur(s.arac, s.model);
-                if (s.yeni && !s.guncel) PlayerPrefs.DeleteKey("ayar:" + s.ad); Destroy(gorsel.gameObject); gorsel = g; arac = s.arac; arac.zemin = sehir; arac.cisimler = sehir.cisimler; aracAd = s.ad; ses.MotorSesi(s.model.ses); ayar = Modlar.AyarAl(s.ad); arac.AyarUygula(ayar); Isinla(konum); Modlar.Aktif = s.ad; yarimKare = 40;
+                if (s.yeni && !s.guncel) PlayerPrefs.DeleteKey("ayar:" + s.ad); Destroy(gorsel.gameObject); gorsel = g; arac = s.arac; arac.saglamTeker = true; arac.zemin = sehir; arac.cisimler = sehir.cisimler; aracAd = s.ad; ses.MotorSesi(s.model.ses); ayar = Modlar.AyarAl(s.ad); arac.AyarUygula(ayar); Isinla(konum); Modlar.Aktif = s.ad; yarimKare = 40;
                 ui.ModMesaj(s.ad + (s.guncel ? " güncellendi" : " hazır") + (s.model.ses != null ? " (kendi motor sesiyle)." : ".") + (s.uyari != "" ? "  " + s.uyari : ""), false); Resources.UnloadUnusedAssets();
             }
             catch (Exception e) { Debug.LogWarning("mod gorseli: " + e); if (g != null && g != gorsel) Destroy(g.gameObject); Modlar.Yarim = ""; ui.ModMesaj("Mod çizilemedi: " + e.Message, true); }
@@ -133,7 +133,10 @@ namespace Ceyobeam
                 {
                     case OlayTur.Carpma: efekt.Carp(y, v, (float)o.guc); ses.Carp((float)o.guc); kam.Sars(Mathf.Clamp01((float)o.guc / 220000)); break;
                     case OlayTur.CamCatladi: ses.Cam(); break;
-                    case OlayTur.CamKirildi: efekt.Cam(y, v, Ayar.Grafik == 0 ? 45 : 90, o.id <= 2 ? .65f : .15f); ses.Cam(); break;
+                    case OlayTur.CamKirildi: efekt.Cam(y, v, Ayar.Grafik == 0 ? 14 : 28, o.id <= 2 ? .65f : .15f); ses.Cam(); break;
+                    case OlayTur.CamDokuldu: efekt.Cam(y, v, Ayar.Grafik == 0 ? 8 : 16, o.id <= 2 ? .6f : .2f); ses.CamDok(); break;
+                    case OlayTur.Sarkti: ui.Bildir(ParcaAd[o.id] + " sarkıyor!"); ses.Sark(); break;
+                    case OlayTur.Bolundu: ui.Bildir("ARABA İKİYE BÖLÜNDÜ!"); ses.Yirtil(); efekt.Carp(y, v, 200000); kam.Sars(1); break;
                     case OlayTur.FarKirildi: efekt.Cam(y, v, 22, .25f); ses.Cam(); break;
                     case OlayTur.ParcaKoptu: ui.Bildir(ParcaAd[o.id] + " koptu!"); ses.Kapi(); break;
                     case OlayTur.KilitAcildi: ui.Bildir(ParcaAd[o.id] + (o.id == 1 || o.id == 4 ? " açıldı" : " kilidi kırıldı")); ses.Kapi(); break;

@@ -27,8 +27,11 @@ namespace Ceyobeam.Cekirdek
 
         static readonly string[] TekerAd = { "teker_sol_on", "teker_sag_on", "teker_sol_arka", "teker_sag_arka" };
 
-        public ModOku(byte[] d)
+        readonly byte[] yedek; readonly bool ham;
+        /// <summary>yedekTeker: Bavara tekerinin GLB'si; modun tekeri onarilamayacak kadar bozuksa yerine takilir.</summary>
+        public ModOku(byte[] d, byte[] yedekTeker = null, bool hamOku = false)
         {
+            yedek = yedekTeker; ham = hamOku;
             if (d == null || d.Length < 20) throw new ModHata("Dosya boş ya da yarım inmiş.");
             if (d.Length > ENCOK_BAYT) throw new ModHata("Dosya çok büyük (" + d.Length / 1048576 + " MB). En çok 100 MB olabilir.");
             if (d[0] == 'P' && d[1] == 'K') throw new ModHata("Bu bir zip dosyası. İçindeki .cybem dosyasını seç.");
@@ -48,7 +51,7 @@ namespace Ceyobeam.Cekirdek
             }
             catch (ModHata) { throw; }
             catch (Exception e) { throw new ModHata("Dosya bozuk, okunamadı (" + e.GetType().Name + "). Yapay zekâya kontrol.py çalıştırmasını söyle."); }
-            Duzenle(); Bol();
+            if (ham) return; Duzenle(); Bol();
         }
 
         /// <summary>asset.extras.ceyobeam_ses = { bufferView, devir }. Ses bozuksa araba yine acilir, oyunun kendi motor sesi calar.</summary>
@@ -177,34 +180,119 @@ namespace Ceyobeam.Cekirdek
         // ------------------------------------------------------------ yon, birim, yer
         void Kutu(int id, out V3 a, out V3 b) { a = new V3(1e9, 1e9, 1e9); b = new V3(-1e9, -1e9, -1e9); foreach (ModMalzeme m in malzeme) foreach (int i in m.ucgen) if (parca[i] == id) { V3 q = Q(i); a = new V3(Math.Min(a.x, q.x), Math.Min(a.y, q.y), Math.Min(a.z, q.z)); b = new V3(Math.Max(b.x, q.x), Math.Max(b.y, q.y), Math.Max(b.z, q.z)); } }
 
+        // ---- teker onarimi
+        /// <summary>Baska parcada unutulmus lastik ya da janti bulup tekere verir; yoksa araba govdedeki lastigin ustune oturur ve gidemez.</summary>
+        bool TekerTopla(V3[] c, V3[] a, V3[] b, bool[] var_)
+        {
+            V3 d = (c[0] + c[1] - c[2] - c[3]) * .5; bool xU = Math.Abs(d.x) > Math.Abs(d.z); double ding = d.Len; if (ding < 1e-6 || Math.Abs(d.y) > ding * .5) return false;
+            Func<V3, double> uz = q => xU ? q.x : q.z, en = q => xU ? q.z : q.x; int n = parca.Count; int[] ust = new int[n]; for (int i = 0; i < n; i++) ust[i] = i;
+            Func<int, int> bul = i => { while (ust[i] != i) { ust[i] = ust[ust[i]]; i = ust[i]; } return i; };
+            bool[] ilgi = new bool[n]; double gen = ding * .17, iz = 20000 / ding; Dictionary<long, int> yer = new Dictionary<long, int>();
+            for (int i = 0; i < n; i++) if (parca[i] < 13)
+                {
+                    V3 q = Q(i); for (int w = 0; w < 4 && !ilgi[i]; w++) ilgi[i] = Math.Abs(uz(q) - uz(c[w])) < gen && Math.Abs(q.y - c[w].y) < gen; if (!ilgi[i]) continue;
+                    long k = ((long)Math.Round(q.x * iz) & 0x1FFFFF) << 42 | ((long)Math.Round(q.y * iz) & 0x1FFFFF) << 21 | ((long)Math.Round(q.z * iz) & 0x1FFFFF); int j; if (yer.TryGetValue(k, out j)) ust[bul(i)] = bul(j); else yer[k] = i;
+                }
+            List<int> dis = new List<int>(); foreach (ModMalzeme m in malzeme) for (int i = 0; i < m.ucgen.Count; i += 3) { int x = m.ucgen[i], y = m.ucgen[i + 1], z = m.ucgen[i + 2]; if (parca[x] >= 13) continue; if (ilgi[x] && ilgi[y] && ilgi[z]) { ust[bul(x)] = bul(y); ust[bul(y)] = bul(z); } else { if (ilgi[x]) dis.Add(x); if (ilgi[y]) dis.Add(y); if (ilgi[z]) dis.Add(z); } }
+            HashSet<int> tasan = new HashSet<int>(); foreach (int i in dis) tasan.Add(bul(i)); Dictionary<int, V3[]> kt = new Dictionary<int, V3[]>();
+            foreach (ModMalzeme m in malzeme) foreach (int i in m.ucgen) if (ilgi[i])
+                    {
+                        int k = bul(i); if (tasan.Contains(k)) continue; V3 q = Q(i); V3[] v; if (!kt.TryGetValue(k, out v)) kt[k] = v = new[] { q, q };
+                        v[0] = new V3(Math.Min(v[0].x, q.x), Math.Min(v[0].y, q.y), Math.Min(v[0].z, q.z)); v[1] = new V3(Math.Max(v[1].x, q.x), Math.Max(v[1].y, q.y), Math.Max(v[1].z, q.z));
+                    }
+            Dictionary<int, int> ver = new Dictionary<int, int>();
+            foreach (KeyValuePair<int, V3[]> e in kt)
+            {
+                V3 m = (e.Value[0] + e.Value[1]) * .5, h = (e.Value[1] - e.Value[0]) * .5; double r = Math.Max(h.y, uz(h)); if (r < ding * .025 || Math.Min(h.y, uz(h)) < .86 * r || en(h) > r * 1.1) continue;
+                for (int w = 0; w < 4; w++) { V3 f = m - c[w]; double tw = en(b[w] - a[w]); if (Math.Abs(uz(f)) < .12 * r && Math.Abs(f.y) < .12 * r && Math.Abs(en(f)) < en(h) + tw * .5 + r * .1) { ver[e.Key] = w; break; } }
+            }
+            if (ver.Count == 0) return false; for (int i = 0; i < n; i++) if (ilgi[i]) { int w; if (ver.TryGetValue(bul(i), out w)) { parca[i] = 13 + w; durum[i] = 0; } }
+            for (int k = malzeme.Count - 1; k >= 0; k--)
+            {   // malzeme turu parcaya bagli
+                ModMalzeme o = malzeme[k]; if (o.tur == 8) continue; List<int> kal = new List<int>(), git = new List<int>(); for (int i = 0; i < o.ucgen.Count; i += 3) { List<int> l = parca[o.ucgen[i]] >= 13 ? git : kal; l.Add(o.ucgen[i]); l.Add(o.ucgen[i + 1]); l.Add(o.ucgen[i + 2]); }
+                if (git.Count > 0) { o.ucgen = kal; malzeme.Add(new ModMalzeme { tur = 8, renk = o.renk, isima = o.isima, metal = o.metal, puruz = o.puruz, kesik = o.kesik, resim = o.resim, mrResim = o.mrResim, ucgen = git }); }
+            }
+            return true;
+        }
+
+        /// <summary>Direksiyonu kirik ya da yana yatik cizilmis tekeri kendi merkezinde dik ve duz konuma cevirir (araba +Z'ye bakarken). Aciyi dondurur.</summary>
+        double Dogrult(int w, V3 c)
+        {
+            V3 a, b; Kutu(13 + w, out a, out b); double R = Math.Max(b.y - a.y, b.z - a.z) * .5, W = 0; V3 o = new V3(); double[,] K = new double[3, 3];
+            for (int tur = 0; tur < 2; tur++)
+            {
+                foreach (ModMalzeme m in malzeme) for (int i = 0; i < m.ucgen.Count; i += 3)
+                    {
+                        if (parca[m.ucgen[i]] != 13 + w) continue; V3 p = Q(m.ucgen[i]), q = Q(m.ucgen[i + 1]), r = Q(m.ucgen[i + 2]), t = (p + q + r) * (1 / 3.0); if ((t - c).Len < .8 * R) continue; double al = V3.Cross(q - p, r - p).Len;      // yalniz lastik: simetrik
+                        if (tur == 0) { W += al; o = o + t * al; } else { double[] f = { t.x - o.x, t.y - o.y, t.z - o.z }; for (int x = 0; x < 3; x++) for (int y = 0; y < 3; y++) K[x, y] += f[x] * f[y] * al; }
+                    }
+                if (tur == 0) { if (W < 1e-12) return 0; o = o * (1 / W); }
+            }
+            // en kucuk yayilim ekseni = donme ekseni: (iz*I - K) ile kuvvet yinelemesi
+            double tr = K[0, 0] + K[1, 1] + K[2, 2]; V3 e = new V3(1, .01, .02); for (int k = 0; k < 200; k++) e = new V3((tr - K[0, 0]) * e.x - K[0, 1] * e.y - K[0, 2] * e.z, -K[1, 0] * e.x + (tr - K[1, 1]) * e.y - K[1, 2] * e.z, -K[2, 0] * e.x - K[2, 1] * e.y + (tr - K[2, 2]) * e.z).Norm;
+            if (e.x < 0) e = -e; double aci = Math.Acos(M.Clamp(e.x, -1, 1)) * 57.29578; if (aci < 1 || aci > 55) return 0;
+            V3 v = V3.Cross(e, new V3(1, 0, 0)); double g = 1 / (1 + e.x); Func<V3, V3> don = q => q + V3.Cross(v, q) + V3.Cross(v, V3.Cross(v, q)) * g;
+            for (int i = 0; i < parca.Count; i++) if (parca[i] == 13 + w || parca[i] == 17 + w)
+                { V3 q = don(Q(i) - c) + c, n = don(new V3(N[i * 3], N[i * 3 + 1], N[i * 3 + 2])); P[i * 3] = (float)q.x; P[i * 3 + 1] = (float)q.y; P[i * 3 + 2] = (float)q.z; N[i * 3] = (float)n.x; N[i * 3 + 1] = (float)n.y; N[i * 3 + 2] = (float)n.z; }
+            return aci;
+        }
+
+        void YedekTak(int w, V3 c, double R, double G)
+        {
+            foreach (ModMalzeme m in malzeme) { List<int> k = new List<int>(); for (int i = 0; i < m.ucgen.Count; i += 3) { int p = parca[m.ucgen[i]]; if (p != 13 + w && p != 17 + w) { k.Add(m.ucgen[i]); k.Add(m.ucgen[i + 1]); k.Add(m.ucgen[i + 2]); } } m.ucgen = k; }
+            ModOku t = new ModOku(yedek, null, true); V3 h = new V3(); for (int i = 0; i < t.parca.Count; i++) { V3 q = t.Q(i); h = new V3(Math.Max(h.x, Math.Abs(q.x)), Math.Max(h.y, Math.Abs(q.y)), Math.Max(h.z, Math.Abs(q.z))); }
+            bool sag = w % 2 == 1; double sx = G / h.x * (sag ? -1 : 1), sy = R / h.y, sz = R / h.z; int bas = parca.Count, r0 = resim.Count; resim.AddRange(t.resim);
+            for (int i = 0; i < t.parca.Count; i++) { P.Add((float)(t.P[i * 3] * sx + c.x)); P.Add((float)(t.P[i * 3 + 1] * sy + c.y)); P.Add((float)(t.P[i * 3 + 2] * sz + c.z)); V3 n = new V3(t.N[i * 3] / sx, t.N[i * 3 + 1] / sy, t.N[i * 3 + 2] / sz).Norm; N.Add((float)n.x); N.Add((float)n.y); N.Add((float)n.z); U.Add(t.U[i * 2]); U.Add(t.U[i * 2 + 1]); parca.Add(13 + w); durum.Add(0); }
+            foreach (ModMalzeme m in t.malzeme) { ModMalzeme y = new ModMalzeme { tur = 8, renk = m.renk, metal = m.metal, puruz = m.puruz, resim = m.resim >= 0 ? m.resim + r0 : -1 }; for (int i = 0; i < m.ucgen.Count; i += 3) { y.ucgen.Add(m.ucgen[i] + bas); y.ucgen.Add(m.ucgen[i + (sag ? 2 : 1)] + bas); y.ucgen.Add(m.ucgen[i + (sag ? 1 : 2)] + bas); } malzeme.Add(y); }
+        }
+
         void Duzenle()
         {
-            V3[] a = new V3[4], b = new V3[4], c = new V3[4]; string eksik = "";
-            for (int w = 0; w < 4; w++) { Kutu(13 + w, out a[w], out b[w]); if (a[w].x > 1e8) eksik += (eksik == "" ? "" : ", ") + TekerAd[w]; c[w] = (a[w] + b[w]) * .5; }
-            if (eksik != "") throw new ModHata("Eksik parça: " + eksik + ". Yapay zekâya bu isimleri harfi harfine vermesini söyle.");
+            V3[] a = new V3[4], b = new V3[4], c = new V3[4]; string eksik = ""; bool[] yok = new bool[4]; int ys = 0; Action olc = () => { for (int w = 0; w < 4; w++) if (!yok[w]) { Kutu(13 + w, out a[w], out b[w]); c[w] = (a[w] + b[w]) * .5; } };
+            for (int w = 0; w < 4; w++) { Kutu(13 + w, out a[w], out b[w]); if (a[w].x > 1e8) { yok[w] = true; ys++; eksik += (eksik == "" ? "" : ", ") + TekerAd[w]; } c[w] = (a[w] + b[w]) * .5; }
+            if (yok[0] && yok[1] || yok[2] && yok[3] || ys > 0 && yedek == null) throw new ModHata("Eksik parça: " + eksik + ". Yapay zekâya bu isimleri harfi harfine vermesini söyle.");
+            // eksik tekerin yeri karsi tarafin aynasidir
+            if (ys > 0) { V3 ga0, gb0; Kutu(0, out ga0, out gb0); V3 go = (ga0 + gb0) * .5, u = (yok[0] ? c[1] : c[0]) - (yok[2] ? c[3] : c[2]); bool xU = Math.Abs(u.x) > Math.Abs(u.z); for (int w = 0; w < 4; w++) if (yok[w]) { int o = w ^ 1; V3 q = c[o]; c[w] = xU ? new V3(q.x, q.y, 2 * go.z - q.z) : new V3(2 * go.x - q.x, q.y, q.z); V3 h = (b[o] - a[o]) * .5; a[w] = c[w] - h; b[w] = c[w] + h; } }
+            if (TekerTopla(c, a, b, yok)) { uyari.Add("Tekerden ayrı kalmış jant/lastik tekere takıldı."); olc(); }
             V3 on = (c[0] + c[1]) * .5, ar = (c[2] + c[3]) * .5, d = on - ar; double ax = Math.Abs(d.x), ay = Math.Abs(d.y), az = Math.Abs(d.z);
             if (d.Len < 1e-6) throw new ModHata("Ön ve arka tekerler aynı yerde duruyor."); if (ay > ax && ay > az) throw new ModHata("Model dik duruyor. Yapay zekâya \"yukarısı +Y, önü +Z olsun\" de.");
             // on taraf +Z'ye
             double cs, sn; if (az >= ax) { cs = d.z > 0 ? 1 : -1; sn = 0; } else { cs = 0; sn = d.x > 0 ? -1 : 1; }
-            if (cs != 1) { for (int i = 0; i < P.Count; i += 3) { double x = P[i], z = P[i + 2]; P[i] = (float)(x * cs + z * sn); P[i + 2] = (float)(-x * sn + z * cs); x = N[i]; z = N[i + 2]; N[i] = (float)(x * cs + z * sn); N[i + 2] = (float)(-x * sn + z * cs); } uyari.Add("Araba ters yöne bakıyordu, düzeltildi."); for (int w = 0; w < 4; w++) { Kutu(13 + w, out a[w], out b[w]); c[w] = (a[w] + b[w]) * .5; } }
+            if (cs != 1)
+            {
+                for (int i = 0; i < P.Count; i += 3) { double x = P[i], z = P[i + 2]; P[i] = (float)(x * cs + z * sn); P[i + 2] = (float)(-x * sn + z * cs); x = N[i]; z = N[i + 2]; N[i] = (float)(x * cs + z * sn); N[i + 2] = (float)(-x * sn + z * cs); }
+                uyari.Add("Araba ters yöne bakıyordu, düzeltildi."); for (int w = 0; w < 4; w++) if (yok[w]) { V3 h = (b[w] - a[w]) * .5; if (cs == 0) h = new V3(h.z, h.y, h.x); c[w] = new V3(c[w].x * cs + c[w].z * sn, c[w].y, -c[w].x * sn + c[w].z * cs); a[w] = c[w] - h; b[w] = c[w] + h; } olc();
+            }
             double t0 = c[1].x - c[0].x, t1 = c[3].x - c[2].x, ding = (c[0].z + c[1].z - c[2].z - c[3].z) * .5;
             if (t0 * t1 <= 0 || Math.Abs(t0) < ding * .2 || Math.Abs(t1) < ding * .2) throw new ModHata("Teker isimleri karışmış: sol ve sağ tekerler doğru yerde değil.");
             if (t0 < 0)
             {
                 for (int i = 0; i < parca.Count; i++) { int p = parca[i], s = durum[i]; Isim.Ayna(ref p, ref s); parca[i] = p; durum[i] = s; }
-                uyari.Add("Sol ile sağ karışmıştı, düzeltildi."); for (int w = 0; w < 4; w++) { Kutu(13 + w, out a[w], out b[w]); c[w] = (a[w] + b[w]) * .5; }
+                for (int k = 0; k < 4; k += 2) { V3 g = a[k]; a[k] = a[k + 1]; a[k + 1] = g; g = b[k]; b[k] = b[k + 1]; b[k + 1] = g; g = c[k]; c[k] = c[k + 1]; c[k + 1] = g; bool q = yok[k]; yok[k] = yok[k + 1]; yok[k + 1] = q; } uyari.Add("Sol ile sağ karışmıştı, düzeltildi."); olc();
             }
-            // birim: dingil acikligi 1.6-7 m olmali
-            double k = 0; foreach (double q in new[] { 1, .01, .001, .0254, .3048, 10, 100, 1000 }) if (ding * q > 1.6 && ding * q < 7) { k = q; break; }
-            if (k == 0) k = 2.7 / ding; if (k != 1) uyari.Add("Arabanın boyu metreye çevrildi.");
+            double enA = 0; for (int w = 0; w < 4; w++) if (!yok[w]) enA = Math.Max(enA, Dogrult(w, c[w])); if (enA > 4) uyari.Add("Yamuk duran tekerler düzeltildi."); olc();
+            // onarilamayan teker: Bavara tekeri
+            Func<int, bool> bozuk = w => { V3 h = (b[w] - a[w]) * .5; return Math.Max(h.y, h.z) > Math.Min(h.y, h.z) * 1.30 || h.x > Math.Max(h.y, h.z) * 1.05; };
+            bool[] bz = new bool[4]; bool deg = false; for (int w = 0; w < 4; w++) bz[w] = yok[w] || bozuk(w);
+            for (int k = 0; k < 4; k += 2) if (!bz[k] && !bz[k + 1]) { double r0 = b[k].y - a[k].y, r1 = b[k + 1].y - a[k + 1].y; if (Math.Abs(r0 - r1) > .12 * Math.Max(r0, r1)) bz[r0 < r1 ? k : k + 1] = true; }
+            double yerY = 1e9; for (int w = 0; w < 4; w++) if (!bz[w]) yerY = Math.Min(yerY, a[w].y);
+            double[] tr = new double[4], tg = new double[4]; for (int w = 0; w < 4; w++) { V3 h = (b[w] - a[w]) * .5; tr[w] = Math.Min(h.y, h.z); tg[w] = M.Clamp(h.x, tr[w] * .25, tr[w] * .6); }
+            for (int w = 0; w < 4; w++) if (bz[w])
+                {
+                    if (yedek == null) throw new ModHata(TekerAd[w] + " yuvarlak değil: içinde tekerden başka parça var ya da iki teker birleşik.");
+                    int o = w ^ 1, u = (w + 2) % 4, z = u ^ 1; int kay = !bz[o] ? o : !bz[u] ? u : !bz[z] ? z : -1; if (kay >= 0) { tr[w] = tr[kay]; tg[w] = tg[kay]; } double y0 = yerY < 1e8 ? yerY : a[w].y;
+                    V3 m = !bz[o] ? new V3(-c[o].x + (c[(o + 2) % 4].x + c[u].x), c[o].y, c[o].z) : new V3(c[w].x, y0 + tr[w], c[w].z); if (!bz[o] && Math.Sign(m.x - c[o].x) != (w % 2 == 0 ? -1 : 1)) m = new V3(c[w].x, c[o].y, c[o].z);
+                    YedekTak(w, m, tr[w], tg[w]); yok[w] = false; deg = true;
+                }
+            if (deg) { uyari.Add("Bozuk teker yerine Bavara tekeri takıldı."); olc(); }
+            t0 = c[1].x - c[0].x; t1 = c[3].x - c[2].x; ding = (c[0].z + c[1].z - c[2].z - c[3].z) * .5;
+            // birim: gercek arabada sag-sol teker arasi 1.2-2.1 m, dingil arasi 1.7-6.6 m
+            double izi = (t0 + t1) * .5, Rm = 0, k_ = 0; for (int w = 0; w < 4; w++) Rm = Math.Max(Rm, (b[w].y - a[w].y) * .5);
+            foreach (double q in new[] { 1, .01, .001, .0254, .3048, 100 }) { bool ing = q == .0254 || q == .3048 || q == 100; if (izi * q > (ing ? 1.3 : 1.15) && izi * q < (ing ? 2.1 : 2.3) && ding * q > 1.7 && ding * q < 6.6 && Rm * q > .2 && Rm * q < .66) { k_ = q; break; } }
+            double k0 = k_ == 0 ? 1.55 / izi : k_; if (k0 != 1) uyari.Add("Araba gerçek boyuna getirildi.");
             double yer = 1e9; for (int w = 0; w < 4; w++) yer = Math.Min(yer, a[w].y); double ox = (c[0].x + c[1].x + c[2].x + c[3].x) * .25, oz = (c[0].z + c[1].z + c[2].z + c[3].z) * .25;
-            for (int i = 0; i < P.Count; i += 3) { P[i] = (float)((P[i] - ox) * k); P[i + 1] = (float)((P[i + 1] - yer) * k); P[i + 2] = (float)((P[i + 2] - oz) * k); }
-            for (int w = 0; w < 4; w++)
-            {
-                double hy = (b[w].y - a[w].y) * .5 * k, hz = (b[w].z - a[w].z) * .5 * k, hx = (b[w].x - a[w].x) * .5 * k;
-                if (Math.Max(hy, hz) > Math.Min(hy, hz) * 1.45 || hx > Math.Max(hy, hz) * 1.6) throw new ModHata(TekerAd[w] + " yuvarlak değil: içinde tekerden başka parça var ya da iki teker birleşik.");
-                tekerR[w] = M.Clamp(Math.Min(hy, hz), .12, 1.3); tekerG[w] = M.Clamp(hx, .04, .5); tekerYer[w] = new V3((c[w].x - ox) * k, (c[w].y - yer) * k, (c[w].z - oz) * k);
-            }
+            for (int i = 0; i < P.Count; i += 3) { P[i] = (float)((P[i] - ox) * k0); P[i + 1] = (float)((P[i + 1] - yer) * k0); P[i + 2] = (float)((P[i + 2] - oz) * k0); }
+            for (int w = 0; w < 4; w++) { V3 h = (b[w] - a[w]) * (.5 * k0); tekerR[w] = M.Clamp(Math.Min(h.y, h.z), .12, 1.3); tekerG[w] = M.Clamp(h.x, .04, .5); tekerYer[w] = new V3((c[w].x - ox) * k0, (c[w].y - yer) * k0, (c[w].z - oz) * k0); }
             V3 ga, gb; Kutu(0, out ga, out gb); if (ga.x > 1e8) throw new ModHata("Eksik parça: govde."); double hub = (tekerYer[0].y + tekerYer[2].y) * .5; if (gb.y < hub) throw new ModHata("Araba baş aşağı duruyor. Yukarısı +Y olmalı.");
             // camlar: kapisi yoksa govdeye ait
             bool[] var_ = new bool[21]; for (int i = 0; i < parca.Count; i++) if (!(durum[i] >= 3 && durum[i] <= 6)) var_[parca[i]] = true;

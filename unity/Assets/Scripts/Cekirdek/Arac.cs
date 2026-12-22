@@ -150,6 +150,8 @@ namespace Ceyobeam.Cekirdek
                 for (int i = 0; i < nFrame; i++) { double d = (P0(i) - h).Len; if (d < e) { e = d; dif[k] = i; } d = (P0(i) - g).Len; if (d < e2) { e2 = d; difOn[k] = i; } }
             }
             for (int k = 0; k < 8; k++) govdeN[k] = rf[k];
+            for (int k = 0; k < 4; k++) eks[k] = rf[k]; taraf = new sbyte[nn]; sKapali = new bool[ns]; cizik = new double[nn];
+            { List<int> l = new List<int>(); V3 a = esle.Yer(.35, .3, .62), b = esle.Yer(.35, .3, -.95); for (int i = 0; i < nFrame; i++) if (Array.IndexOf(eng, i) < 0 && Math.Abs(X0[i]) < a.x && Y0[i] < esle.Yer(0, .45, 0).y && Z0[i] < a.z && Z0[i] > b.z) l.Add(i); ortaN = l.ToArray(); }
             for (int i = 0; i < aday.Length; i++) aday[i] = new List<Cisim>();
             KomsuKur(); parcaKutu();
             AyarUygula(new AracAyar { d = new double[] { 320, BEYGIR, kutle0, 1, 1, 1, 1 } });
@@ -211,7 +213,9 @@ namespace Ceyobeam.Cekirdek
                 bRest[yay[w]] = bL0[yay[w]] + yayOn[w / 2] * kut / bk[yay[w]];
                 rotBoy0[w] = bL0[rot[w]]; rotHiz[w] = 0; omega[w] = hizBas / R[w]; bsx[w] = bsy[w] = 0; tekerKopuk[w] = false; lastikHava[w] = 1; egrilik[w] = 0;
             }
-            for (int i = 0; i < 13; i++) { durum[i] = 0; durumDarbe[i] = 0; kopuk[i] = false; kilitAcik[i] = false; mentN[i] = mentT[i]; kilitN[i] = kilitT[i]; }
+            if (bolundu) { bolundu = false; kom = kom_; komX = komX_; komInv = komInv_; parcaN = null; Array.Clear(taraf, 0, nn); Array.Clear(sKapali, 0, ns); for (int k = 0; k < 4; k++) eks[k] = rf[k]; }
+            ortaEzik = 0; Array.Clear(cizik, 0, nn); boyaIzleri.Clear(); izGuc = 0; ezP.Clear(); ezW.Clear();
+            for (int i = 0; i < 13; i++) { camDok[i] = camHedef[i] = 0; sarkan[i] = false; sarkYay[i] = -1; durum[i] = 0; durumDarbe[i] = 0; kopuk[i] = false; kilitAcik[i] = false; mentN[i] = mentT[i]; kilitN[i] = kilitT[i]; }
             vites = 2; devir = RELANTI; gucKat = 1; isi = 90; radyator = 1; motorOldu = false; dirA = 0; vitesT = 0; darbeSon = 0; sapmaDolu = 0; niyet = 0; duz = 0;
             olaylar.Clear(); for (int i = 0; i < 13; i++) vurusT[i] = -9; for (int i = 0; i < 4; i++) tekerVurus[i] = -9; zamanS = 0;
             Eksen();
@@ -246,17 +250,27 @@ namespace Ceyobeam.Cekirdek
 
         void Eksen()
         {
-            V3 on = (Pn(rf[0]) + Pn(rf[1])) * .5, ar = (Pn(rf[2]) + Pn(rf[3])) * .5;
+            V3 on = (Pn(eks[0]) + Pn(eks[1])) * .5, ar = (Pn(eks[2]) + Pn(eks[3])) * .5;
             ileri = (on - ar).Norm;
-            V3 s = (Pn(rf[1]) - Pn(rf[0])) + (Pn(rf[3]) - Pn(rf[2]));
+            V3 s = (Pn(eks[1]) - Pn(eks[0])) + (Pn(eks[3]) - Pn(eks[2]));
             yukari = V3.Cross(ileri, s).Norm; sag = V3.Cross(yukari, ileri);
-            V3 o0 = (P0(rf[0]) + P0(rf[1]) + P0(rf[2]) + P0(rf[3])) * .25;
+            V3 o0 = (P0(eks[0]) + P0(eks[1]) + P0(eks[2]) + P0(eks[3])) * .25;
             merkez = (on + ar) * .5 - sag * o0.x - yukari * o0.y - ileri * o0.z;
-            hiz = (Vn(rf[0]) + Vn(rf[1]) + Vn(rf[2]) + Vn(rf[3])) * .25;
+            hiz = (Vn(eks[0]) + Vn(eks[1]) + Vn(eks[2]) + Vn(eks[3])) * .25;
             hizIleri = V3.Dot(hiz, ileri); yanal = V3.Dot(hiz, sag);
-            V3 dv = (Vn(rf[0]) + Vn(rf[1])) * .5 - (Vn(rf[2]) + Vn(rf[3])) * .5;
-            sapma = V3.Dot(dv, sag) / (P0(rf[0]).z - P0(rf[2]).z);
+            V3 dv = (Vn(eks[0]) + Vn(eks[1])) * .5 - (Vn(eks[2]) + Vn(eks[3])) * .5;
+            sapma = V3.Dot(dv, sag) / (P0(eks[0]).z - P0(eks[2]).z);
         }
+
+        // ------------------------------------------------------------ yeni hasar durumlari
+        public bool saglamTeker;                                       // mod arabasi: teker yamulmaz, yalniz sert carpmada kopar
+        public bool bolundu; public sbyte[] taraf; bool[] sKapali;      // ikiye ayrilinca +1 on yari, -1 arka yari
+        public readonly double[] camDok = new double[13]; readonly double[] camHedef = new double[13];   // dokulen cam orani 0..1
+        public readonly bool[] sarkan = new bool[13]; readonly int[] sarkYay = new int[13]; readonly double[] sarkOmr = new double[13];
+        public double[] cizik;                                         // nokta basina soyulan boya 0..1
+        public struct BoyaIz { public V3 yer, n, yon; public double boy; }
+        public readonly Queue<BoyaIz> boyaIzleri = new Queue<BoyaIz>(); BoyaIz izSon; double izGuc;
+        readonly List<int> ezP = new List<int>(), ezW = new List<int>(); readonly int[] eks = new int[4]; int[] kom_; double[] komX_, komInv_; int[] ortaN;
 
         double birikim;
         /// <summary>Gercek sureyi sabit fizik adimlarina boler.</summary>
@@ -277,11 +291,12 @@ namespace Ceyobeam.Cekirdek
             for (int i = 0; i < n; i++) Alt();
             t += n * DT;
             Eksen();
+            if (izGuc > 0) { izSon.boy = Math.Min(1.2, izSon.boy * n * DT + .04); if (boyaIzleri.Count < 40) boyaIzleri.Enqueue(izSon); izGuc = 0; }
             Denetle(n * DT);
         }
 
         // ------------------------------------------------------------ suruculuk
-        bool Tahrik(int w) { return surus == 2 || (surus == 1) == (w >= 2); }
+        bool Tahrik(int w) { return !bolundu && (surus == 2 || (surus == 1) == (w >= 2)); }
         double Rpm(int v) { double w = 0; int c = 0; for (int i = 0; i < 4; i++) if (Tahrik(i) && !tekerKopuk[i]) { w += omega[i] * R[i]; c++; } return (c > 0 ? w / c : 0) / .335 * Vites[v] * son * 9.5493; }
 
         static double TorkEgri(double rpm)
@@ -338,7 +353,7 @@ namespace Ceyobeam.Cekirdek
             double bag = Math.Abs(Rpm(vites));
             double hedefRpm = Math.Max(bag, motorOldu ? 0 : RELANTI + gaz * 1900 * M.Clamp01(1 - bag / 3200));
             if (vitesT > 0) hedefRpm = Math.Max(hedefRpm, devir - 9000 * dt);
-            bool bosta = true; for (int w = 0; w < 4; w++) if (Tahrik(w) && !tekerKopuk[w]) bosta = false;
+            bool bosta = true; if (bolundu) destek = false; for (int w = 0; w < 4; w++) if (Tahrik(w) && !tekerKopuk[w]) bosta = false;
             if (bosta) hedefRpm = motorOldu ? 0 : RELANTI + gaz * (KIRMIZI - RELANTI);
             devir = M.Move(devir, hedefRpm, (hedefRpm > devir ? 14000 : 9000) * dt);
             double tork = 0;
@@ -419,7 +434,7 @@ namespace Ceyobeam.Cekirdek
                 double F = bk[i] * u;
                 if (tp == 0 || tp == 4)
                 {
-                    int gg = bg[i]; double Y = bY[i]; if (gg > 0 && gg < 13) Y *= akmaK[gg]; else if (gg >= 20 && gg < 24 && zamanS - tekerVurus[gg - 20] > .35) Y = 1e12;   // darbe yoksa aski ve rot bukulmez
+                    int gg = bg[i]; double Y = bY[i]; if (gg > 0 && gg < 13) Y *= akmaK[gg]; else if (gg >= 20 && gg < 24 && (saglamTeker || zamanS - tekerVurus[gg - 20] > .35)) Y = 1e12;   // darbe yoksa aski ve rot bukulmez
                     if (F > Y || F < -Y)
                     {
                         // akma: dinlenme boyu kalici degisir
@@ -438,7 +453,7 @@ namespace Ceyobeam.Cekirdek
                 else if (tp == 3)
                 {
                     F = Math.Max(F, -9e4 * kut);
-                    if (L > bL0[i] * bbr[i]) { Kop(i); continue; }
+                    if (L > bL0[i] * bbr[i] && !saglamTeker) { Kop(i); continue; }
                     double cc = rv < 0 ? bc[i] * .8 : bc[i] * 1.15;                 // sikisma / acilma amortisoru
                     F += M.Clamp(cc * rv, -9000 * kut, 9000 * kut); rv = 0;
                 }
@@ -460,6 +475,7 @@ namespace Ceyobeam.Cekirdek
                 double fk = hasarliDon - sapma; Moment(govdeN, yukari * M.Clamp(fk * 14000 * kut, -11000 * kut, 11000 * kut));
             }
             Govde();
+            DirekYay(); if (ezP.Count > 0) ParcaEz();
             if (acikVar) AcikPanel();
             if (--sonumS <= 0) { sonumS = 8; Sondur(8 * DT); }
             for (int i = 0; i < nn; i++)
@@ -472,7 +488,9 @@ namespace Ceyobeam.Cekirdek
 
         void Kop(int i)
         {
-            bOk[i] = false; int g = bg[i];
+            int g = bg[i];
+            if (g >= 100 && g < 300 && sarkYay[g % 100] == i && sarkOmr[g % 100] > 0) return;      // sarkan parcayi tutan son bag: omru bitince kopar
+            bOk[i] = false;
             if (g >= 200 && g < 300)
             {
                 int p = g - 200; kilitN[p]--;
@@ -498,7 +516,7 @@ namespace Ceyobeam.Cekirdek
             double topFx = 0, topN = 0; V3 F = new V3(), Tq = new V3(); int yz = 0; double enN = 0;
 
             double gh; V3 gn; int gy;
-            zemin.Zemin(C.x, C.z, out gh, out gn, out gy);
+            zemin.Zemin(C.x, C.z, out gh, out gn, out gy); if (ezP.Count > 0) gh += ezH[w];
             double hz = (C.y - gh) * gn.y, na = V3.Dot(gn, A);
             double Re = r * Math.Sqrt(Math.Max(0, 1 - na * na)) + YG[w] * Math.Abs(na);
             bool ana = false;
@@ -537,7 +555,8 @@ namespace Ceyobeam.Cekirdek
                 {
                     if (V3.Dot(Vc, n) < -1.5) tekerVurus[w] = zamanS;
                     if (Nk > darbe) darbe = Nk;
-                    if (Nk > 42000 * kut * sag_ && lastikHava[w] > .5) { lastikHava[w] = 0; olaylar.Enqueue(new Olay { tur = OlayTur.LastikPatladi, id = w, yer = C, hiz = Vc }); }
+                    if (saglamTeker) { if (Nk > 125000 * kut * sag_ && !tekerKopuk[w]) TekerKopar(w); }
+                    else if (Nk > 42000 * kut * sag_ && lastikHava[w] > .5) { lastikHava[w] = 0; olaylar.Enqueue(new Olay { tur = OlayTur.LastikPatladi, id = w, yer = C, hiz = Vc }); }
                 }
             }
             if (topN > 38000 * kut) tekerVurus[w] = zamanS;      // cok sert inis
@@ -570,6 +589,7 @@ namespace Ceyobeam.Cekirdek
             double db = Tb / IW[w] * DT, uygulanan;
             if (Math.Abs(om) <= db) { uygulanan = -om; om = 0; } else { uygulanan = -Math.Sign(om) * db; om += uygulanan; }
             omega[w] = M.Clamp(om, -420, 420); aci[w] += omega[w] * DT;
+            if (saglamTeker && tekerKopuk[w]) { F = F - Vc * (40 * kut); omega[w] *= 1 - .9 * DT; }      // kopan teker biraz yuvarlanip oldugu yerde yatar
             // porya: kuvvet teker merkezine; moment eksen disi + fren tepkisi
             // (teker acisal hizi A yonunde pozitif = ileri donme; +x sag, ileri +z icin donme vektoru +A)
             double tpB = -uygulanan * IW[w] / DT;
@@ -659,7 +679,7 @@ namespace Ceyobeam.Cekirdek
         {
             for (int s = 0; s < ns; s++)
             {
-                int p = sPart[s]; if (sState[s] > 0 && sState[s] < 7 && durum[sState[s]] == 2) continue;   // kirik camin carpismasi yok
+                if (sKapali[s]) continue; int p = sPart[s]; if (sState[s] > 0 && sState[s] < 7 && durum[sState[s]] == 2) continue;   // kirik camin carpismasi yok
                 int o = s * 8; double x = 0, y = 0, z = 0;
                 y = py[sIdx[o]] * sW[o] + py[sIdx[o + 1]] * sW[o + 1] + py[sIdx[o + 2]] * sW[o + 2] + py[sIdx[o + 3]] * sW[o + 3] + py[sIdx[o + 4]] * sW[o + 4] + py[sIdx[o + 5]] * sW[o + 5] + py[sIdx[o + 6]] * sW[o + 6] + py[sIdx[o + 7]] * sW[o + 7];
                 List<Cisim> ad = aday[p];
@@ -705,6 +725,11 @@ namespace Ceyobeam.Cekirdek
             double X = n.x * N - tx * fk, Y = n.y * N - ty * fk, Z = n.z * N - tz * fk;
             for (int q = o; q < o + 8; q++) { double w = sW[q]; int i = sIdx[q]; fx[i] += X * w; fy[i] += Y * w; fz[i] += Z * w; }
             if (vn < -1.6 && N > 400 * kut) { vurusT[sPart[s]] = zamanS; if (vn < -3 && N > 3000 * kut) tekerVurus[(z - merkez.z) * ileri.z + (x - merkez.x) * ileri.x > 0 ? ((x - merkez.x) * sag.x + (z - merkez.z) * sag.z > 0 ? 1 : 0) : ((x - merkez.x) * sag.x + (z - merkez.z) * sag.z > 0 ? 3 : 2)] = zamanS; }   // yere surtme darbe sayilmaz
+            if (vt > 1.5 && N > 150 * kut)
+            {   // surten yerin boyasi soyulur
+                double c = ft * vt * DT / (2600 * kut); for (int q = o; q < o + 8; q++) { double w = Math.Abs(sW[q]); if (w > .1) { int i = sIdx[q]; double z0 = cizik[i] + c * w; cizik[i] = z0 > 1 ? 1 : z0; } }
+                if (k != null && k.dayanim <= 0 && N * vt > izGuc && vt > 2.5 && N > 500 * kut) { izGuc = N * vt; izSon = new BoyaIz { yer = new V3(x, y, z) + n * g, n = n, yon = new V3(tx / vt, ty / vt, tz / vt), boy = vt }; }
+            }
             if (vt > 2 && ft * vt > surtunme) { surtunme = ft * vt; surtunmeYer = new V3(x, y, z); }
             if (vn < -.8 && N > darbe) { darbe = N; darbeYer = new V3(x, y, z); darbeId = sPart[s]; }
             int st = sState[s]; if (st > 0) durumDarbe[st] += N * DT / (kut * sag_);
@@ -724,13 +749,13 @@ namespace Ceyobeam.Cekirdek
         void Sondur(double dt)
         {
             zamanS += dt;
-            if (parcaN == null) { parcaN = new int[13][]; for (int p = 0; p < 13; p++) { List<int> l = new List<int>(); for (int i = 0; i < nn; i++) if (part[i] == p) l.Add(i); parcaN[p] = l.ToArray(); } }
-            for (int p = 0; p < 13; p++)
+            if (parcaN == null) { parcaN = new int[14][]; for (int p = 0; p < 14; p++) { List<int> l = new List<int>(); int pp = p == 13 ? 0 : p; if (p < 13 || bolundu) for (int i = 0; i < nn; i++) if (part[i] == pp && (pp > 0 || !bolundu || (taraf[i] < 0) == (p == 13))) l.Add(i); parcaN[p] = l.ToArray(); } }
+            for (int pq = 0; pq < 14; pq++)
             {
-                if (!varParca[p]) continue; double gecen = zamanS - vurusT[p]; double g0 = zamanS - vurusT[0];
+                int p = pq == 13 ? 0 : pq; if (!varParca[p] || parcaN[pq].Length < 4) continue; double gecen = zamanS - vurusT[p]; double g0 = zamanS - vurusT[0];
                 akmaK[p] = p == 0 || kopuk[p] || gecen < .25 ? 1 : 2.6;          // darbe almayan panel sarsintidan bukulmez
                 double hiz_ = p == 0 ? 45 * M.Clamp01((gecen - .10) * 6) : 12 + 95 * M.Clamp01((Math.Min(gecen, g0 + .05) - .06) * 8);
-                if (hiz_ <= 0) continue; double k = 1 - Math.Exp(-hiz_ * dt); int[] n = parcaN[p];
+                if (hiz_ <= 0) continue; double k = 1 - Math.Exp(-hiz_ * dt); int[] n = parcaN[pq];
                 double M0 = 0, cx = 0, cy = 0, cz = 0, ux = 0, uy = 0, uz = 0;
                 for (int q = 0; q < n.Length; q++) { int i = n[q]; double w = m[i]; M0 += w; cx += w * px[i]; cy += w * py[i]; cz += w * pz[i]; ux += w * vx[i]; uy += w * vy[i]; uz += w * vz[i]; }
                 M0 = 1 / M0; cx *= M0; cy *= M0; cz *= M0; ux *= M0; uy *= M0; uz *= M0;
@@ -770,7 +795,7 @@ namespace Ceyobeam.Cekirdek
                 double lx = dx * sag.x + dy * sag.y + dz * sag.z; if (lx > kY2.x || lx < -kY2.x) continue;
                 double lz = dx * ileri.x + dy * ileri.y + dz * ileri.z; if (lz > kY0.z || lz < kY1.z) continue;
                 double ly = dx * yukari.x + dy * yukari.y + dz * yukari.z; double ust = lz > kY2.z ? kY0.y : (lz < kX.z ? kY1.y : kY2.y); if (ly > ust || ly < kX.y) continue;
-                double gu = ust - ly, gs = kY2.x - Math.Abs(lx); V3 n = gu < gs ? yukari : sag * Math.Sign(lx); double gg = Math.Min(Math.Min(gu, gs), .1);
+                double gu = ust - ly, gs = kY2.x - Math.Abs(lx); double gd = ly - kX.y; V3 n = gd < .30 && gd < gs ? -yukari : gu < gs ? yukari : sag * Math.Sign(lx); double gg = Math.Min(Math.Min(gd < .30 ? gd : gu, gs), .1);   // altta kalan parca yukari firlamasin, ustunden gecilsin
                 double rvn = (vx[i] - hiz.x) * n.x + (vy[i] - hiz.y) * n.y + (vz[i] - hiz.z) * n.z;
                 double N = m[i] * (.004 * gg / (DT * DT) - .05 * rvn / DT); if (N <= 0) continue;
                 fx[i] += n.x * N; fy[i] += n.y * N; fz[i] += n.z * N; double pay = -N / 8;
@@ -811,17 +836,25 @@ namespace Ceyobeam.Cekirdek
         {
             k_topla = 0;
             double en = -1e9; for (int k = 0; k < 5; k++) { double h; V3 n; int yz; zemin.Zemin(merkez.x + (k == 1 ? 6 : k == 2 ? -6 : 0), merkez.z + (k == 3 ? 6 : k == 4 ? -6 : 0), out h, out n, out yz); en = Math.Max(en, h); }
-            zeminUst = en + 1.2; for (int p = 1; p < 13; p++) if (kopuk[p]) zeminUst = 1e9;
+            zeminUst = en + 1.2; if (bolundu) zeminUst = 1e9; for (int p = 1; p < 13; p++) if (kopuk[p]) zeminUst = 1e9;
             if (darbe > 9000 && (darbe > darbeSon * 1.3 || t - darbeZ > .12)) { olaylar.Enqueue(new Olay { tur = OlayTur.Carpma, id = darbeId, yer = darbeYer, hiz = hiz, guc = darbe }); darbeZ = t; }
             darbeSon = darbe;
-            // camlar
+            // camlar: once catlar, sonra delinir, sonra parca parca dokulur. On cam yapistirmalidir, cogu yerinde kalir
             for (int c = 1; c <= 6; c++)
             {
                 if (durum[c] == 2 || !varDurum[c]) continue; double g = 0; int[] q = CamCift[c]; for (int k = 0; k < q.Length; k += 2) g = Math.Max(g, Gerinim(q[k], q[k + 1]));
-                double vur = durumDarbe[c]; bool onArka = c <= 2;
-                if (c == 1 && durum[1] == 0 && (g > .016 || vur > 6)) { durum[1] = 1; Yay(OlayTur.CamCatladi, 1); }
-                int kapi = c - 3 + 5;
-                if (g > (c == 1 ? .085 : c == 2 ? .055 : .05) || vur > (c == 1 ? 320 : 25) || (!onArka && kopuk[kapi]) || (!onArka && PartHasar(kapi) > .035)) { durum[c] = 2; Yay(OlayTur.CamKirildi, c); }
+                double vur = durumDarbe[c]; int kapi = c - 3 + 5;
+                if (c == 1)
+                {
+                    if (durum[1] == 0 && (g > .016 || vur > 6 || bolundu)) { durum[1] = 1; Yay(OlayTur.CamCatladi, 1); }
+                    if (durum[1] == 1) { double h = Math.Max((g - .045) / .14, vur / 700); if (bolundu) h = 1; if (h > camHedef[1]) camHedef[1] = Math.Min(1, h); if (darbe > 30000 * kut && camHedef[1] > .05) camHedef[1] = Math.Min(1, camHedef[1] + dt * 1.2); }
+                }
+                else if (durum[c] == 0 && (bolundu || g > (c == 2 ? .055 : .05) || vur > 25 || c > 2 && (kopuk[kapi] || PartHasar(kapi) > .035))) { durum[c] = 1; camHedef[c] = 1; Yay(OlayTur.CamKirildi, c); }
+                if (camHedef[c] > camDok[c])
+                {
+                    double o = camDok[c]; camDok[c] = Math.Min(camHedef[c], o + dt * (c == 1 ? .9 : o < .12 ? .35 : 2.2)); if ((int)(o * 6) != (int)(camDok[c] * 6)) Yay(OlayTur.CamDokuldu, c);
+                    if (camDok[c] > .985) durum[c] = 2;
+                }
             }
             for (int f = 7; f <= 10; f++)
             {
@@ -835,8 +868,15 @@ namespace Ceyobeam.Cekirdek
             acikVar = false;
             for (int p = 1; p < 13; p++)
             {
-                if (varParca[p] && !kopuk[p] && mentN[p] <= mentT[p] * .3 && kilitN[p] <= kilitT[p] * .3)
+                bool birak = varParca[p] && !kopuk[p] && mentN[p] <= mentT[p] * .3 && kilitN[p] <= kilitT[p] * .3;
+                if (birak && !sarkan[p] && (p == 2 || p == 3 || p >= 9) && rnd.NextDouble() < (bolundu ? .3 : .8)) { if (Sarkit(p)) birak = false; }
+                else if (birak && sarkan[p])
+                {   // tek yerden asili: suruklendikce yorulur
+                    double v = hiz.Len; sarkOmr[p] -= dt * (.12 + v / 14); if (sarkOmr[p] > 0) birak = false; else sarkYay[p] = -1;
+                }
+                if (birak)
                 {
+                    sarkan[p] = false;
                     kopuk[p] = true; kopmaT[p] = t;
                     for (int i = 0; i < nb; i++) { int g = bg[i]; if (g == 100 + p || g == 200 + p || g == 300 + p) bOk[i] = false; }
                     int u = pU[p][0]; olaylar.Enqueue(new Olay { tur = OlayTur.ParcaKoptu, id = p, yer = Pn(u), hiz = Vn(u) });
@@ -844,21 +884,17 @@ namespace Ceyobeam.Cekirdek
                 }
                 if (kopuk[p] || (kilitAcik[p] && mentT[p] > 0)) acikVar = true;
             }
-            PanelNormal();
+            PanelNormal(); EzListe(); if (!bolundu) BolunmeBak();
             // tekerler: kol sayisi, egrilik
             for (int w = 0; w < 4; w++)
             {
                 int say = 0, kol = 0;
                 for (int i = 0; i < nb; i++) if (bg[i] == 20 + w && bt[i] != 1 && bt[i] != 2 && !(IsHub(w, ba[i]) && IsHub(w, bb[i]))) { kol++; if (bOk[i]) say++; }
-                if (!tekerKopuk[w] && say <= 1)
-                {
-                    tekerKopuk[w] = true; for (int i = 0; i < nb; i++) if (bg[i] == 20 + w && !(IsHub(w, ba[i]) && IsHub(w, bb[i]))) bOk[i] = false;
-                    olaylar.Enqueue(new Olay { tur = OlayTur.TekerKoptu, id = w, yer = tekerC[w], hiz = Vn(hub[w, 0]) });
-                }
+                if (!tekerKopuk[w] && say <= 1) TekerKopar(w);
                 V3 r = tekerC[w] - merkez; V3 l = new V3(V3.Dot(r, sag), V3.Dot(r, yukari), V3.Dot(r, ileri));
                 // teker camurluga/sasiye girdiyse surtup frenler
                 double kay = Math.Abs(l.z - tekerYer[w].z) + Math.Max(0, Math.Abs(tekerYer[w].x) - .104 - Math.Abs(l.x));
-                egrilik[w] = tekerKopuk[w] ? 0 : M.Clamp01((kay - .06) * 5);
+                egrilik[w] = tekerKopuk[w] || saglamTeker || bolundu ? 0 : M.Clamp01((kay - .06) * 5);
             }
             // motor: radyator ezilmesi ve blok kaymasi
             if (!motorOldu)
@@ -873,6 +909,106 @@ namespace Ceyobeam.Cekirdek
                 if (kay > .36 || isi > 155) { motorOldu = true; olaylar.Enqueue(new Olay { tur = OlayTur.MotorBozuldu, yer = mo, hiz = hiz }); }
             }
         }
+        void TekerKopar(int w)
+        {
+            tekerKopuk[w] = true; for (int i = 0; i < nb; i++) if (bg[i] == 20 + w && !(IsHub(w, ba[i]) && IsHub(w, bb[i]))) bOk[i] = false;
+            olaylar.Enqueue(new Olay { tur = OlayTur.TekerKoptu, id = w, yer = tekerC[w], hiz = Vn(hub[w, 0]) });
+        }
+
+        /// <summary>Baglari kopan paneli tek bir bagla asili birakir. Saglam bag kalmadiysa en ucta olani yeniden kullanir.</summary>
+        bool Sarkit(int p)
+        {
+            int sec = -1; double en = -1;
+            for (int i = 0; i < nb; i++)
+            {
+                int g = bg[i]; if (g != 100 + p && g != 200 + p) continue; double L = (Pn(ba[i]) - Pn(bb[i])).Len; if (L > bL0[i] + .22) continue;
+                double puan = (bOk[i] ? 10 : 0) + Math.Abs(X0[ba[i]]) - (L - bL0[i]) * 4; if (puan > en) { en = puan; sec = i; }
+            }
+            if (sec < 0) return false;
+            for (int i = 0; i < nb; i++) { int g = bg[i]; if ((g == 100 + p || g == 200 + p) && i != sec) bOk[i] = false; }
+            bOk[sec] = true; bRest[sec] = Math.Max(.04, (Pn(ba[sec]) - Pn(bb[sec])).Len); bY[sec] = 1e12; sarkYay[p] = sec; sarkan[p] = true; sarkOmr[p] = 3 + rnd.NextDouble() * 9; mentN[p] = 0; kilitN[p] = 0; kilitAcik[p] = true;
+            olaylar.Enqueue(new Olay { tur = OlayTur.Sarkti, id = p, yer = Pn(ba[sec]), hiz = Vn(ba[sec]) }); return true;
+        }
+
+        int[] sasiYay;
+        /// <summary>
+        /// Ince direkler carpisma noktalarinin arasindan gecmesin: sasi yaylarini dogru parcasi sayip direge degdirir.
+        /// Boylece govde diregin cevresinde bukulur.
+        /// </summary>
+        void DirekYay()
+        {
+            List<Cisim> ad = aday[0]; for (int c = 0; c < ad.Count; c++)
+            {
+                Cisim k = ad[c]; if (!k.silindir || k.yikildi) continue; double kx = k.c.x, kz = k.c.z, uz = Boy * .5 + 1; double ox = kx - merkez.x, oz = kz - merkez.z; if (!bolundu && ox * ox + oz * oz > uz * uz) continue;
+                if (sasiYay == null) { List<int> l = new List<int>(); for (int i = 0; i < nb; i++) if (bg[i] == 0 && bt[i] == 0 && ba[i] < nFrame && bb[i] < nFrame && Array.IndexOf(eng, ba[i]) < 0 && Array.IndexOf(eng, bb[i]) < 0) l.Add(i); sasiYay = l.ToArray(); }
+                double R0 = k.r + .03, tn = 0;
+                for (int q = 0; q < sasiYay.Length; q++)
+                {
+                    int i = sasiYay[q]; if (!bOk[i]) continue; int a = ba[i], b = bb[i]; double ax = px[a] - kx, az = pz[a] - kz, bx = px[b] - kx, bz = pz[b] - kz; if (ax > R0 && bx > R0 || ax < -R0 && bx < -R0 || az > R0 && bz > R0 || az < -R0 && bz < -R0) continue;
+                    double dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, u = l2 > 1e-6 ? -(ax * dx + az * dz) / l2 : .5; if (u < 0) u = 0; else if (u > 1) u = 1; double nx = ax + dx * u, nz = az + dz * u, d = Math.Sqrt(nx * nx + nz * nz); if (d >= R0 || d < 1e-4) continue;
+                    double y = py[a] + (py[b] - py[a]) * u - k.c.y; if (y < 0 || y > k.boy) continue; nx /= d; nz /= d; double w = 1 - u, vx_ = vx[a] * w + vx[b] * u, vz_ = vz[a] * w + vz[b] * u, vn = vx_ * nx + vz_ * nz, me = 1 / (w * w * im[a] + u * u * im[b]);
+                    double N = me * (.03 * Math.Min(R0 - d, .15) / (DT * DT) - .16 * vn / DT); if (N <= 0) continue; if (N > 60000 * kut) N = 60000 * kut; tn += N;
+                    fx[a] += nx * N * w; fz[a] += nz * N * w; fx[b] += nx * N * u; fz[b] += nz * N * u; if (vn < -1.6) { vurusT[0] = zamanS; if (N > darbe) { darbe = N; darbeYer = new V3(kx + nx * d, y + k.c.y, kz + nz * d); darbeId = 0; } }
+                }
+                if (k.dayanim > 0 && tn > 0) { k_topla += tn; if (tn > k.dayanim * .35 || k_topla > k.dayanim) { k_topla = 0; Yik(k, darbeYer, hiz); } }
+            }
+        }
+
+        // ------------------------------------------------------------ yoldaki parcanin ustunden gecme
+        void EzListe()
+        {
+            ezP.Clear(); ezW.Clear(); if (!acikVar) return;
+            for (int p = 1; p < 13; p++)
+            {
+                if (!kopuk[p] || t - kopmaT[p] < .25 || pU[p] == null) continue; V3 c = (Pn(pU[p][0]) + Pn(pU[p][1]) + Pn(pU[p][2])) * (1 / 3.0);
+                for (int w = 0; w < 4; w++) if (!tekerKopuk[w] && (tekerC[w] - c).Len < 2.4 + Math.Abs(hizIleri) * .04) { ezP.Add(p); ezW.Add(w); }
+            }
+        }
+        readonly double[] ezH = new double[4];               // tekerin altindaki parcanin yuksekligi: teker onu yolun cikintisi gibi tirmanir
+        void ParcaEz()
+        {
+            for (int w = 0; w < 4; w++) ezH[w] = 0;
+            for (int q = 0; q < ezP.Count; q++)
+            {
+                int w = ezW[q]; V3 C = tekerC[w], A = tekerEks[w]; double r = R[w], gen = YG[w] + .13; int[] l = parcaN != null ? parcaN[ezP[q]] : null; if (l == null) return;
+                double gh; V3 gn; int gy; zemin.Zemin(C.x, C.z, out gh, out gn, out gy); double ux = A.z, uz = -A.x, ul = Math.Sqrt(ux * ux + uz * uz); if (ul < .3) continue; ux /= ul; uz /= ul; double H = 0; int say = 0;
+                for (int tur = 0; tur < 2; tur++)
+                {
+                    if (tur == 1 && say == 0) break; double bas = tur == 1 ? Math.Min(yukN[w] + 500 * kut, 9000 * kut) / Math.Max(3, say) : 0;
+                    for (int k = 0; k < l.Length; k++)
+                    {
+                        int i = l[k]; double dx = px[i] - C.x, dz = pz[i] - C.z; if (dx > r || dx < -r || dz > r || dz < -r) continue; double sn = dx * ux + dz * uz, en = -dx * uz + dz * ux; if (en > gen || en < -gen || sn > .8 * r || sn < -.8 * r) continue;
+                        double h = py[i] - gh - (r - Math.Sqrt(r * r - sn * sn)); if (h < .012 || py[i] > C.y) continue;
+                        if (tur == 0) { say++; if (h > H) H = h; }
+                        else { fy[i] -= bas + m[i] * .02 * Math.Max(0, vy[i]) / DT; double c = m[i] * .01 / DT; fx[i] -= vx[i] * c; fz[i] -= vz[i] * c; }      // ezilir, savrulmaz
+                    }
+                }
+                if (say > 0) ezH[w] = Math.Max(ezH[w], M.Clamp(H, .03, .15));
+            }
+        }
+
+        // ------------------------------------------------------------ ikiye bolunme
+        public double ortaEzik;                             // taban tunelinin yana kaymasi (m)
+        void BolunmeBak()
+        {
+            double en = 0; int e = -1; for (int k = 0; k < ortaN.Length; k++) { int i = ortaN[k]; double d = Math.Abs(V3.Dot(Pn(i) - merkez, sag) - X0[i]); if (d > en) { en = d; e = i; } }
+            ortaEzik = Math.Max(ortaEzik * .98, en); if (en > BOLME * sag_ && e >= 0) Bol(Z0[e]);
+        }
+        public static double BOLME = .36;
+
+        void Bol(double z)
+        {
+            z = M.Clamp(z + .02, esle.Yer(0, .2, -.55).z, esle.Yer(0, .2, .30).z); bolundu = true; motorOldu = true; destek = false;
+            double[] pz0 = new double[13]; int[] ps = new int[13]; for (int i = nFrame; i < nn; i++) if (part[i] < 13) { pz0[part[i]] += Z0[i]; ps[part[i]]++; }
+            for (int i = 0; i < nn; i++) { int p = part[i]; bool on = p == 0 ? Array.IndexOf(eng, i) >= 0 || Z0[i] > z : p >= 17 ? p < 19 : pz0[p] / ps[p] > z; taraf[i] = (sbyte)(on ? 1 : -1); }
+            for (int i = 0; i < nb; i++) if (bOk[i] && taraf[ba[i]] != taraf[bb[i]]) { if (bg[i] >= 100 && bg[i] < 300) { sarkOmr[bg[i] % 100] = 0; Kop(i); } bOk[i] = false; }
+            for (int i = 0; i < ns; i++) { double a = 0, b = 0; for (int k = i * 8; k < i * 8 + 8; k++) if (taraf[sIdx[k]] > 0) a += Math.Abs(sW[k]); else b += Math.Abs(sW[k]); sKapali[i] = Math.Min(a, b) > .02; }
+            kom_ = kom; komX_ = komX; komInv_ = komInv; KomsuKur(); parcaN = null;
+            // surucu tarafi (on yari) kameranin ve gostergelerin izledigi govdedir
+            eks[0] = rf[8]; eks[1] = rf[9]; eks[2] = rf[0]; eks[3] = rf[1];
+            Eksen(); olaylar.Enqueue(new Olay { tur = OlayTur.Bolundu, yer = merkez, hiz = hiz });
+        }
+
         double darbeZ = -1;
         bool IsHub(int w, int i) { return hub[w, 0] == i || hub[w, 1] == i || hub[w, 2] == i || hub[w, 3] == i; }
         double PartHasar(int p) { double s = 0; int c = 0; for (int i = nFrame; i < nn; i++) if (part[i] == p) { s += hasar[i]; c++; } return c > 0 ? s / c : 0; }
@@ -897,7 +1033,7 @@ namespace Ceyobeam.Cekirdek
         public double HasarYuzde()
         {
             double s = 0; for (int i = 0; i < nFrame; i++) s += Math.Min(hasar[i], .35);
-            double y = s / (nFrame * .16) * 60; for (int p = 1; p < 13; p++) if (kopuk[p]) y += p >= 9 ? 1.5 : 5; for (int w = 0; w < 4; w++) if (tekerKopuk[w]) y += 8; for (int c = 1; c < 11; c++) y += durum[c] * .8; if (motorOldu) y += 15;
+            double y = s / (nFrame * .16) * 60; for (int p = 1; p < 13; p++) if (kopuk[p]) y += p >= 9 ? 1.5 : 5; for (int w = 0; w < 4; w++) if (tekerKopuk[w]) y += 8; for (int c = 1; c < 11; c++) y += durum[c] * .8; if (motorOldu) y += 15; if (bolundu) y += 40;
             return M.Clamp(y, 0, 100);
         }
 
@@ -911,7 +1047,7 @@ namespace Ceyobeam.Cekirdek
             for (int i = 0; i < nn; i++)
             {
                 List<KeyValuePair<double, int>> l = new List<KeyValuePair<double, int>>();
-                for (int j = 0; j < nn; j++) if (j != i && part[j] == part[i]) l.Add(new KeyValuePair<double, int>((P0(i) - P0(j)).Len, j));
+                for (int j = 0; j < nn; j++) if (j != i && part[j] == part[i] && taraf[j] == taraf[i]) l.Add(new KeyValuePair<double, int>((P0(i) - P0(j)).Len, j));
                 l.Sort((a, b) => a.Key.CompareTo(b.Key));
                 double a00 = 0, a01 = 0, a02 = 0, a11 = 0, a12 = 0, a22 = 0;
                 for (int k = 0; k < KS; k++)
@@ -951,7 +1087,7 @@ namespace Ceyobeam.Cekirdek
                 double s0 = Sin(f00, f10, f20), s1 = Sin(f01, f11, f21), s2 = Sin(f02, f12, f22);
                 f00 *= s0; f10 *= s0; f20 *= s0; f01 *= s1; f11 *= s1; f21 *= s1; f02 *= s2; f12 *= s2; f22 *= s2;
                 double ox = px[i] - koken.x, oy = py[i] - koken.y, oz = pz[i] - koken.z;
-                Yaz(cik, i, f00, f01, f02, ox - f00 * X0[i] - f01 * Y0[i] - f02 * Z0[i], f10, f11, f12, oy - f10 * X0[i] - f11 * Y0[i] - f12 * Z0[i], f20, f21, f22, oz - f20 * X0[i] - f21 * Y0[i] - f22 * Z0[i], hasar[i]);
+                Yaz(cik, i, f00, f01, f02, ox - f00 * X0[i] - f01 * Y0[i] - f02 * Z0[i], f10, f11, f12, oy - f10 * X0[i] - f11 * Y0[i] - f12 * Z0[i], f20, f21, f22, oz - f20 * X0[i] - f21 * Y0[i] - f22 * Z0[i], hasar[i], cizik[i], taraf[i]);
             }
             for (int w = 0; w < 4; w++)
             {
@@ -966,10 +1102,10 @@ namespace Ceyobeam.Cekirdek
         }
 
         static double Sin(double a, double b, double c) { double l = Math.Sqrt(a * a + b * b + c * c); return l > 1.35 ? 1.35 / l : (l < .35 ? .35 / (l + 1e-6) : 1); }
-        static void Yaz(float[] o, int i, double a, double b, double c, double d, double e, double f, double g, double h, double j, double k, double l, double mm, double dm)
+        static void Yaz(float[] o, int i, double a, double b, double c, double d, double e, double f, double g, double h, double j, double k, double l, double mm, double dm, double cz = 0, double tr = 0)
         {
             int q = i * 16; o[q] = (float)a; o[q + 1] = (float)b; o[q + 2] = (float)c; o[q + 3] = (float)d; o[q + 4] = (float)e; o[q + 5] = (float)f; o[q + 6] = (float)g; o[q + 7] = (float)h;
-            o[q + 8] = (float)j; o[q + 9] = (float)k; o[q + 10] = (float)l; o[q + 11] = (float)mm; o[q + 12] = (float)dm; o[q + 13] = 0; o[q + 14] = 0; o[q + 15] = 0;
+            o[q + 8] = (float)j; o[q + 9] = (float)k; o[q + 10] = (float)l; o[q + 11] = (float)mm; o[q + 12] = (float)dm; o[q + 13] = (float)cz; o[q + 14] = (float)tr; o[q + 15] = 0;
         }
         static void Rijit(float[] o, int i, V3 r, V3 u, V3 f, V3 c, V3 c0)
         {

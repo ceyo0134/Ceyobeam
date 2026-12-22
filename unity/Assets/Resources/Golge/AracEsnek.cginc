@@ -15,14 +15,18 @@ struct appdata_esnek
 
 float4 CerOku(float i, float s) { return tex2Dlod(_Cer, float4((s + .5) * .25, (i + .5) / _CerH, 0, 0)); }
 
-// dinlenme konumundan ezilmis konuma; hasar dondurur
-float Esnet(inout float3 p, inout float3 n, float4 id, float4 w)
+// dinlenme konumundan ezilmis konuma; hasar dondurur. cizik: soyulan boya. yari: ikiye ayrilinca -1/+1, kopuk yirtik ucgenlerde ara deger
+float Esnet(inout float3 p, inout float3 n, float4 id, float4 w, out float cizik, out float yari)
 {
     float4 r0 = 0, r1 = 0, r2 = 0; float d = 0;
-    r0 += CerOku(id.x, 0) * w.x; r1 += CerOku(id.x, 1) * w.x; r2 += CerOku(id.x, 2) * w.x; d += CerOku(id.x, 3).x * w.x;
-    r0 += CerOku(id.y, 0) * w.y; r1 += CerOku(id.y, 1) * w.y; r2 += CerOku(id.y, 2) * w.y; d += CerOku(id.y, 3).x * w.y;
-    r0 += CerOku(id.z, 0) * w.z; r1 += CerOku(id.z, 1) * w.z; r2 += CerOku(id.z, 2) * w.z; d += CerOku(id.z, 3).x * w.z;
-    r0 += CerOku(id.w, 0) * w.w; r1 += CerOku(id.w, 1) * w.w; r2 += CerOku(id.w, 2) * w.w; d += CerOku(id.w, 3).x * w.w;
+    float4 hx = CerOku(id.x, 3), hy = CerOku(id.y, 3), hz = CerOku(id.z, 3), hw = CerOku(id.w, 3);
+    float4 yn = float4(hx.z, hy.z, hz.z, hw.z); yari = 1;
+    if (dot(abs(yn), 1) > .5) { yari = dot(yn, w) >= 0 ? 1 : -1; w *= step(0, yn * yari); w /= max(dot(w, 1), 1e-5); }     // kose yalniz kendi yarisinin noktalarini izler
+    cizik = hx.y * w.x + hy.y * w.y + hz.y * w.z + hw.y * w.w; d = hx.x * w.x + hy.x * w.y + hz.x * w.z + hw.x * w.w;
+    r0 += CerOku(id.x, 0) * w.x; r1 += CerOku(id.x, 1) * w.x; r2 += CerOku(id.x, 2) * w.x;
+    r0 += CerOku(id.y, 0) * w.y; r1 += CerOku(id.y, 1) * w.y; r2 += CerOku(id.y, 2) * w.y;
+    r0 += CerOku(id.z, 0) * w.z; r1 += CerOku(id.z, 1) * w.z; r2 += CerOku(id.z, 2) * w.z;
+    r0 += CerOku(id.w, 0) * w.w; r1 += CerOku(id.w, 1) * w.w; r2 += CerOku(id.w, 2) * w.w;
     float3 q = p;
     p = float3(dot(r0.xyz, q) + r0.w, dot(r1.xyz, q) + r1.w, dot(r2.xyz, q) + r2.w);
     float3 c0 = cross(r1.xyz, r2.xyz), c1 = cross(r2.xyz, r0.xyz), c2 = cross(r0.xyz, r1.xyz);

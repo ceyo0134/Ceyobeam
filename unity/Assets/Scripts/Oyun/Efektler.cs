@@ -25,7 +25,18 @@ namespace Ceyobeam
             foreach (ParticleSystem p in new[] { camP, parca }) { ParticleSystem.CollisionModule c = p.collision; c.enabled = true; c.type = ParticleSystemCollisionType.Planes; Transform t = new GameObject("yer").transform; t.SetParent(transform, false); t.position = Vector3.up * .01f; c.AddPlane(t); c.bounce = .25f; c.dampen = .35f; ParticleSystem.RotationOverLifetimeModule r = p.rotationOverLifetime; r.enabled = true; r.z = new ParticleSystem.MinMaxCurve(-9, 9); }
             iz = new Mesh { name = "iz" }; iz.MarkDynamic(); iv = new Vector3[IZ * 4]; ic = new Color32[IZ * 4]; it = new int[IZ * 6]; for (int i = 0; i < IZ; i++) { int a = i * 6, b = i * 4; it[a] = b; it[a + 1] = b + 1; it[a + 2] = b + 2; it[a + 3] = b; it[a + 4] = b + 2; it[a + 5] = b + 3; }
             iz.vertices = iv; iz.colors32 = ic; iz.triangles = it; iz.bounds = new Bounds(Vector3.zero, Vector3.one * 4000);
-            GameObject g = new GameObject("izler"); g.transform.SetParent(transform, false); g.AddComponent<MeshFilter>().sharedMesh = iz; Material mi = new Material(s) { mainTexture = Texture2D.whiteTexture, renderQueue = 2460 }; g.AddComponent<MeshRenderer>().sharedMaterial = mi;
+            GameObject g = new GameObject("izler"); g.transform.SetParent(transform, false); g.AddComponent<MeshFilter>().sharedMesh = iz; Material mi = new Material(s) { mainTexture = Texture2D.whiteTexture, renderQueue = 2460 }; g.AddComponent<MeshRenderer>().sharedMaterial = mi; BoyaKur(mi);
+        }
+        // duvarda ve direkte kalan boya izleri
+        Mesh boyaM; Vector3[] bv; Color32[] bc; int bi; bool boyaDeg; const int BIZ = 260;
+        void BoyaKur(Material mi)
+        {
+            boyaM = new Mesh { name = "boyaIzi" }; boyaM.MarkDynamic(); bv = new Vector3[BIZ * 4]; bc = new Color32[BIZ * 4]; int[] t = new int[BIZ * 12]; for (int i = 0; i < BIZ; i++) { int a = i * 12, b = i * 4; int[] s = { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 }; for (int k = 0; k < 12; k++) t[a + k] = b + s[k]; }
+            boyaM.vertices = bv; boyaM.colors32 = bc; boyaM.triangles = t; boyaM.bounds = new Bounds(Vector3.zero, Vector3.one * 4000); GameObject g = new GameObject("boyaIzleri"); g.transform.SetParent(transform, false); g.AddComponent<MeshFilter>().sharedMesh = boyaM; g.AddComponent<MeshRenderer>().sharedMaterial = mi;
+        }
+        public void BoyaIzi(Vector3 y, Vector3 n, Vector3 yon, float boy, Color renk)
+        {
+            Vector3 e = Vector3.Cross(n, yon).normalized * Random.Range(.02f, .06f), u = yon * (boy * .5f + .03f); y += n * .015f + e * Random.Range(-2.5f, 2.5f); int b = bi * 4; bv[b] = y - u - e; bv[b + 1] = y + u - e * Random.Range(.3f, 1f); bv[b + 2] = y + u + e * Random.Range(.3f, 1f); bv[b + 3] = y - u + e; Color c = Color.Lerp(renk, Color.gray, Random.Range(0f, .3f)); c.a = Random.Range(.55f, .9f); for (int k = 0; k < 4; k++) bc[b + k] = c; bi = (bi + 1) % BIZ; boyaDeg = true;
         }
         static void At(ParticleSystem p, Vector3 y, Vector3 v, float boy, Color32 c, float omur) { ParticleSystem.EmitParams e = new ParticleSystem.EmitParams { position = y, velocity = v, startSize = boy, startColor = c, startLifetime = omur, rotation = Random.value * 360 }; p.Emit(e, 1); }
 
@@ -42,6 +53,8 @@ namespace Ceyobeam
                 else { sonA[w] = A; sonB[w] = B; }
                 vardi[w] = ciz;
             }
+            while (a.boyaIzleri.Count > 0) { Arac.BoyaIz z = a.boyaIzleri.Dequeue(); BoyaIzi(AracGorsel.U(z.yer), AracGorsel.U(z.n), AracGorsel.U(z.yon), (float)z.boy, Oyun.I.gorsel.boyaRengi); }
+            if (boyaDeg) { boyaM.vertices = bv; boyaM.colors32 = bc; boyaDeg = false; }
             if (izDegisti && Time.frameCount % 2 == 0) { iz.vertices = iv; iz.colors32 = ic; izDegisti = false; }
             if (a.surtunme > 6000) { Vector3 y = AracGorsel.U(a.surtunmeYer); int n = Mathf.Min(6, (int)(a.surtunme / 22000) + 1); for (int i = 0; i < n; i++) At(kivilcim, y, v * .45f + Random.insideUnitSphere * 3.2f + Vector3.up * 1.6f, Random.Range(.03f, .07f), new Color(1, .72f, .28f, 1), Random.Range(.2f, .6f)); }
             // motor: radyator buhari -> koyu duman
@@ -57,6 +70,6 @@ namespace Ceyobeam
             int n = (int)Mathf.Clamp(g / 9000, 2, 16); for (int i = 0; i < n; i++) { At(kivilcim, y, v * .3f + Random.insideUnitSphere * 5 + Vector3.up, Random.Range(.03f, .08f), new Color(1, .75f, .35f, 1), Random.Range(.2f, .5f)); if (i % 2 == 0) At(parca, y, v * .4f + Random.insideUnitSphere * 4 + Vector3.up * 1.5f, Random.Range(.03f, .09f), Random.value < .5f ? new Color32(18, 18, 20, 255) : new Color32(20, 60, 160, 255), 2.2f); }
             if (g > 40000) for (int i = 0; i < 5; i++) At(duman, y + Random.insideUnitSphere * .5f, v * .1f + Random.insideUnitSphere * 1.5f, Random.Range(1f, 2.4f), new Color(.6f, .58f, .55f, .28f), 1.3f);
         }
-        public void Temizle() { foreach (ParticleSystem p in new[] { duman, buhar, kivilcim, camP, parca }) p.Clear(); System.Array.Clear(iv, 0, iv.Length); iz.vertices = iv; }
+        public void Temizle() { foreach (ParticleSystem p in new[] { duman, buhar, kivilcim, camP, parca }) p.Clear(); System.Array.Clear(iv, 0, iv.Length); iz.vertices = iv; System.Array.Clear(bv, 0, bv.Length); boyaM.vertices = bv; }
     }
 }

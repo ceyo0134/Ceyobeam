@@ -13,7 +13,17 @@ Görevin: arabayı parçalara ayrılmış, oyunda çalışan **tam** bir `.cybem
    - ÖN yazısı arabanın arkasındaysa: `--on -z` (ya da `z`, `x`, `-x`; modelin kendi ekseni)
    - Bir parça yanlış yerdeyse: `--ata "modeldeki_adi=kaput"` (adları araç yazar, birden çok verilebilir)
 4. `SONUC: TAMAM` yazana kadar bitirme. `HATA` varsa düzelt.
-5. Kullanıcı motor sesi verdiyse 16 bit PCM WAV'a çevir, `--ses motor.wav` ekle (devrini biliyorsan `--devir 3000`). Vermediyse uydurma.
+5. Teker resimde yamuk, eksik ya da garipse uğraşma, oyunun hazır tekerini tak: `--teker bavara`
+6. Kullanıcı motor sesi verdiyse 16 bit PCM WAV'a çevir, `--ses motor.wav` ekle (devrini biliyorsan `--devir 3000`). Vermediyse uydurma.
+
+## En çok yapılan hatalar
+
+- **Teker yamuk:** Bazı modeller direksiyonu kırık çizilir. Ön tekerler düz dursun. `bol.py` düzeltir, sen sonradan elle döndürme.
+- **Araba zıplıyor:** Boyu yanlış ya da tekerin ortası kaymış. Araba gerçek boyunda (metre) olsun, sağ ve sol teker aynı boyda ve karşılıklı dursun.
+- **Teker gazda kopuyor:** Tekere fren, aks ya da çamurluk karışmış. Tekerde yalnız lastik ve jant olsun.
+- **Araba gitmiyor:** Lastik gövdede kalmış. Lastik ve jant aynı parçada olsun.
+- `bol.py` çalıştıktan sonra tekerin yerini, boyunu, eksenini (pivot) değiştirme. Dosyayı başka programla yeniden kaydetme.
+- Teker için fizik ya da ağırlık yazma, oyun Bavara'nın teker fiziğini kendisi koyar.
 
 ## Yapma
 

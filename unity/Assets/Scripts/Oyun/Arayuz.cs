@@ -72,7 +72,7 @@ namespace Ceyobeam
         void SemaGuncelle(Arac a)
         {
             sema[0].color = Color.Lerp(SAG, KOP, (float)a.HasarYuzde() / 70);
-            for (int p = 1; p < 13; p++) sema[p].color = a.kopuk[p] ? KOP : a.kilitAcik[p] ? ACK : SAG;
+            for (int p = 1; p < 13; p++) sema[p].color = a.kopuk[p] ? KOP : a.kilitAcik[p] || a.sarkan[p] ? ACK : SAG;
             for (int w = 0; w < 4; w++) sema[13 + w].color = a.tekerKopuk[w] ? KOP : a.lastikHava[w] < .5 || a.egrilik[w] > .15 ? ACK : new Color(.45f, .5f, .58f, .95f);
             sema[17].color = a.motorOldu ? KOP : a.gucKat < .97 || a.radyator < .8 ? ACK : new Color(.35f, .75f, .45f, .95f);
         }

@@ -38,7 +38,7 @@ namespace Ceyobeam.Cekirdek
         public static double Move(double v, double hedef, double adim) { return v < hedef ? Math.Min(v + adim, hedef) : Math.Max(v - adim, hedef); }
     }
 
-    public enum OlayTur { Carpma, CamCatladi, CamKirildi, FarKirildi, ParcaKoptu, TekerKoptu, LastikPatladi, DirekKirildi, MotorBozuldu, KilitAcildi }
+    public enum OlayTur { Carpma, CamCatladi, CamKirildi, FarKirildi, ParcaKoptu, TekerKoptu, LastikPatladi, DirekKirildi, MotorBozuldu, KilitAcildi, CamDokuldu, Sarkti, Bolundu }
 
     public struct Olay
     {

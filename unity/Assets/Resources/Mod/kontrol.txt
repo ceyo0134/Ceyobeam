@@ -63,6 +63,39 @@ def ses_oku(yol):
     d = open(yol, 'rb').read(); print('Motor sesi: %.1f sn, %d Hz' % (n / hz, hz)); return d
 
 
+def olcu(ort, kutu, yon, ag, g, bn):
+    """Boy, teker boyu, tekerin duz durup durmadigi."""
+    j0 = 0 if abs(yon[0]) > abs(yon[2]) else 2; e = 2 - j0; iz = (abs(ort[TEKER[0]][e] - ort[TEKER[1]][e]) + abs(ort[TEKER[2]][e] - ort[TEKER[3]][e])) / 2
+    if not 1.0 < iz < 2.4: hata.append('Araba gercek boyunda degil: sag-sol teker arasi %.2f m (gercekte 1.2-2.1). Araba oyunda ziplar. bol.py kullan ya da butun modeli %.3g ile olcekle.' % (iz, 1.6 / max(iz, 1e-9)))
+    r = {t: (kutu[t][1][1] - kutu[t][0][1]) / 2 for t in TEKER}
+    for a, b in ((0, 1), (2, 3)):
+        a, b = TEKER[a], TEKER[b]
+        if abs(r[a] - r[b]) > .06 * max(r[a], r[b]): hata.append('%s ile %s ayni boyda degil (%.2f / %.2f m): birine fazla parca karismis ya da biri eksik.' % (a, b, r[a], r[b]))
+        if abs(ort[a][1] - ort[b][1]) > .08 * r[a] or abs(ort[a][j0] - ort[b][j0]) > .25 * r[a]: hata.append('%s ile %s karsilikli durmuyor: teker yeri kaymis.' % (a, b))
+    alt = [kutu[t][0][1] for t in TEKER]
+    if max(alt) - min(alt) > .22 * max(r.values()): hata.append('Tekerlerin altlari ayni yukseklikte degil: araba yamuk durur.')
+    for t in TEKER:
+        n = 0.; s = [0.] * 3; k = [[0.] * 3 for _ in range(3)]
+        for p, a, m, pr in ag:
+            if p != t or 'bufferView' not in a or a['componentType'] != 5126: continue
+            v = g['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); st = v.get('byteStride', 0) or 12; Q = []
+            for i in range(a['count']): q = struct.unpack_from('<3f', bn, o + i * st); Q.append([m[j] * q[0] + m[4 + j] * q[1] + m[8 + j] * q[2] + m[12 + j] - ort[t][j] for j in range(3)])
+            if 'indices' in pr: x = g['accessors'][pr['indices']]; f = {5121: 'B', 5123: 'H', 5125: 'I'}[x['componentType']]; I = struct.unpack_from('<%d%s' % (x['count'], f), bn, g['bufferViews'][x['bufferView']].get('byteOffset', 0) + x.get('byteOffset', 0))
+            else: I = range(len(Q))
+            for i in range(0, len(I) - 2, 3):                       # ucgen alaniyla agirlikli: simetrik tekerde egim tam cikar
+                A, B, D = Q[I[i]], Q[I[i + 1]], Q[I[i + 2]]; w = [(A[j] + B[j] + D[j]) / 3 for j in range(3)]
+                if math.hypot(*w) < .8 * r[t]: continue
+                u, z = [B[j] - A[j] for j in range(3)], [D[j] - A[j] for j in range(3)]; al = math.hypot(u[1] * z[2] - u[2] * z[1], u[2] * z[0] - u[0] * z[2], u[0] * z[1] - u[1] * z[0]); n += al
+                for x in range(3):
+                    s[x] += w[x] * al
+                    for y in range(3): k[x][y] += w[x] * w[y] * al
+        if n < 1e-9: continue
+        C = [[k[x][y] / n - s[x] * s[y] / n / n for y in range(3)] for x in range(3)]
+        for d, ne in ((j0, 'saga sola donuk (direksiyon kirik cizilmis)'), (1, 'yana yatik')):
+            aci = abs(math.degrees(.5 * math.atan2(2 * C[e][d], C[d][d] - C[e][e])))
+            if aci > 5: hata.append('%s %s, %.0f derece. Teker tam duz durmali. bol.py bunu kendisi duzeltir.' % (t, ne, aci))
+
+
 def denetle(yol, ses=None, devir=None, eksik_tamam=False):
     d = open(yol, 'rb').read()
     if d[:2] == b'PK': return hata.append('Bu bir zip. Icindeki .cybem dosyasini ver.')
@@ -97,7 +130,7 @@ def denetle(yol, ses=None, devir=None, eksik_tamam=False):
             p = parca or 'govde'; gorulen.add(p); b = kutu.setdefault(p, [[1e18] * 3, [-1e18] * 3])
             for pr in meshes[n['mesh']].get('primitives', []):
                 a = acc[pr['attributes']['POSITION']]; ucgen += (acc[pr['indices']]['count'] if 'indices' in pr else a['count']) // 3
-                ag.append((p, a, m))
+                ag.append((p, a, m, pr))
                 if 'KHR_draco_mesh_compression' in pr.get('extensions', {}): hata.append('Sikistirilmis model (Draco). Sikistirmasiz kaydet.')
                 lo, hi = a.get('min'), a.get('max')
                 if not lo or not hi: continue
@@ -141,8 +174,9 @@ def denetle(yol, ses=None, devir=None, eksik_tamam=False):
         def yer(p): return sum((ort[p][j] - o0[j]) * yon[j] for j in range(3))
         t = [yer(p) for p in ort if p in ('kaput', 'tampon_on', 'cam_on') or p.startswith('far')] + [-yer(p) for p in ort if p in ('bagaj', 'tampon_arka') or p.startswith('stop')]
         if t and sum(x < 0 for x in t) > len(t) / 2: hata.append('Araba TERS: on parcalar arka tekerlerin tarafinda. bol.py icin --on yonunu degistir ya da on/arka isimlerini duzelt.')
+        olcu(ort, kutu, yon, ag, g, bn)
         j0 = max((0, 2), key=lambda j: abs(yon[j])); e = 2 - j0; adet = dict.fromkeys(TEKER, 0); disa = dict.fromkeys(TEKER, 0)
-        for p, a, m in ag:
+        for p, a, m, _ in ag:
             if p.startswith('fren') or p == 'ic_mekan' or 'bufferView' not in a or a['componentType'] != 5126: continue
             v = g['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); s = v.get('byteStride', 0) or 12
             if p in adet: adet[p] += a['count']; continue

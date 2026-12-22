@@ -52,6 +52,7 @@ namespace Ceyobeam
             surt.volume = dur ? 0 : Mathf.Lerp(surt.volume, Mathf.Clamp01((float)a.surtunme / 90000) * .6f, dt * 14); surt.pitch = z * (.8f + Mathf.Clamp01(h / 40) * .4f);
         }
         public void Carp(float guc) { if (Time.unscaledTime - sonCarp < .06f) return; sonCarp = Time.unscaledTime; float g = Mathf.Clamp01(Mathf.Log10(guc / 7000f) / 1.1f); Cal(carp[Random.Range(0, 4)], .15f + g * .85f, Random.Range(.85f, 1.1f) * Mathf.Lerp(1.25f, .82f, g)); }
-        public void Cam() { Cal(cam, .55f, Random.Range(.85f, 1.2f)); } public void Patla() { Cal(patla, .8f, 1); } public void Kapi() { Cal(kapi, .6f, Random.Range(.9f, 1.1f)); }
+        public void Cam() { Cal(cam, .55f, Random.Range(.85f, 1.2f)); } public void CamDok() { Cal(cam, .22f, Random.Range(1.15f, 1.6f)); } public void Yirtil() { Cal(carp[0], 1, .55f); Cal(carp[2], .9f, .75f); Cal(patla, .7f, .6f); } public void Sark() { Cal(carp[3], .45f, 1.35f); }
+        public void Patla() { Cal(patla, .8f, 1); } public void Kapi() { Cal(kapi, .6f, Random.Range(.9f, 1.1f)); }
     }
 }

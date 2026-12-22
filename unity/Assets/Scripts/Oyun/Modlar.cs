@@ -44,16 +44,16 @@ namespace Ceyobeam
             if (s.Length > 24) s = s.Substring(0, 24).Trim(); if (s == "") s = "mod"; foreach (string v in Liste()) if (string.Equals(v, s, StringComparison.OrdinalIgnoreCase)) return v; return s;   // ayni isim: var olan arabanin ustune
         }
 
-        static byte[] sablon;
+        static byte[] sablon, teker;
         /// <summary>Modeli ayri is parcaciginda okur ve iskeletini kurar. gelen: yeni secilen dosyanin yolu (yoksa kayitli mod).</summary>
         public static Is Yukle(string ad, string gelen = null)
         {
-            Is s = new Is { ad = ad, yeni = gelen != null, guncel = gelen != null && Var(ad) }; if (sablon == null) sablon = Resources.Load<TextAsset>("bavara").bytes; string yol = gelen ?? Yol(ad), kalici = Yol(ad), js = Yol(ad, ".json");
+            Is s = new Is { ad = ad, yeni = gelen != null, guncel = gelen != null && Var(ad) }; if (sablon == null) sablon = Resources.Load<TextAsset>("bavara").bytes; if (teker == null) teker = Resources.Load<TextAsset>("Mod/teker").bytes; string yol = gelen ?? Yol(ad), kalici = Yol(ad), js = Yol(ad, ".json");
             new Thread(() =>
             {
                 try
                 {
-                    byte[] d = File.ReadAllBytes(yol); ModOku m = new ModOku(d); IskeletKur k = new IskeletKur(m); byte[] v = k.Kur(sablon); s.arac = new Arac(v); s.model = m;
+                    byte[] d = File.ReadAllBytes(yol); ModOku m = new ModOku(d, teker); IskeletKur k = new IskeletKur(m); byte[] v = k.Kur(sablon); s.arac = new Arac(v); s.model = m;
                     AracAyar a = new AracAyar(); a.d[2] = Math.Round(k.tahminKutle / 50) * 50; a.Oku(m.ayarJson); a.Sinirla(); s.ozgun = a; s.uyari = string.Join("  ", m.uyari.ToArray());
                     if (gelen != null) { File.Copy(gelen, kalici, true); File.WriteAllText(js, a.Yaz()); }
                 }
@@ -71,7 +71,7 @@ namespace Ceyobeam
         {
             List<KeyValuePair<string, byte[]>> l = new List<KeyValuePair<string, byte[]>>();
             l.Add(new KeyValuePair<string, byte[]>("README.md", Resources.Load<TextAsset>("Mod/readme").bytes)); l.Add(new KeyValuePair<string, byte[]>("ayarlar.json", new UTF8Encoding(false).GetBytes(a.Yaz())));
-            l.Add(new KeyValuePair<string, byte[]>("kontrol.py", Resources.Load<TextAsset>("Mod/kontrol").bytes)); l.Add(new KeyValuePair<string, byte[]>("bol.py", Resources.Load<TextAsset>("Mod/bol").bytes)); l.Add(new KeyValuePair<string, byte[]>("ornek_araba.cybem", Resources.Load<TextAsset>("Mod/ornek").bytes));
+            l.Add(new KeyValuePair<string, byte[]>("kontrol.py", Resources.Load<TextAsset>("Mod/kontrol").bytes)); l.Add(new KeyValuePair<string, byte[]>("bol.py", Resources.Load<TextAsset>("Mod/bol").bytes)); l.Add(new KeyValuePair<string, byte[]>("bavara_teker.glb", Resources.Load<TextAsset>("Mod/teker").bytes)); l.Add(new KeyValuePair<string, byte[]>("ornek_araba.cybem", Resources.Load<TextAsset>("Mod/ornek").bytes));
             string y = Path.Combine(Application.temporaryCachePath, "ceyobeam_mod.zip"); File.WriteAllBytes(y, Paket.Zip(l, DateTime.Now)); return y;
         }
 

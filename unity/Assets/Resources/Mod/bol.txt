@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Ceyobeam araba bolucu.
-    python bol.py model.glb araba.cybem [--on z|-z|x|-x|y|-y] [--ses motor.wav] [--ata "isim=kaput"]
+    python bol.py model.glb araba.cybem [--on z|-z|x|-x|y|-y] [--ses motor.wav] [--ata "isim=kaput"] [--teker bavara]
 Tekerleri bulur, govdeyi oyunun parcalarina keser, .cybem ve onizleme.png yazar. Gereken: numpy (resim icin Pillow).
 --on   arabanin onu hangi yone bakiyor (onizlemede ON yazisi yanlis taraftaysa ver)
---ata  adinda bu yazi gecen parca/malzemeyi verilen parcaya koyar; birden cok yazilabilir"""
+--ata  adinda bu yazi gecen parca/malzemeyi verilen parcaya koyar; birden cok yazilabilir
+--teker bavara   modelin tekeri bozuksa ya da yamuk duruyorsa oyunun hazir tekerini (bavara_teker.glb) ayni yere, ayni boyda takar"""
 import argparse, json, math, os, re, struct, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -126,18 +127,32 @@ def teker_bul(P, c, isim):
         elif gr: bul[yan, 0 if m[gr[0][0], 2] > (al[:, 2].min() + al[:, 2].max()) / 2 else 1] = gr[0]
     S = {}
     for k, q in bul.items():
-        t = q[0]; ay = [i for i in q if r[i] > .9 * r[t]]; S[k] = [m[t].copy(), r[t], lo[ay, 0].min(), hi[ay, 0].max()]
+        t = q[0]; ay = [i for i in q if r[i] > .9 * r[t]]; S[k] = [m[t].copy(), r[t], lo[ay, 0].min(), hi[ay, 0].max(), ay]
     for (y, a) in list(S):                                              # eksik teker: karsi tarafin aynasi
-        if (1 - y, a) not in S: C, R, x0, x1 = S[y, a]; S[1 - y, a] = [np.array([2 * xm - C[0], C[1], C[2]]), R, 2 * xm - x1, 2 * xm - x0]
+        if (1 - y, a) not in S: C, R, x0, x1, _ = S[y, a]; S[1 - y, a] = [np.array([2 * xm - C[0], C[1], C[2]]), R, 2 * xm - x1, 2 * xm - x0, []]
     if len(S) < 4: return None
     y = [S[k][0][1] - S[k][1] for k in S]
     return S if max(y) - min(y) < .5 * max(S[k][1] for k in S) else None
 
 
+def teker_dogrult(P, N, c, S):
+    """Direksiyonu kirik ya da yatik cizilmis tekerleri kendi merkezinde dik ve duz konuma cevirir. (P, N, S, en buyuk aci) dondurur; tekere ait
+    olmayan adalar sonra eski yerine konur."""
+    P, N = P.copy(), N.copy(); S = {k: list(v) for k, v in S.items()}; n = c.max() + 1; lo, hi = kutular(P, c, n); en = 0.; don = np.zeros(n, bool)
+    for k, (C, R, x0, x1, ay) in S.items():
+        if not ay: continue
+        q = P[np.isin(c, ay)]; w = np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1); m = q.mean(1); o = np.average(m, axis=0, weights=w); d = m - o; _, V = np.linalg.eigh((d * w[:, None]).T @ d); a = V[:, 0] * np.sign(V[0, 0] or 1); aci = math.degrees(math.acos(min(1, abs(a[0]))))
+        if not .8 < aci < 55: continue
+        en = max(en, aci); v = np.cross(a, (1., 0, 0)); K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); D = np.eye(3) + K + K @ K / (1 + a[0])
+        o = (q.reshape(-1, 3).min(0) + q.reshape(-1, 3).max(0)) / 2; ic = (np.abs(lo - o).max(1) < 1.5 * R) & (np.abs(hi - o).max(1) < 1.5 * R) & ~don; don |= ic; i = ic[c]; P[i] = (P[i] - o) @ D.T + o; N[i] = N[i] @ D.T
+        q = P[np.isin(c, ay)].reshape(-1, 3); a0, a1 = q.min(0), q.max(0); S[k] = [(a0 + a1) / 2, (a1[1] - a0[1] + a1[2] - a0[2]) / 4, a0[0], a1[0], ay]
+    return P, N, S, en
+
+
 def teker_ayir(P, c, S, isim, L):
     """Her adayi tekere (donen), frene (donmeyen) ya da govdeye verir."""
     n = c.max() + 1; lo, hi = kutular(P, c, n); m = (lo + hi) / 2; say = np.bincount(c, minlength=n); son = np.full(n, '', object); uc = P.reshape(-1, 3); cu = np.repeat(c, 3)
-    for (yan, ar), (C, R, x0, x1) in S.items():
+    for (yan, ar), (C, R, x0, x1, _) in S.items():
         d = np.hypot(uc[:, 1] - C[1], uc[:, 2] - C[2]); dm = np.zeros(n); np.maximum.at(dm, cu, d); w = x1 - x0; ic = x0 if yan == 0 else x1
         ii = (dm < 1.08 * R) & (m[:, 0] > x0 - .5 * w) & (m[:, 0] < x1 + .5 * w) & (lo[:, 0] > x0 - 1.0 * w) & (hi[:, 0] < x1 + .7 * w)
         # aks, salincak gibi iceri uzanan kucuk parcalar donmesin
@@ -291,6 +306,28 @@ def govde_bol(V, c, isim, mb, M, S):
 
 
 # ------------------------------------------------------------ yazma
+def hazir_teker(g, b, V, M, ad, S):
+    """Dort tekeri silip yerine bavara_teker.glb koyar; olcu ve yer arabanin kendi tekerinden gelir."""
+    tg, tb = glb_oku(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bavara_teker.glb')); P, N, U, TM, _, _ = ucgenler(tg, tb); h = np.ptp(P.reshape(-1, 3), axis=0) / 2
+    g = json.loads(json.dumps(g)); b = bytearray(b); m0, t0, i0 = len(g.setdefault('materials', [])), len(g.setdefault('textures', [])), len(g.setdefault('images', []))
+    for x in tg['images']:
+        v = tg['bufferViews'][x['bufferView']]
+        while len(b) % 4: b.append(0)
+        g.setdefault('bufferViews', []).append(dict(buffer=0, byteOffset=len(b), byteLength=v['byteLength'])); b += tb[v['byteOffset']:v['byteOffset'] + v['byteLength']]; g['images'].append(dict(mimeType=x['mimeType'], bufferView=len(g['bufferViews']) - 1))
+    g['textures'] += [dict(source=i0 + t['source']) for t in tg['textures']]
+    for m in tg['materials']:
+        m = json.loads(json.dumps(m)); t = m['pbrMetallicRoughness'].get('baseColorTexture')
+        if t: t['index'] += t0
+        g['materials'].append(m)
+    k = ~np.array([a.startswith(('teker', 'fren')) for a in ad]); V, M, ad = [V[k]], [M[k]], [ad[k]]
+    for y in (0, 1):
+        for z in (0, 1):
+            C = (S[0, z][0] * [1, 1, 1] + S[1, z][0] * [-1, 1, 1]) / 2 * [1 if y == 0 else -1, 1, 1]; R = (S[0, z][1] + S[1, z][1]) / 2; w = min(max((S[0, z][3] - S[0, z][2]) / 2, .25 * R), .55 * R); o = np.array([w / h[0], R / h[1], R / h[2]]) * [1 if y == 0 else -1, 1, 1]
+            p, n = P * o + C, N / o; n /= np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-9); q = np.concatenate([p, n, U], 2); q = q if y == 0 else q[:, [0, 2, 1]]
+            V.append(q); M.append(TM + m0); ad.append(np.full(len(q), TEKER[y + 2 * z], object))
+    print('Bavara tekeri takildi'); return g, bytes(b), np.concatenate(V), np.concatenate(M), np.concatenate(ad)
+
+
 def yaz(yol, g, b, V, M, ad, ses, ayar):
     bn = bytearray(); vw, ac, no, me = [], [], [], []
     def vi(d, t=None):
@@ -351,7 +388,7 @@ def onizle(yol, V, ad):
 
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('model'); a.add_argument('cikti'); a.add_argument('--on', choices=['z', '-z', 'x', '-x', 'y', '-y']); a.add_argument('--ses'); a.add_argument('--devir', type=float); a.add_argument('--ata', action='append', default=[]); a.add_argument('--eksik-tamam', action='store_true'); av = sys.argv[1:]
+    a = argparse.ArgumentParser(); a.add_argument('model'); a.add_argument('cikti'); a.add_argument('--on', choices=['z', '-z', 'x', '-x', 'y', '-y']); a.add_argument('--ses'); a.add_argument('--teker', choices=['bavara']); a.add_argument('--devir', type=float); a.add_argument('--ata', action='append', default=[]); a.add_argument('--eksik-tamam', action='store_true'); av = sys.argv[1:]
     for i in range(len(av) - 1, 0, -1):
         if av[i - 1] == '--on': av[i - 1:i + 1] = ['--on=' + av[i]]                # '-z' secenek sanilmasin
     s = a.parse_args(av)
@@ -386,14 +423,16 @@ def main():
         emin = abs(puan) > .9; ters = puan < 0; nas = 'tahmin' + ('' if emin else ' (KESIN DEGIL)')
     if ters: D = np.diag([-1., 1, -1]) @ D
     v = D.T @ np.array((0, 0, 1.)); j = np.abs(v).argmax(); simdi, obur = (('', '-') if v[j] > 0 else ('-', '')); simdi += 'xyz'[j]; obur += 'xyz'[j]
-    Q = P @ D.T; S = teker_bul(Q, c, isim) or dur('teker'); ding = (S[0, 0][0][2] + S[1, 0][0][2] - S[0, 1][0][2] - S[1, 1][0][2]) / 2; k = next((q for q in (1, .01, .001, .0254, .3048, 10, 100) if 1.7 < ding * q < 6.6), 2.7 / ding)
-    O = np.array([(S[0, 0][0][0] + S[1, 0][0][0] + S[0, 1][0][0] + S[1, 1][0][0]) / 4, min(S[i][0][1] - S[i][1] for i in S), (S[0, 0][0][2] + S[1, 0][0][2] + S[0, 1][0][2] + S[1, 1][0][2]) / 4]); Q = (Q - O) * k; N = N @ D.T
-    S = {i: [(v[0] - O) * k, v[1] * k, (v[2] - O[0]) * k, (v[3] - O[0]) * k] for i, v in S.items()}
+    Q = P @ D.T; N = N @ D.T; S = teker_bul(Q, c, isim) or dur('teker'); Q0, N0 = Q, N; Q, N, S, aci = teker_dogrult(Q, N, c, S); print('Tekerler %.0f derece donuk cizilmis, duzeltildi' % aci if aci > 2 else 'Tekerler duz'); ding = (S[0, 0][0][2] + S[1, 0][0][2] - S[0, 1][0][2] - S[1, 1][0][2]) / 2; izi = (S[0, 0][0][0] - S[1, 0][0][0] + S[0, 1][0][0] - S[1, 1][0][0]) / 2; Rm = max(v[1] for v in S.values()); k = next((q for q, d, u in ((1, 1.15, 2.3), (.01, 1.15, 2.3), (.001, 1.15, 2.3), (.0254, 1.3, 2.1), (.3048, 1.3, 2.1), (100, 1.3, 2.1)) if d < izi * q < u and 1.7 < ding * q < 6.6 and .20 < Rm * q < .66), 1.55 / izi)       # sag-sol teker arasi gercek arabada 1.2-2.1 m
+    O = np.array([(S[0, 0][0][0] + S[1, 0][0][0] + S[0, 1][0][0] + S[1, 1][0][0]) / 4, min(S[i][0][1] - S[i][1] for i in S), (S[0, 0][0][2] + S[1, 0][0][2] + S[0, 1][0][2] + S[1, 1][0][2]) / 4]); Q = (Q - O) * k; Q0 = (Q0 - O) * k
+    if k != 1: print('Olcek: araba %.3g ile carpildi, gercek boyuna getirildi' % k)
+    S = {i: [(v[0] - O) * k, v[1] * k, (v[2] - O[0]) * k, (v[3] - O[0]) * k, v[4]] for i, v in S.items()}
     print('On taraf: %s | dingil arasi %.2f m, teker yaricapi %.2f / %.2f m' % (nas, ding * k, S[0, 0][1], S[0, 1][1]))
-    ad = teker_ayir(Q, c, S, isim, boy.max())[c]; V = np.concatenate([Q, N, U], 2); gv = ad == ''
-    V2, r, src, bil = govde_bol(V[gv], np.unique(c[gv], return_inverse=True)[1].ravel(), [isim[i] for i in np.unique(c[gv])], mb, M[gv], S); V = np.concatenate([V[~gv], V2]); ad = np.concatenate([ad[~gv], r]); isT = np.array(isim, object); cc = np.concatenate([c[~gv], c[gv][src]]); M = np.concatenate([M[~gv], M[gv][src]])
+    ad = teker_ayir(Q, c, S, isim, boy.max())[c]; gv = ad == ''; Q[gv] = Q0[gv]; N[gv] = N0[gv]; V = np.concatenate([Q, N, U], 2); gv = ad == ''
+    V2, r, src, bil = govde_bol(V[gv], np.unique(c[gv], return_inverse=True)[1].ravel(), [isim[i] for i in np.unique(c[gv])], mb, M[gv], S); V = np.concatenate([V[~gv], V2]); ad = np.concatenate([ad[~gv], r]); cc = np.concatenate([c[~gv], c[gv][src]]); M = np.concatenate([M[~gv], M[gv][src]])
     for x in s.ata:
         y, _, h = x.rpartition('='); h = kontrol.coz(h) or dur('--ata: bilinmeyen parca ' + x); w = np.array([y.lower() in t.lower() for t in isim])[cc]; ad[w] = h; print('--ata %s: %d ucgen' % (x, w.sum()))
+    if s.teker: g, b, V, M, ad = hazir_teker(g, b, V, M, ad, S)
     for t in TEKER:
         if not (ad == t).any(): dur(t + ' bos kaldi: o kosede ayri teker modeli yok.')
     V[..., 3:6] /= np.maximum(np.linalg.norm(V[..., 3:6], axis=2, keepdims=True), 1e-9); ay = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ayarlar.json'); ayar = json.load(open(ay, encoding='utf8')) if os.path.exists(ay) else None
