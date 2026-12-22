@@ -57,7 +57,7 @@ namespace Ceyobeam
             RectTransform h = Kutu("hasar", hud, ul, new Vector2(24, -20), new Vector2(230, 62)); Resim(h, kutu, new Color(.04f, .05f, .08f, .50f)); hasarT = Yazi(h, "", 21, TextAnchor.MiddleCenter, Color.white);
             RectTransform f = Kutu("fps", hud, ul, new Vector2(30, -86), new Vector2(230, 26)); fpsT = Yazi(f, "", 16, TextAnchor.MiddleLeft, new Color(1, 1, 1, .7f), false);
             RectTransform b = Kutu("bilgi", hud, new Vector2(.5f, 1), new Vector2(0, -164), new Vector2(600, 130)); bilgiT = Yazi(b, "", 25, TextAnchor.UpperCenter, Color.white); bilgiT.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, .75f);
-            SemaKur(); MenuKur(); ModKur(); KoyKur(); Menu(true); GuvenliAlan();
+            SemaKur(); MenuKur(); ModKur(); KoyKur(); IndirKur(); Menu(true); GuvenliAlan();
         }
 
         // kus bakisi hasar semasi: beyaz saglam, turuncu acik/ezik, kirmizi kopuk
@@ -111,7 +111,7 @@ namespace Ceyobeam
             for (int i = 0; i < 5; i++) { int k = i; satir[i] = D("araba" + i, p, ul, new Vector2(0, -118 - i * 58), new Vector2(500, 52), kutu, "", 23, () => { int n = sayfa * 5 + k; if (n < modL.Count) { AyarKaydet(); o.AracSec(modL[n]); ModYenile(); } }, true, () => sayfa * 5 + k < modL.Count && modL[sayfa * 5 + k] == o.aracAd); }
             D("onceki", p, ul, new Vector2(0, -410), new Vector2(76, 48), kutu, "<", 26, () => { sayfa = Mathf.Max(0, sayfa - 1); ModYenile(); }, true); RectTransform sr = Kutu("sayfa", p, ul, new Vector2(80, -410), new Vector2(100, 48)); sayfaT = Yazi(sr, "", 20, TextAnchor.MiddleCenter, Color.white, false); D("sonraki", p, ul, new Vector2(184, -410), new Vector2(76, 48), kutu, ">", 26, () => { if ((sayfa + 1) * 5 < modL.Count) sayfa++; ModYenile(); }, true);
             silD = D("modSil", p, ul, new Vector2(270, -410), new Vector2(230, 48), kutu, "SEÇİLİ MODU SİL", 19, ModSil, true);
-            Baslik(p, 0, -470, "YENİ ARABA EKLE"); D("zip", p, ul, new Vector2(0, -504), new Vector2(245, 64), kutu, "1. ZIP KAYDET", 22, ZipKaydet, true); D("modYukle", p, ul, new Vector2(255, -504), new Vector2(245, 64), kutu, "2. MOD YÜKLE", 22, () => { AyarKaydet(); if (o.yukleme == null) { ModMesaj(".cybem dosyasını seç", false); Modlar.DosyaSec(); } }, true);
+            Baslik(p, 0, -470, "YENİ ARABA EKLE"); D("zip", p, ul, new Vector2(174, -504), new Vector2(158, 64), kutu, "ZIP KAYDET", 20, ZipKaydet, true); D("modIndir", p, ul, new Vector2(0, -504), new Vector2(164, 64), kutu, "MOD İNDİR", 21, IndirAc, true).c = VUR; D("modYukle", p, ul, new Vector2(342, -504), new Vector2(158, 64), kutu, "MOD YÜKLE", 20, () => { AyarKaydet(); if (o.yukleme == null) { ModMesaj(".cybem dosyasını seç", false); Modlar.DosyaSec(); } }, true);
             RectTransform ab = Kutu("ayarB", p, ul, new Vector2(584, -84), new Vector2(530, 30)); ayarB = Yazi(ab, "", 18, TextAnchor.MiddleLeft, new Color(.68f, .75f, .84f));
             for (int i = 0; i < 7; i++)
             {
@@ -122,6 +122,31 @@ namespace Ceyobeam
             D("ozgun", p, ul, new Vector2(580, -516), new Vector2(536, 52), kutu, "ORİJİNALE DÖN", 22, () => { o.ayar = Modlar.Ozgun(o.aracAd); ayarKirli = true; ModYenile(); }, true);
             RectTransform mr = Kutu("mesaj", p, ul, new Vector2(4, -580), new Vector2(1112, 62)); mesajT = Yazi(mr, "", 20, TextAnchor.UpperLeft, Color.white, false); mesajT.horizontalOverflow = HorizontalWrapMode.Wrap; modS.gameObject.SetActive(false);
         }
+        // ------------------------------------------------------------ mod indirme sayfasi
+        class Kart { public Dugme d; public RawImage r; public Text ad, alt; } RectTransform indS; Text indM, indN; readonly Kart[] kart = new Kart[6]; int indSayfa; ModIndir indir;
+        void IndirKur()
+        {
+            indir = new GameObject("ModIndir").AddComponent<ModIndir>(); indir.degisti = () => IndirCiz(true); RectTransform p = indS = Kutu("indir", menu, Vector2.one * .5f, Vector2.zero, new Vector2(1120, 640)); Vector2 ul = new Vector2(0, 1); RectTransform bs = Kutu("baslik", p, ul, new Vector2(0, 4), new Vector2(520, 70)); Yazi(bs, "MOD İNDİR", 52, TextAnchor.MiddleLeft, Color.white);
+            D("indSite", p, ul, new Vector2(560, -4), new Vector2(212, 62), kutu, "SİTEYİ AÇ", 22, () => Application.OpenURL(ModIndir.SITE), true); D("indYenile", p, ul, new Vector2(782, -4), new Vector2(164, 62), kutu, "YENİLE", 22, () => indir.Yenile(true), true); D("indGeri", p, ul, new Vector2(956, -4), new Vector2(160, 62), kutu, "GERİ", 25, () => { indS.gameObject.SetActive(false); modS.gameObject.SetActive(true); ModYenile(); }, true).c = VUR;
+            for (int i = 0; i < 6; i++)
+            {
+                int k = i; Kart q = kart[i] = new Kart(); q.d = D("ind" + i, p, ul, new Vector2(i % 3 * 375, -80 - i / 3 * 254), new Vector2(366, 246), kutu, null, 0, () => { int n = indSayfa * 6 + k; if (n < indir.liste.Count) { AyarKaydet(); indir.Sec(indir.liste[n]); } }, true);
+                RectTransform r = Kutu("resim", q.d.r, ul, new Vector2(8, -8), new Vector2(350, 172)); q.r = r.gameObject.AddComponent<RawImage>(); q.r.raycastTarget = false; q.r.uvRect = new Rect(0, .063f, 1, .874f); RectTransform a = Kutu("ad", q.d.r, ul, new Vector2(14, -182), new Vector2(338, 32)); q.ad = Yazi(a, "", 22, TextAnchor.MiddleLeft, Color.white); RectTransform b = Kutu("alt", q.d.r, ul, new Vector2(14, -211), new Vector2(338, 28)); q.alt = Yazi(b, "", 17, TextAnchor.MiddleLeft, new Color(.72f, .8f, .88f), false);
+            }
+            D("indOnceki", p, ul, new Vector2(0, -590), new Vector2(76, 50), kutu, "<", 26, () => { indSayfa = Mathf.Max(0, indSayfa - 1); IndirCiz(true); }, true); RectTransform sr = Kutu("sayfa", p, ul, new Vector2(80, -590), new Vector2(100, 50)); indN = Yazi(sr, "", 20, TextAnchor.MiddleCenter, Color.white, false); D("indSonraki", p, ul, new Vector2(184, -590), new Vector2(76, 50), kutu, ">", 26, () => { if ((indSayfa + 1) * 6 < indir.liste.Count) indSayfa++; IndirCiz(true); }, true);
+            RectTransform mr = Kutu("mesaj", p, ul, new Vector2(280, -590), new Vector2(836, 50)); indM = Yazi(mr, "", 20, TextAnchor.MiddleLeft, Color.white, false); indM.horizontalOverflow = HorizontalWrapMode.Wrap; indS.gameObject.SetActive(false);
+        }
+        void IndirAc() { AyarKaydet(); modS.gameObject.SetActive(false); indS.gameObject.SetActive(true); IndirCiz(true); indir.Yenile(); }
+        void IndirCiz(bool mesaj)
+        {
+            if (indS == null || !indS.gameObject.activeInHierarchy) return; List<ModIndir.Mod> l = indir.liste; indSayfa = Mathf.Clamp(indSayfa, 0, Mathf.Max(0, (l.Count - 1) / 6)); indN.text = (indSayfa + 1) + " / " + (Mathf.Max(0, l.Count - 1) / 6 + 1); if (mesaj) { indM.text = indir.durum; indM.color = indir.hata ? new Color(1, .45f, .35f) : new Color(.75f, .95f, .78f); }
+            for (int i = 0; i < 6; i++)
+            {
+                int n = indSayfa * 6 + i; Kart q = kart[i]; q.d.r.gameObject.SetActive(n < l.Count); if (n >= l.Count) continue; ModIndir.Mod m = l[n]; indir.ResimIste(m); q.r.texture = m.doku; q.r.color = m.doku != null ? Color.white : new Color(.1f, .13f, .17f); q.ad.text = m.ad; int h = indir.Hal(m);
+                q.alt.text = (h == 1 ? "YÜKLÜ, seçmek için dokun" : (h == 2 ? "GÜNCELLE  •  " : "") + (m.boyut / 1048576f).ToString("0.0") + " MB  •  " + m.yapan);
+            }
+        }
+
         // ------------------------------------------------------------ araba koyma sayfasi
         RectTransform koyS; Text koyT, koyN; readonly Dugme[] koySatir = new Dugme[6]; int koySayfa; List<string> koyL = new List<string>();
         void KoyKur()
@@ -135,7 +160,7 @@ namespace Ceyobeam
         }
         void KoyAc() { ana.gameObject.SetActive(false); koyS.gameObject.SetActive(true); KoyYenile(); }
         void KoyYenile() { koyL = Modlar.Liste(); koySayfa = Mathf.Clamp(koySayfa, 0, (koyL.Count - 1) / 6); for (int i = 0; i < 6; i++) { int n = koySayfa * 6 + i; koySatir[i].r.gameObject.SetActive(n < koyL.Count); if (n < koyL.Count) koySatir[i].t.text = Modlar.Ad(koyL[n]); } koyT.text = (koySayfa + 1) + " / " + ((koyL.Count - 1) / 6 + 1); koyN.text = "Haritadaki araba:  " + o.arabalar.Count + " / " + Oyun.ENCOK; }
-        public void ModAc(bool ac) { AyarKaydet(); ana.gameObject.SetActive(!ac); modS.gameObject.SetActive(ac); if (ac) { if (o.yukleme == null && mesajT.text == "") ModMesaj("ZIP KAYDET'e bas, zip ile 3D modeli yapay zekâya at. Gelen .cybem dosyasını MOD YÜKLE ile seç.", false); ModYenile(); } }
+        public void ModAc(bool ac) { AyarKaydet(); ana.gameObject.SetActive(!ac); modS.gameObject.SetActive(ac); if (ac) { if (o.yukleme == null && mesajT.text == "") ModMesaj("Hazır araba için MOD İNDİR. Kendin yapacaksan ZIP KAYDET'e bas, zip ile 3D modeli yapay zekâya at, gelen .cybem dosyasını MOD YÜKLE ile seç.", false); ModYenile(); } }
         void AyarOyna(int i, int y) { o.ayar.Degistir(i, y); ayarKirli = true; DegerYaz(); }
         void AyarKaydet() { if (!ayarKirli) return; ayarKirli = false; o.AyarDegisti(); }
         void DegerYaz() { for (int i = 0; i < 7; i++) { double v = o.ayar.d[i]; deger[i].text = i == 0 ? v.ToString("0") + " km/s" : i == 1 ? v.ToString("0") + " bg" : i == 2 ? v.ToString("0") + " kg" : "%" + (v * 100).ToString("0"); } }
@@ -146,10 +171,10 @@ namespace Ceyobeam
         }
         void ModSil() { if (o.aracAd == "" || o.yukleme != null) return; if (Time.unscaledTime > silS) { silS = Time.unscaledTime + 4; silD.t.text = "EMİN MİSİN? SİL"; return; } string ad = o.aracAd; ayarKirli = false; o.AracSec(""); Modlar.Sil(ad); ModMesaj(ad + " silindi.", false); ModYenile(); }
         void ZipKaydet() { try { ModMesaj("Zip hazırlanıyor...", false); Modlar.PaketVer(Modlar.PaketYaz(o.ayar), "ceyobeam_mod.zip"); } catch (Exception e) { ModMesaj("Kaydedilemedi: " + e.Message, true); } }
-        public void ModMesaj(string s, bool hata) { if (mesajT == null) return; mesajT.text = s; mesajT.color = hata ? new Color(1, .45f, .35f) : new Color(.75f, .95f, .78f); ModYenile(); if (!MenuAcik) Bildir(s); }
+        public void ModMesaj(string s, bool hata) { if (mesajT == null) return; mesajT.text = s; mesajT.color = hata ? new Color(1, .45f, .35f) : new Color(.75f, .95f, .78f); if (indS != null && indS.gameObject.activeInHierarchy) { indM.text = s; indM.color = mesajT.color; IndirCiz(false); } ModYenile(); if (!MenuAcik) Bildir(s); }
 
         bool ilk = true;
-        public void Menu(bool ac) { if (modS != null) { if (!ac) AyarKaydet(); modS.gameObject.SetActive(false); yapS.gameObject.SetActive(false); if (koyS != null) koyS.gameObject.SetActive(false); ana.gameObject.SetActive(true); ModYenile(); } menu.gameObject.SetActive(ac); hud.gameObject.SetActive(!ac); o.duraklat = ac; foreach (Dugme d in dugmeler) d.basili = false; parmak.Clear(); gz = fr = dr = 0; if (!ac && ilk) { ilk = false; Bildir("Kamerayı çevirmek için boş alana dokunup sürükle"); } }
+        public void Menu(bool ac) { if (modS != null) { if (!ac) AyarKaydet(); modS.gameObject.SetActive(false); yapS.gameObject.SetActive(false); if (koyS != null) koyS.gameObject.SetActive(false); if (indS != null) indS.gameObject.SetActive(false); ana.gameObject.SetActive(true); ModYenile(); } menu.gameObject.SetActive(ac); hud.gameObject.SetActive(!ac); o.duraklat = ac; foreach (Dugme d in dugmeler) d.basili = false; parmak.Clear(); gz = fr = dr = 0; if (!ac && ilk) { ilk = false; Bildir("Kamerayı çevirmek için boş alana dokunup sürükle"); } }
         public void Bildir(string s) { bilgi.Add(s); if (bilgi.Count > 3) bilgi.RemoveAt(0); bilgiT.text = string.Join("\n", bilgi.ToArray()); bilgiS = 2.6f; }
 
         Rect guv; int sw, sh;

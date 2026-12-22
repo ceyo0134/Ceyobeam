@@ -110,6 +110,8 @@ namespace Ceyobeam
             string[] p = s.Split('|'); if (p[0] == "IPTAL") { ui.ModMesaj("Dosya seçilmedi.", false); return; } if (p[0] != "OK" || p.Length < 3) { ui.ModMesaj("Dosya alınamadı: " + (p.Length > 1 ? p[1] : ""), true); return; }
             if (yukleme != null) return; try { string ad = Modlar.AdBul(p[1]); Baslat(Modlar.Yukle(ad, p[2])); } catch (ModHata e) { ui.ModMesaj(e.Message, true); }
         }
+        string inen;
+        public void InenYukle(string ad, string yol, string surum) { if (yukleme != null) return; inen = surum; Baslat(Modlar.Yukle(ad, yol)); }
         public void PaketYazildi(string s) { string[] p = s.Split('|'); if (p[0] == "OK") ui.ModMesaj("Kaydedildi: İndirilenler > Ceyobeam > " + p[1] + ".  Bunu ve 3D modeli yapay zekâya at.", false); else ui.ModMesaj(p[0] == "IPTAL" ? "Kaydedilmedi." : "Kaydedilemedi: " + (p.Length > 1 ? p[1] : ""), true); }
         public void AyarDegisti() { Modlar.AyarYaz(aracAd, ayar); Bekle(); su.ayar = ayar; arac.AyarUygula(ayar); Isinla(konum); }
 
@@ -117,12 +119,12 @@ namespace Ceyobeam
         {
             if (yarimKare > 0 && --yarimKare == 0) Modlar.Yarim = "";                      // mod birkac kare sorunsuz cizildi
             if (yukleme == null || !yukleme.bitti) return; Modlar.Is s = yukleme; yukleme = null;
-            bool ek = koy; koy = false; if (s.hata != null) { Modlar.Yarim = ""; ui.ModMesaj(s.hata, true); if (Modlar.Aktif == s.ad) Modlar.Aktif = aracAd; return; }
+            bool ek = koy; koy = false; string si = inen; inen = null; if (s.hata != null) { Modlar.Yarim = ""; ui.ModMesaj(s.hata, true); if (Modlar.Aktif == s.ad) Modlar.Aktif = aracAd; return; }
             AracGorsel g = null;
             try
             {
                 g = new GameObject(s.ad).AddComponent<AracGorsel>(); g.Kur(s.arac, s.model);
-                if (s.yeni && !s.guncel) PlayerPrefs.DeleteKey("ayar:" + s.ad); s.arac.saglamTeker = true; Araba b = Ekle(new Araba { ad = s.ad, a = s.arac, g = g, ses = s.model.ses }); yarimKare = 40; if (ek) { YerineKoy(b); return; }
+                if (s.yeni) { if (!s.guncel) PlayerPrefs.DeleteKey("ayar:" + s.ad); if (si != null) PlayerPrefs.SetString("inen:" + s.ad, si); else PlayerPrefs.DeleteKey("inen:" + s.ad); } s.arac.saglamTeker = true; Araba b = Ekle(new Araba { ad = s.ad, a = s.arac, g = g, ses = s.model.ses }); yarimKare = 40; if (ek) { YerineKoy(b); return; }
                 Degistir(b); Isinla(konum); Modlar.Aktif = s.ad;
                 ui.ModMesaj(s.ad + (s.guncel ? " güncellendi" : " hazır") + (s.model.ses != null ? " (kendi motor sesiyle)." : ".") + (s.uyari != "" ? "  " + s.uyari : ""), false); Resources.UnloadUnusedAssets();
             }

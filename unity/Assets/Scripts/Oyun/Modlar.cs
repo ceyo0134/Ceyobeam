@@ -64,7 +64,7 @@ namespace Ceyobeam
             }) { IsBackground = true, Name = "ModYukle" }.Start();
             return s;
         }
-        public static void Sil(string ad) { if (string.IsNullOrEmpty(ad)) return; foreach (string u in new[] { UZANTI, ".json" }) if (File.Exists(Yol(ad, u))) File.Delete(Yol(ad, u)); PlayerPrefs.DeleteKey("ayar:" + ad); if (Aktif == ad) Aktif = ""; }
+        public static void Sil(string ad) { if (string.IsNullOrEmpty(ad)) return; foreach (string u in new[] { UZANTI, ".json" }) if (File.Exists(Yol(ad, u))) File.Delete(Yol(ad, u)); PlayerPrefs.DeleteKey("ayar:" + ad); PlayerPrefs.DeleteKey("inen:" + ad); if (Aktif == ad) Aktif = ""; }
 
         // ---- paket
         public static string PaketYaz(AracAyar a)
