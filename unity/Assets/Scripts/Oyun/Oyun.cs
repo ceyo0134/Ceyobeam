@@ -35,6 +35,7 @@ namespace Ceyobeam
             ui = new GameObject("Arayuz").AddComponent<Arayuz>(); ui.Kur(this);
             Isinla(0); GrafikDegisti(Ayar.Grafik);
             is_ = new Thread(Isci) { IsBackground = true, Priority = System.Threading.ThreadPriority.AboveNormal, Name = "Fizik" }; is_.Start();
+            Invoke("Cubuk", 1); Invoke("Cubuk", 4);
             Debug.Log("CEYOBEAM_HAZIR " + SystemInfo.graphicsDeviceName + " " + Screen.width + "x" + Screen.height);
         }
 
@@ -65,6 +66,7 @@ namespace Ceyobeam
         }
         void Bekle() { if (calisiyor) { bitti.WaitOne(); calisiyor = false; if (hata != null) { Debug.LogException(hata); hata = null; arac.Sifirla(arac.merkez, 0); } } }
         void OnDestroy() { Bekle(); son = true; git.Set(); }
+        void Cubuk() { Ayar.TamEkran(); }
         void OnApplicationFocus(bool v) { if (v) Ayar.TamEkran(); }
         void OnApplicationPause(bool d) { if (d && ui != null && !duraklat && bot == null) ui.Menu(true); }
 

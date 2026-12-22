@@ -19,18 +19,20 @@ Shader "Ceyobeam/Arac"
         #pragma target 3.5
         #include "AracEsnek.cginc"
         sampler2D _MainTex; fixed4 _Color, _Ic, _Isima; half _Metal, _Puruz, _Boya;
-        struct Input { float2 dk; float hasar; float kirik; float3 ilk; float yuz : VFACE; };
+        struct Input { float2 dk; float hasar; float kirik; float3 ilk; float yon; };
         void vert(inout appdata_esnek v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
             o.dk = v.texcoord.xy; o.ilk = v.vertex.xyz;
             float d = Esnet(v.vertex.xyz, v.normal, v.texcoord1, v.texcoord2);
+            // VFACE bazi telefon suruculerinde ters: yon bilgisini normalden kendimiz buluyoruz
+            float3 wp = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz, wn = mul((float3x3)unity_ObjectToWorld, v.normal); o.yon = dot(wn, normalize(_WorldSpaceCameraPos - wp));
             o.hasar = d; o.kirik = _Durum[(int)(v.texcoord.z + .5)];
         }
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
             fixed4 c = tex2D(_MainTex, IN.dk) * _Color;
-            half arka = IN.yuz > 0 ? 0 : 1;
+            half arka = saturate(-IN.yon * 9 - .9);
             // boyasi sokulen yerler: ezilmenin yogun oldugu noktalarda sac gorunur
             float3 q = IN.ilk * 31; half g = sin(q.x + 3 * sin(q.y * .7)) * sin(q.z * 1.3 + 2 * sin(q.x * .5)) * .5 + .5;
             half soy = _Boya * smoothstep(.55, .75, g * saturate(IN.hasar * 9)) ;
