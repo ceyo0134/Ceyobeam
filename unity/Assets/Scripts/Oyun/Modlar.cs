@@ -12,7 +12,7 @@ namespace Ceyobeam
     public static class Modlar
     {
         public const string BAVARA = "Bavara M Sport"; const string UZANTI = ".cybem";
-        public class Is { public string ad; public ModOku model; public Arac arac; public AracAyar ozgun; public string hata, uyari; public bool yeni; public volatile bool bitti; }
+        public class Is { public string ad; public ModOku model; public Arac arac; public AracAyar ozgun; public string hata, uyari; public bool yeni, guncel; public volatile bool bitti; }
 
         static string Klasor { get { string k = Path.Combine(Application.persistentDataPath, "modlar"); Directory.CreateDirectory(k); return k; } }
         static string Yol(string ad, string uz = UZANTI) { return Path.Combine(Klasor, ad + uz); }
@@ -40,14 +40,15 @@ namespace Ceyobeam
         public static string AdBul(string dosya)
         {
             int i = dosya.LastIndexOf(UZANTI, StringComparison.OrdinalIgnoreCase); if (i <= 0 || dosya.Length - i > UZANTI.Length + 8) throw new ModHata("\"" + dosya + "\" bir .cybem dosyası değil. Yalnızca .cybem yüklenir.");
-            StringBuilder b = new StringBuilder(); foreach (char c in dosya.Substring(0, i)) if (char.IsLetterOrDigit(c) || c == ' ' || c == '_' || c == '-' || c == '(' || c == ')') b.Append(c); string s = b.ToString().Trim(); if (s.Length > 24) s = s.Substring(0, 24).Trim(); return s == "" ? "mod" : s;
+            StringBuilder b = new StringBuilder(); foreach (char c in dosya.Substring(0, i)) if (char.IsLetterOrDigit(c) || c == ' ' || c == '_' || c == '-' || c == '(' || c == ')') b.Append(c); string s = System.Text.RegularExpressions.Regex.Replace(b.ToString().Trim(), @"(\s*\(\d+\))+$", "");   // telefon ikinci indirmeye "(1)" ekler: ayni araba sayilir
+            if (s.Length > 24) s = s.Substring(0, 24).Trim(); if (s == "") s = "mod"; foreach (string v in Liste()) if (string.Equals(v, s, StringComparison.OrdinalIgnoreCase)) return v; return s;   // ayni isim: var olan arabanin ustune
         }
 
         static byte[] sablon;
         /// <summary>Modeli ayri is parcaciginda okur ve iskeletini kurar. gelen: yeni secilen dosyanin yolu (yoksa kayitli mod).</summary>
         public static Is Yukle(string ad, string gelen = null)
         {
-            Is s = new Is { ad = ad, yeni = gelen != null }; if (sablon == null) sablon = Resources.Load<TextAsset>("bavara").bytes; string yol = gelen ?? Yol(ad), kalici = Yol(ad), js = Yol(ad, ".json");
+            Is s = new Is { ad = ad, yeni = gelen != null, guncel = gelen != null && Var(ad) }; if (sablon == null) sablon = Resources.Load<TextAsset>("bavara").bytes; string yol = gelen ?? Yol(ad), kalici = Yol(ad), js = Yol(ad, ".json");
             new Thread(() =>
             {
                 try
@@ -70,7 +71,7 @@ namespace Ceyobeam
         {
             List<KeyValuePair<string, byte[]>> l = new List<KeyValuePair<string, byte[]>>();
             l.Add(new KeyValuePair<string, byte[]>("README.md", Resources.Load<TextAsset>("Mod/readme").bytes)); l.Add(new KeyValuePair<string, byte[]>("ayarlar.json", new UTF8Encoding(false).GetBytes(a.Yaz())));
-            l.Add(new KeyValuePair<string, byte[]>("kontrol.py", Resources.Load<TextAsset>("Mod/kontrol").bytes)); l.Add(new KeyValuePair<string, byte[]>("ornek_araba.cybem", Resources.Load<TextAsset>("Mod/ornek").bytes));
+            l.Add(new KeyValuePair<string, byte[]>("kontrol.py", Resources.Load<TextAsset>("Mod/kontrol").bytes)); l.Add(new KeyValuePair<string, byte[]>("bol.py", Resources.Load<TextAsset>("Mod/bol").bytes)); l.Add(new KeyValuePair<string, byte[]>("ornek_araba.cybem", Resources.Load<TextAsset>("Mod/ornek").bytes));
             string y = Path.Combine(Application.temporaryCachePath, "ceyobeam_mod.zip"); File.WriteAllBytes(y, Paket.Zip(l, DateTime.Now)); return y;
         }
 

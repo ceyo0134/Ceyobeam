@@ -1,0 +1,41 @@
+CEYOBEAM LİSANSI
+Telif hakkı (c) 2026 ceyo0134. Tüm hakları saklıdır.
+
+1. OYUN
+   Ceyobeam oyunu (oyunun kendisi, APK, harita, arayüz, görseller, sesler, isim ve
+   aşağıdaki fizik kodu dışındaki bütün kodlar) izinsiz kopyalanamaz, yeniden
+   yayımlanamaz, satılamaz, değiştirilip başka bir oyun olarak dağıtılamaz.
+
+2. FİZİK KODU
+   Fizik kodu: "unity/Assets/Scripts/Cekirdek" klasörü ve "physics3d.py".
+   a) Fizik kodunu kendi projende kullanabilirsin, ancak yalnızca TAMAMEN
+      DEĞİŞTİREREK: kod baştan sona yeniden düzenlenmiş ve kendi çalışmana
+      dönüştürülmüş olmalıdır.
+   b) Fizik kodu olduğu gibi ya da küçük değişikliklerle (isim, renk, sayı, yorum
+      değiştirmek gibi) kullanılamaz, dağıtılamaz, satılamaz.
+
+3. SERBEST OLANLAR
+   Oyunu kişisel olarak indirip oynamak, kodu okuyup öğrenmek, oyun videosu
+   çekmek ve oyun için .cybem modu yapıp paylaşmak serbesttir. MODLAR menüsünden
+   kaydedilen mod paketi bu amaçla kullanılabilir.
+
+4. BAŞKALARINA AİT PARÇALAR
+   Bu lisans aşağıdakileri kapsamaz; onlar kendi lisansına tabidir:
+   - Araç modeli: BMW M3 (G80), alex20010804, Sketchfab, CC BY 4.0
+     (https://creativecommons.org/licenses/by/4.0/). Parçalara bölünüp
+     değiştirilmiştir.
+   - Unity motoru ve paketleri: Unity Technologies.
+
+5. İZİN
+   Bunların dışındaki her kullanım için ceyo0134'ten yazılı izin alınmalıdır.
+
+6. GARANTİ YOKTUR
+   Oyun ve kod olduğu gibi sunulur. Kullanımdan doğan zarardan ceyo0134 sorumlu
+   değildir.
+
+---
+English summary (the Turkish text above prevails): the game may not be copied,
+republished, sold or re-released. The physics code may be used only after being
+completely reworked into your own work; using it as is or with minor edits is not
+allowed. The car model is by alex20010804, CC BY 4.0. Making and sharing .cybem
+mods is allowed.

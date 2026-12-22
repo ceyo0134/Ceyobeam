@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Ceyobeam mod denetimi:  python kontrol.py araba.cybem [motor.wav [devir]]
 Basit isim hatalarini duzeltir ve dosyayi yeniden yazar. HATA yazarsa oyun dosyayi acmaz."""
-import json, os, re, struct, sys, wave
+import json, math, os, re, struct, sys, wave
 
 ES = [('ayna', 'ayna aynasi mirror'), ('ic_mekan', 'icmekan interior'), ('far', 'far fari headlight'), ('stop', 'stop stopu taillight'), ('cam', 'cam cami glass window windshield'),
       ('kaput', 'kaput kaputu hood bonnet'), ('bagaj', 'bagaj bagaji trunk'), ('tampon', 'tampon tamponu bumper'), ('kapi', 'kapi kapisi door'), ('camurluk', 'camurluk camurlugu fender'),
@@ -63,7 +63,7 @@ def ses_oku(yol):
     d = open(yol, 'rb').read(); print('Motor sesi: %.1f sn, %d Hz' % (n / hz, hz)); return d
 
 
-def denetle(yol, ses=None, devir=None):
+def denetle(yol, ses=None, devir=None, eksik_tamam=False):
     d = open(yol, 'rb').read()
     if d[:2] == b'PK': return hata.append('Bu bir zip. Icindeki .cybem dosyasini ver.')
     if d[:4] != b'glTF' or struct.unpack_from('<I', d, 4)[0] != 2: return hata.append('Dosyanin ici GLB (glTF 2.0) degil. GLB olarak kaydet, uzantisini .cybem yap.')
@@ -82,7 +82,7 @@ def denetle(yol, ses=None, devir=None):
     if any('uri' in b for b in g.get('buffers', [])): hata.append('Model verisi baska dosyada. Hepsi tek GLB icinde olsun.')
     if any('bufferView' not in i and not i.get('uri', '').startswith('data:') for i in g.get('images', [])): hata.append('Doku dosyanin icinde degil. Dokulari GLB icine gom.')
     nodes, meshes, acc = g.get('nodes', []), g.get('meshes', []), g.get('accessors', [])
-    kutu, ucgen, gorulen, tanimsiz = {}, 0, set(), []
+    kutu, ucgen, gorulen, tanimsiz, ag = {}, 0, set(), [], []
 
     def gez(i, ust, parca):
         nonlocal ucgen, degisti
@@ -97,6 +97,7 @@ def denetle(yol, ses=None, devir=None):
             p = parca or 'govde'; gorulen.add(p); b = kutu.setdefault(p, [[1e18] * 3, [-1e18] * 3])
             for pr in meshes[n['mesh']].get('primitives', []):
                 a = acc[pr['attributes']['POSITION']]; ucgen += (acc[pr['indices']]['count'] if 'indices' in pr else a['count']) // 3
+                ag.append((p, a, m))
                 if 'KHR_draco_mesh_compression' in pr.get('extensions', {}): hata.append('Sikistirilmis model (Draco). Sikistirmasiz kaydet.')
                 lo, hi = a.get('min'), a.get('max')
                 if not lo or not hi: continue
@@ -132,6 +133,27 @@ def denetle(yol, ses=None, devir=None):
             s = [(m[TEKER[i]][e] - m[TEKER[i + 1]][e]) * k for i in (0, 2)]
             if s[0] * s[1] <= 0: hata.append('Teker isimleri karismis: sol ve sag tekerler dogru yerde degil.')
             elif s[0] < 0: uyari.append('Sol ve sag ters gorunuyor (oyun duzeltir).')
+    # yarim is birakma denetimleri
+    bek = [p for p in ('kaput', 'bagaj', 'tampon_on', 'tampon_arka', 'kapi_sol_on', 'kapi_sag_on', 'cam_on') if p not in gorulen]
+    if len(bek) >= 3 and not eksik_tamam: hata.append('Araba bolunmemis, su parcalar ayri degil: %s. bol.py kullan. (Arabada gercekten yoksa --eksik-tamam)' % ', '.join(bek))
+    if all(t in kutu for t in TEKER) and not any('Sikistirilmis' in h for h in hata):
+        ort = {p: [(x + y) / 2 for x, y in zip(*kutu[p])] for p in kutu}; o0 = [sum(ort[t][j] for t in TEKER) / 4 for j in range(3)]; yon = [(ort[TEKER[0]][j] + ort[TEKER[1]][j] - ort[TEKER[2]][j] - ort[TEKER[3]][j]) / 2 for j in range(3)]
+        def yer(p): return sum((ort[p][j] - o0[j]) * yon[j] for j in range(3))
+        t = [yer(p) for p in ort if p in ('kaput', 'tampon_on', 'cam_on') or p.startswith('far')] + [-yer(p) for p in ort if p in ('bagaj', 'tampon_arka') or p.startswith('stop')]
+        if t and sum(x < 0 for x in t) > len(t) / 2: hata.append('Araba TERS: on parcalar arka tekerlerin tarafinda. bol.py icin --on yonunu degistir ya da on/arka isimlerini duzelt.')
+        j0 = max((0, 2), key=lambda j: abs(yon[j])); e = 2 - j0; adet = dict.fromkeys(TEKER, 0); disa = dict.fromkeys(TEKER, 0)
+        for p, a, m in ag:
+            if p.startswith('fren') or p == 'ic_mekan' or 'bufferView' not in a or a['componentType'] != 5126: continue
+            v = g['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); s = v.get('byteStride', 0) or 12
+            if p in adet: adet[p] += a['count']; continue
+            for i in range(a['count']):
+                q = struct.unpack_from('<3f', bn, o + i * s); w = [m[j] * q[0] + m[4 + j] * q[1] + m[8 + j] * q[2] + m[12 + j] for j in range(3)]
+                for t in TEKER:
+                    lo, hi = kutu[t]
+                    if lo[e] <= w[e] <= hi[e] and (w[e] - ort[t][e]) * (ort[t][e] - o0[e]) >= 0:
+                        if math.hypot(w[1] - ort[t][1], w[j0] - ort[t][j0]) < .37 * (hi[1] - lo[1]): disa[t] += 1
+        for t in TEKER:
+            if disa[t] > max(40, .3 * adet[t]): hata.append(t + ' yarim: jant (ya da lastik) baska parcada kalmis. Lastik ve jant birlikte %s olmali. bol.py kullan.' % t)
     if ses:
         w = ses_oku(ses)
         if w:
@@ -158,11 +180,16 @@ def denetle(yol, ses=None, devir=None):
         print('Yazildi: ' + cik)
 
 
-if __name__ == '__main__':
-    if len(sys.argv) < 2: sys.exit('kullanim: python kontrol.py araba.cybem [motor.wav [devir]]')
-    try: denetle(sys.argv[1], *sys.argv[2:3], devir=float(sys.argv[3]) if len(sys.argv) > 3 else None)
-    except (OSError, KeyError, IndexError, ValueError, struct.error) as e: hata.append('Dosya bozuk: %r' % e)
+def sonuc():
     for x in duzelt: print('DUZELTILDI: ' + x)
     for x in uyari: print('UYARI: ' + x)
     for x in hata: print('HATA: ' + x)
-    print('SONUC: ' + ('HATA VAR, duzelt ve tekrar calistir' if hata else 'TAMAM')); sys.exit(1 if hata else 0)
+    print('SONUC: ' + ('HATA VAR, duzelt ve tekrar calistir' if hata else 'TAMAM')); return 1 if hata else 0
+
+
+if __name__ == '__main__':
+    et = '--eksik-tamam' in sys.argv; sys.argv = [x for x in sys.argv if x != '--eksik-tamam']
+    if len(sys.argv) < 2: sys.exit('kullanim: python kontrol.py araba.cybem [motor.wav [devir]]')
+    try: denetle(sys.argv[1], *sys.argv[2:3], devir=float(sys.argv[3]) if len(sys.argv) > 3 else None, eksik_tamam=et)
+    except (OSError, KeyError, IndexError, ValueError, struct.error) as e: hata.append('Dosya bozuk: %r' % e)
+    sys.exit(sonuc())

@@ -82,8 +82,8 @@ namespace Ceyobeam
             try
             {
                 g = new GameObject(s.ad).AddComponent<AracGorsel>(); g.Kur(s.arac, s.model);
-                if (s.yeni) PlayerPrefs.DeleteKey("ayar:" + s.ad); Destroy(gorsel.gameObject); gorsel = g; arac = s.arac; arac.zemin = sehir; arac.cisimler = sehir.cisimler; aracAd = s.ad; ses.MotorSesi(s.model.ses); ayar = Modlar.AyarAl(s.ad); arac.AyarUygula(ayar); Isinla(konum); Modlar.Aktif = s.ad; yarimKare = 40;
-                ui.ModMesaj(s.ad + " hazır" + (s.model.ses != null ? " (kendi motor sesiyle)." : ".") + (s.uyari != "" ? "  " + s.uyari : ""), false); Resources.UnloadUnusedAssets();
+                if (s.yeni && !s.guncel) PlayerPrefs.DeleteKey("ayar:" + s.ad); Destroy(gorsel.gameObject); gorsel = g; arac = s.arac; arac.zemin = sehir; arac.cisimler = sehir.cisimler; aracAd = s.ad; ses.MotorSesi(s.model.ses); ayar = Modlar.AyarAl(s.ad); arac.AyarUygula(ayar); Isinla(konum); Modlar.Aktif = s.ad; yarimKare = 40;
+                ui.ModMesaj(s.ad + (s.guncel ? " güncellendi" : " hazır") + (s.model.ses != null ? " (kendi motor sesiyle)." : ".") + (s.uyari != "" ? "  " + s.uyari : ""), false); Resources.UnloadUnusedAssets();
             }
             catch (Exception e) { Debug.LogWarning("mod gorseli: " + e); if (g != null && g != gorsel) Destroy(g.gameObject); Modlar.Yarim = ""; ui.ModMesaj("Mod çizilemedi: " + e.Message, true); }
         }

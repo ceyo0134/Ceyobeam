@@ -90,7 +90,11 @@ namespace Ceyobeam
             Baslik(p, 580, -258, "DİREKSİYON"); Ikili(p, -294, "egim", "Telefonu eğ", "Düğmeler", () => Ayar.Egim, v => Ayar.Egim = v);
             Baslik(p, 580, -376, "SES"); Ikili(p, -412, "ses", "Açık", "Kapalı", () => Ayar.Ses, v => Ayar.Ses = v);
             D("onar", p, ul, new Vector2(580, -506), new Vector2(263, 60), kutu, "Haritayı onar", 22, () => { o.HaritaOnar(); Menu(false); }, true); D("tamir", p, ul, new Vector2(853, -506), new Vector2(263, 60), kutu, "Aracı tamir et", 22, () => { o.Sifirla(); Menu(false); }, true);
+            D("yapimcilar", p, ul, new Vector2(580, -578), new Vector2(536, 50), kutu, "YAPIMCILAR", 20, () => YapimciAc(true), true);
+            RectTransform y = yapS = Kutu("yapimciSayfa", menu, Vector2.one * .5f, Vector2.zero, new Vector2(1120, 640)); RectTransform yb = Kutu("baslik", y, new Vector2(.5f, .5f), new Vector2(0, 90), new Vector2(900, 60)); Yazi(yb, "YAPIMCILAR", 34, TextAnchor.MiddleCenter, new Color(.68f, .75f, .84f));
+            RectTransform ya = Kutu("ad", y, new Vector2(.5f, .5f), Vector2.zero, new Vector2(900, 110)); Yazi(ya, "ceyo0134", 78, TextAnchor.MiddleCenter, Color.white); D("yapimciGeri", y, new Vector2(.5f, .5f), new Vector2(0, -130), new Vector2(240, 66), kutu, "GERİ", 25, () => YapimciAc(false), true).c = VUR; y.gameObject.SetActive(false);
         }
+        RectTransform yapS; void YapimciAc(bool ac) { ana.gameObject.SetActive(!ac); yapS.gameObject.SetActive(ac); }
         void Baslik(RectTransform p, float x, float y, string s) { RectTransform r = Kutu("b", p, new Vector2(0, 1), new Vector2(x + 4, y), new Vector2(500, 30)); Yazi(r, s, 18, TextAnchor.MiddleLeft, new Color(.68f, .75f, .84f)); }
         void Ikili(RectTransform p, float y, string ad, string a, string b, Func<bool> al, Action<bool> ver)
         { D(ad + "1", p, new Vector2(0, 1), new Vector2(580, y), new Vector2(263, 64), kutu, a, 23, () => ver(true), true, () => al()); D(ad + "0", p, new Vector2(0, 1), new Vector2(853, y), new Vector2(263, 64), kutu, b, 23, () => ver(false), true, () => !al()); }
@@ -131,7 +135,7 @@ namespace Ceyobeam
         public void ModMesaj(string s, bool hata) { if (mesajT == null) return; mesajT.text = s; mesajT.color = hata ? new Color(1, .45f, .35f) : new Color(.75f, .95f, .78f); ModYenile(); if (!MenuAcik) Bildir(s); }
 
         bool ilk = true;
-        public void Menu(bool ac) { if (modS != null) { if (!ac) AyarKaydet(); modS.gameObject.SetActive(false); ana.gameObject.SetActive(true); ModYenile(); } menu.gameObject.SetActive(ac); hud.gameObject.SetActive(!ac); o.duraklat = ac; foreach (Dugme d in dugmeler) d.basili = false; parmak.Clear(); gz = fr = dr = 0; if (!ac && ilk) { ilk = false; Bildir("Kamerayı çevirmek için boş alana dokunup sürükle"); } }
+        public void Menu(bool ac) { if (modS != null) { if (!ac) AyarKaydet(); modS.gameObject.SetActive(false); yapS.gameObject.SetActive(false); ana.gameObject.SetActive(true); ModYenile(); } menu.gameObject.SetActive(ac); hud.gameObject.SetActive(!ac); o.duraklat = ac; foreach (Dugme d in dugmeler) d.basili = false; parmak.Clear(); gz = fr = dr = 0; if (!ac && ilk) { ilk = false; Bildir("Kamerayı çevirmek için boş alana dokunup sürükle"); } }
         public void Bildir(string s) { bilgi.Add(s); if (bilgi.Count > 3) bilgi.RemoveAt(0); bilgiT.text = string.Join("\n", bilgi.ToArray()); bilgiS = 2.6f; }
 
         Rect guv; int sw, sh;
