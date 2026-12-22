@@ -29,7 +29,7 @@ public static class Derleme
         PlayerSettings.Android.targetArchitectures = emulator ? AndroidArchitecture.X86_64 : AndroidArchitecture.ARM64; PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)26;
         PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
         PlayerSettings.SetMobileMTRendering(NamedBuildTarget.Android, true); PlayerSettings.Android.startInFullscreen = true; PlayerSettings.stripEngineCode = true;
-        PlayerSettings.SplashScreen.backgroundColor = new Color(.03f, .04f, .06f); PlayerSettings.Android.useCustomKeystore = false; PlayerSettings.accelerometerFrequency = 60;
+        PlayerSettings.SplashScreen.backgroundColor = new Color(.03f, .04f, .06f); PlayerSettings.Android.useCustomKeystore = true; PlayerSettings.Android.keystoreName = Path.GetFullPath("Araclar/deneme.keystore"); PlayerSettings.Android.keystorePass = "android"; PlayerSettings.Android.keyaliasName = "androiddebugkey"; PlayerSettings.Android.keyaliasPass = "android";   // yalnizca elden dagitilan deneme surumleri; Play Store icin ayri, gizli anahtar kullanilmali PlayerSettings.accelerometerFrequency = 60;
         // calisirken degistirilen sis ve golge secenekleri derlemede kalsin
         SerializedObject gs = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]);
         Ata(gs, "m_FogStripping", 1); Ata(gs, "m_FogKeepLinear", 1); Ata(gs, "m_FogKeepExp", 0); Ata(gs, "m_FogKeepExp2", 0); gs.ApplyModifiedPropertiesWithoutUndo();

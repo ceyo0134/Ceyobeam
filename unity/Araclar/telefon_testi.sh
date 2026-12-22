@@ -10,12 +10,14 @@ for i in $(seq 1 12); do sleep 15; cek acilis; adb logcat -d -s Unity | grep -q 
 S=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); A=${S%x*}; B=${S#*x}; W=$((A>B?A:B)); H=$((A>B?B:A)); echo "ekran $W x $H"
 # oransal yerler (720 yukseklik olcegi)
 X() { echo $((W/2 + ($1)*H/720)); }; Y() { echo $((($1)*H/720)); }; XR() { echo $((W - ($1)*H/720)); }
-sleep 5; cek 1_menu; adb shell input tap $(X -310) $(Y 209); sleep 8; cek 2_oyun
-adb shell input swipe $(XR 109) $(Y 580) $(XR 109) $(Y 580) 14000; cek 3_gaz
-adb shell input swipe $((117*H/720)) $(Y 600) $((117*H/720)) $(Y 600) 5000; cek 4_sol
-adb shell input tap $(XR 84) $(Y 123); sleep 4; cek 5_kamera
-adb shell input tap $(XR 214) $(Y 51); sleep 4; cek 6_sifirla
-adb shell input tap $(XR 84) $(Y 51); sleep 4; cek 7_menu
+sleep 20; cek 1_menu
+son() { adb logcat -d -s Unity | grep 'CEYOBEAM durum' | tail -1; }
+for i in 1 2 3 4 5 6; do adb shell input swipe $(X -310) $(Y 230) $(X -310) $(Y 230) 700; sleep 10; son | grep -q 'menu=False' && break; done; cek 2_oyun; son
+adb shell input swipe $(XR 109) $(Y 580) $(XR 109) $(Y 580) 40000; cek 3_gaz; son
+adb shell input swipe $((117*H/720)) $(Y 600) $((117*H/720)) $(Y 600) 9000; cek 4_sol
+adb shell input swipe $(XR 84) $(Y 123) $(XR 84) $(Y 123) 700; sleep 8; cek 5_kamera; son
+adb shell input swipe $(XR 214) $(Y 51) $(XR 214) $(Y 51) 700; sleep 8; cek 6_sifirla
+adb shell input swipe $(XR 84) $(Y 51) $(XR 84) $(Y 51) 700; sleep 8; cek 7_menu
 adb logcat -d -s Unity | grep "CEYOBEAM durum" | cut -c 60- > $O/durum.txt; tail -40 $O/durum.txt
 adb logcat -d -s Unity ActivityManager AndroidRuntime libc DEBUG > $O/logcat.txt; adb logcat -d -b crash > $O/cokme.txt; grep -E 'Exception|FATAL|SIG|CEYOBEAM' $O/logcat.txt | head -30
 grep -q "menu=False" $O/durum.txt && echo "DOKUNMA: MENU GECILDI" || { echo "DOKUNMA: CALISMADI"; HATA=1; }
