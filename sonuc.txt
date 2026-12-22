@@ -1,0 +1,37 @@
+GECTI  varsayilan grafik Dusuk
+GECTI  menuden SUR
+GECTI  durus  (v 0.004)
+GECTI  hizlanma 5 sn  (100 km/s)
+GECTI  fren  (durma mesafesi 36 m)
+GECTI  geri vites  (-20.7 km/s)
+GECTI  saga donus  (yaw 0.54)
+GECTI  sola donus  (yaw -0.73)
+GECTI  el freni savurma  (kayma acisi -97)
+GECTI  kamera Takip
+GECTI  kamera Uzak
+GECTI  kamera Kaput
+GECTI  kamera Sürücü
+GECTI  kamera Serbest
+GECTI  kamera Yol Kenarı
+GECTI  duvar 30 km/s  (hasar %6)
+GECTI  duvar 60 km/s  (hasar %18 acik1 kopuk2)
+GECTI  duvar 90 km/s  (hasar %25 acik1 kopuk2 acik7 acik11)
+GECTI  duvar 130 km/s  (hasar %70 acik1 kopuk2 acik5 acik6 acik7 kopuk8 kopuk11 acik12 teker0)
+GECTI  ofset 90  (hasar %24 acik1 kopuk2 acik7 acik8 acik11)
+GECTI  direk 70  (hasar %21 acik1 kopuk2)
+GECTI  takla  (hasar %21 acik1 teker3)
+GECTI  cevir dugmesi
+GECTI  kopruden atlama  (hasar %68 acik1 kopuk2 acik5 acik6 acik7 kopuk8 kopuk9 kopuk10 kopuk11 acik12)
+GECTI  variller savruldu  (13 esya)
+GECTI  arazi  (x 554 y 1.2)
+GECTI  agir cekim
+GECTI  normal hiz
+GECTI  sifirlama tamir eder
+GECTI  harita onarildi
+GECTI  grafik menusu Düşük
+GECTI  grafik menusu Orta
+GECTI  grafik menusu Yüksek
+GECTI  rastgele surus kararli  (hasar %16 acik1 kopuk2)
+GECTI  konsol hatasiz  (0 hata)
+fizik 13.55 ms/kare
+SONUC: BASARILI
