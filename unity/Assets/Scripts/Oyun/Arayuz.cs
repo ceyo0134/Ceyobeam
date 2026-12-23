@@ -193,13 +193,42 @@ namespace Ceyobeam
             D("onAz", onDis, ul, new Vector2(670, -284), new Vector2(100, 66), kutu, "–", 32, () => { odaKisi = Mathf.Max(2, odaKisi - 1); OnlineCiz(); }, true);
             RectTransform kr = Kutu("kisi", onDis, ul, new Vector2(776, -284), new Vector2(234, 66)); onKisiT = Yazi(kr, "", 24, TextAnchor.MiddleCenter, Color.white);
             D("onCok", onDis, ul, new Vector2(1016, -284), new Vector2(100, 66), kutu, "+", 32, () => { odaKisi = Mathf.Min(Oda.ENCOK, odaKisi + 1); OnlineCiz(); }, true);
-            D("onKur", onDis, ul, new Vector2(670, -372), new Vector2(446, 90), kutu, "ODA KUR", 30, () => o.online.OdaKur(odaAdV == "" ? "Ceyobeam odası" : odaAdV, odaSifreV, odaKisi), true).c = VUR;
+            D("onKur", onDis, ul, new Vector2(670, -372), new Vector2(446, 90), kutu, "ODA KUR", 30, () => o.online.OdaKur(odaAdV == "" ? "Ceyobeam odası" : odaAdV, odaSifreV, odaKisi, OdaSecilen()), true).c = VUR;
+            onModD = D("onMod", onDis, ul, new Vector2(670, -470), new Vector2(446, 66), kutu, "", 22, OdaSecAc, true); OdaSecKur();
             onIc = Kutu("ic", p, ul, Vector2.zero, new Vector2(1120, 540));
             RectTransform br = Kutu("bilgi", onIc, ul, new Vector2(0, -130), new Vector2(1116, 170)); onOdaBilgi = Yazi(br, "", 44, TextAnchor.MiddleCenter, new Color(1, .72f, .45f));
             D("onSur", onIc, ul, new Vector2(140, -340), new Vector2(400, 90), kutu, "SÜR", 36, () => Menu(false), true).c = VUR;
             D("onAyril", onIc, ul, new Vector2(580, -340), new Vector2(400, 90), kutu, "ODADAN ÇIK", 28, () => o.online.Ayril(), true);
             RectTransform mr = Kutu("mesaj", p, ul, new Vector2(4, -545), new Vector2(1112, 94)); onM = Yazi(mr, "", 22, TextAnchor.MiddleCenter, Color.white, false); onM.horizontalOverflow = HorizontalWrapMode.Wrap;
             o.online.degisti = OnlineCiz; onS.gameObject.SetActive(false);
+        }
+        // ---- oda arabalari: GitHub'daki modlardan secilenler odaya girenlerin listesine gecici gelir
+        const int ODA_MOD_EN = 20; RectTransform odaS; Text odaSM, odaSN; Dugme onModD; readonly Dugme[] odaSatir = new Dugme[6]; int odaSayfa; readonly HashSet<string> odaSecim = new HashSet<string>();
+        ModIndir.Mod OdaMod(int i) { int n = odaSayfa * 6 + i; return n < indir.liste.Count ? indir.liste[n] : null; }
+        string OdaSecilen() { return string.Join(",", new List<string>(odaSecim).ToArray()); }
+        void OdaSecKur()
+        {
+            RectTransform p = odaS = Kutu("odaArac", menu, Vector2.one * .5f, Vector2.zero, new Vector2(1120, 640)); Vector2 ul = new Vector2(0, 1); RectTransform bs = Kutu("baslik", p, ul, new Vector2(0, 4), new Vector2(620, 70)); Yazi(bs, "ODA ARABALARI", 46, TextAnchor.MiddleLeft, Color.white);
+            D("odaTamam", p, ul, new Vector2(956, -4), new Vector2(160, 62), kutu, "TAMAM", 25, () => { odaS.gameObject.SetActive(false); onS.gameObject.SetActive(true); OnlineCiz(); }, true).c = VUR;
+            for (int i = 0; i < 6; i++) { int k = i; odaSatir[i] = D("odaMod" + i, p, ul, new Vector2(0, -90 - i * 70), new Vector2(1116, 62), kutu, "", 23, () => OdaSec(k), true, () => { ModIndir.Mod m = OdaMod(k); return m != null && odaSecim.Contains(m.sha); }); }
+            D("odaOnce", p, ul, new Vector2(0, -522), new Vector2(96, 54), kutu, "<", 26, () => { odaSayfa = Mathf.Max(0, odaSayfa - 1); OdaSecCiz(); }, true); RectTransform sr = Kutu("sayfa", p, ul, new Vector2(100, -522), new Vector2(120, 54)); odaSN = Yazi(sr, "", 20, TextAnchor.MiddleCenter, Color.white, false); D("odaSonra", p, ul, new Vector2(224, -522), new Vector2(96, 54), kutu, ">", 26, () => { odaSayfa++; OdaSecCiz(); }, true);
+            RectTransform mr = Kutu("mesaj", p, ul, new Vector2(340, -522), new Vector2(776, 90)); odaSM = Yazi(mr, "", 20, TextAnchor.MiddleLeft, Color.white, false); odaSM.horizontalOverflow = HorizontalWrapMode.Wrap; odaS.gameObject.SetActive(false);
+        }
+        void OdaSecAc() { onS.gameObject.SetActive(false); odaS.gameObject.SetActive(true); indir.Yenile(true); OdaSecCiz(); }
+        void OdaSec(int i)
+        {
+            ModIndir.Mod m = OdaMod(i); if (m == null) return;
+            if (!odaSecim.Remove(m.sha)) { if (odaSecim.Count >= ODA_MOD_EN) { odaSM.text = "En çok " + ODA_MOD_EN + " araba seçebilirsin."; return; } odaSecim.Add(m.sha); }
+            OdaSecCiz();
+        }
+        void OdaSecCiz()
+        {
+            if (odaS == null || !odaS.gameObject.activeSelf) return;
+            if (!indir.yukleniyor && !indir.hata && indir.liste.Count > 0) odaSecim.RemoveWhere(x => !indir.liste.Exists(m => m.sha == x));      // sitede yenilenen ya da silinen mod
+            odaSayfa = Mathf.Clamp(odaSayfa, 0, Mathf.Max(0, (indir.liste.Count - 1) / 6)); odaSN.text = (odaSayfa + 1) + " / " + (Mathf.Max(0, indir.liste.Count - 1) / 6 + 1);
+            long boy = 0; foreach (ModIndir.Mod m in indir.liste) if (odaSecim.Contains(m.sha) && !Modlar.Kurulu(m.yerel)) boy += m.boyut;
+            for (int i = 0; i < 6; i++) { ModIndir.Mod m = OdaMod(i); odaSatir[i].r.gameObject.SetActive(m != null); if (m != null) odaSatir[i].t.text = (odaSecim.Contains(m.sha) ? "SEÇİLİ   " : "") + Temiz(m.ad, 30) + "     " + (m.boyut / 1048576.0).ToString("0.0") + " MB     " + Temiz(m.yapan, 20); }
+            odaSM.text = indir.yukleniyor ? "Liste alınıyor..." : indir.hata ? indir.durum : odaSecim.Count + " araba seçili. Odaya girenler yaklaşık " + (boy >> 20) + " MB indirir.";
         }
         void OnlineAc() { AyarKaydet(); ana.gameObject.SetActive(false); onS.gameObject.SetActive(true); OnlineCiz(); if (!o.online.Acik) o.online.Listele(); }
         void Klavye(string ilkYazi, string baslik, int en, Action<string> bitti)
@@ -214,7 +243,7 @@ namespace Ceyobeam
         void OnlineCiz()
         {
             if (onS == null) return; Online n = o.online; onDis.gameObject.SetActive(!n.Acik); onIc.gameObject.SetActive(n.Acik);
-            onAdD.t.text = odaAdV == "" ? "Oda adı: dokun ve yaz" : "Oda adı: " + odaAdV; onSifreD.t.text = odaSifreV == "" ? "Şifre: yok (dokun)" : "Şifre: " + odaSifreV; onKisiT.text = odaKisi + " KİŞİ";
+            onModD.t.text = "ODA ARABALARI: " + (odaSecim.Count == 0 ? "seç (dokun)" : odaSecim.Count + " seçili"); onAdD.t.text = odaAdV == "" ? "Oda adı: dokun ve yaz" : "Oda adı: " + odaAdV; onSifreD.t.text = odaSifreV == "" ? "Şifre: yok (dokun)" : "Şifre: " + odaSifreV; onKisiT.text = odaKisi + " KİŞİ";
             onSayfa = Mathf.Clamp(onSayfa, 0, Mathf.Max(0, (n.odalar.Count - 1) / 5)); onSayfaT.text = (onSayfa + 1) + " / " + (Mathf.Max(0, n.odalar.Count - 1) / 5 + 1);
             for (int i = 0; i < 5; i++)
             {
@@ -235,7 +264,7 @@ namespace Ceyobeam
         class Kart { public Dugme d; public RawImage r; public Text ad, alt; } RectTransform indS; Text indM, indN; readonly Kart[] kart = new Kart[6]; int indSayfa; ModIndir indir;
         void IndirKur()
         {
-            indir = new GameObject("ModIndir").AddComponent<ModIndir>(); indir.degisti = () => { IndirCiz(true); GonderCiz(); }; RectTransform p = indS = Kutu("indir", menu, Vector2.one * .5f, Vector2.zero, new Vector2(1120, 640)); Vector2 ul = new Vector2(0, 1); RectTransform bs = Kutu("baslik", p, ul, new Vector2(0, 4), new Vector2(520, 70)); Yazi(bs, "MOD İNDİR", 52, TextAnchor.MiddleLeft, Color.white);
+            indir = new GameObject("ModIndir").AddComponent<ModIndir>(); indir.degisti = () => { IndirCiz(true); GonderCiz(); OdaSecCiz(); }; RectTransform p = indS = Kutu("indir", menu, Vector2.one * .5f, Vector2.zero, new Vector2(1120, 640)); Vector2 ul = new Vector2(0, 1); RectTransform bs = Kutu("baslik", p, ul, new Vector2(0, 4), new Vector2(520, 70)); Yazi(bs, "MOD İNDİR", 52, TextAnchor.MiddleLeft, Color.white);
             D("indGonder", p, ul, new Vector2(330, -4), new Vector2(220, 62), kutu, "MOD GÖNDER", 22, GonderAc, true);
             D("indSite", p, ul, new Vector2(560, -4), new Vector2(212, 62), kutu, "SİTEYİ AÇ", 22, () => Application.OpenURL(ModIndir.SITE), true); D("indYenile", p, ul, new Vector2(782, -4), new Vector2(164, 62), kutu, "YENİLE", 22, () => indir.Yenile(true), true); D("indGeri", p, ul, new Vector2(956, -4), new Vector2(160, 62), kutu, "GERİ", 25, () => { indS.gameObject.SetActive(false); modS.gameObject.SetActive(true); ModYenile(); }, true).c = VUR;
             for (int i = 0; i < 6; i++)
@@ -294,7 +323,7 @@ namespace Ceyobeam
         public void ModMesaj(string s, bool hata) { if (mesajT == null) return; mesajT.text = s; mesajT.color = hata ? new Color(1, .45f, .35f) : new Color(.75f, .95f, .78f); if (indS != null && indS.gameObject.activeInHierarchy) { indM.text = s; indM.color = mesajT.color; IndirCiz(false); } ModYenile(); if (!MenuAcik) Bildir(s); }
 
         bool ilk = true;
-        public void Menu(bool ac) { if (modS != null) { if (!ac) AyarKaydet(); modS.gameObject.SetActive(false); yapS.gameObject.SetActive(false); if (onS != null) { onS.gameObject.SetActive(false); kodKlavye = null; } if (koyS != null) koyS.gameObject.SetActive(false); if (indS != null) indS.gameObject.SetActive(false); if (gonS != null) { gonS.gameObject.SetActive(false); klavye = null; } ana.gameObject.SetActive(true); ModYenile(); } menu.gameObject.SetActive(ac); hud.gameObject.SetActive(!ac); o.duraklat = ac; foreach (Dugme d in dugmeler) d.basili = false; parmak.Clear(); gz = fr = dr = 0; if (!ac && ilk) { ilk = false; Bildir("Kamerayı çevirmek için boş alana dokunup sürükle"); } }
+        public void Menu(bool ac) { if (modS != null) { if (!ac) AyarKaydet(); modS.gameObject.SetActive(false); yapS.gameObject.SetActive(false); if (odaS != null) odaS.gameObject.SetActive(false); if (onS != null) { onS.gameObject.SetActive(false); kodKlavye = null; } if (koyS != null) koyS.gameObject.SetActive(false); if (indS != null) indS.gameObject.SetActive(false); if (gonS != null) { gonS.gameObject.SetActive(false); klavye = null; } ana.gameObject.SetActive(true); ModYenile(); } menu.gameObject.SetActive(ac); hud.gameObject.SetActive(!ac); o.duraklat = ac; foreach (Dugme d in dugmeler) d.basili = false; parmak.Clear(); gz = fr = dr = 0; if (!ac && ilk) { ilk = false; Bildir("Kamerayı çevirmek için boş alana dokunup sürükle"); } }
         public void Bildir(string s) { bilgi.Add(s); if (bilgi.Count > 3) bilgi.RemoveAt(0); bilgiT.text = string.Join("\n", bilgi.ToArray()); bilgiS = 2.6f; }
 
         Rect guv; int sw, sh;

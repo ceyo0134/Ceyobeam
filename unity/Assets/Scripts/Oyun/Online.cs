@@ -85,11 +85,6 @@ namespace Ceyobeam
             if (sha == "") t.SetResult(null); else o.StartCoroutine(o.ui.Indirici.Sitede(sha, s => t.SetResult(s)));
             return t.Task;
         }
-        Task<string> Paylasilacak()
-        {
-            TaskCompletionSource<string> t = new TaskCompletionSource<string>();
-            o.StartCoroutine(o.ui.Indirici.Yayindakiler(s => t.SetResult(s))); return t.Task;
-        }
         string odaModlari = "";
         /// <summary>Odadayken araba degisince digerlerine haber verir. Sitede olmayan mod digerlerinde Bavara gorunur.</summary>
         public async void AracDegisti()
@@ -105,7 +100,7 @@ namespace Ceyobeam
             catch (Exception e) { Debug.LogWarning("online araba degisimi: " + e); }
         }
 
-        public async void OdaKur(string ad, string sifre, int enCok)
+        public async void OdaKur(string ad, string sifre, int enCok, string modlar)
         {
             if (mesgul || Acik) return; if (o.yukleme != null) { De("Araban yüklensin, sonra bas.", true); return; }
             mesgul = true; int bu = ++deneme; De("Oda kuruluyor..."); string kurulan = "";
@@ -113,7 +108,7 @@ namespace Ceyobeam
             {
                 Oda.AracBilgi benim = Benim(); string neden = await Denetle(benim.sha); if (neden != null) throw new InvalidOperationException(neden); await Giris();
                 if (bu != deneme || this == null) return;
-                string modlar = await Paylasilacak(); if (bu != deneme || this == null) return; odaModlari = "";
+                odaModlari = "";
                 Allocation a = await RelayService.Instance.CreateAllocationAsync(enCok - 1); string kod = await RelayService.Instance.GetJoinCodeAsync(a.AllocationId);
                 if (bu != deneme || this == null) return;
                 Baslat(AllocationUtils.ToRelayServerData(a, "dtls"));
@@ -128,7 +123,7 @@ namespace Ceyobeam
                 if (bu != deneme || this == null) { Sil(kurulan); return; }
                 kuran = true; odaNo = l.Id; odaAdi = ad; kisi = enCok; mesgul = false;
                 oda = new Oda(true, enCok, o.konum, benim, AuthenticationService.Instance.PlayerId); Bagla();
-                bagli = true; sonKisi = 1; o.OnlineBasladi(0, o.konum); De("Oda hazır. Arkadaşların listeden \"" + ad + "\" odasına girsin.");
+                bagli = true; sonKisi = 1; o.OnlineBasladi(0, o.konum); if (modlar != "") o.OdaModlariAl(modlar.Split(',')); De("Oda hazır. Arkadaşların listeden \"" + ad + "\" odasına girsin.");
             }
             catch (Exception e) { Debug.LogWarning("online kur: " + e); if (kurulan != "") Sil(kurulan); if (bu == deneme) { Kapat(); De(Acikla(e), true); } }
         }

@@ -52,19 +52,6 @@ namespace Ceyobeam
             if (degisti != null) degisti();
         }
 
-        /// <summary>Telefondaki modlardan sitede yayinda olanlarin ozetleri (en cok 20).</summary>
-        public IEnumerator Yayindakiler(Action<string> son)
-        {
-            Yenile(true); while (yukleniyor) yield return null;
-            List<string> l = new List<string>();
-            foreach (string ad in Modlar.Liste())
-            {
-                if (ad == "" || l.Count >= 20) continue; string sha = null; try { sha = Modlar.Ozet(Modlar.Dosya(ad)); } catch (Exception e) { Debug.LogWarning("oda modu: " + e.Message); }
-                if (sha != null && liste.Exists(x => x.sha == sha)) l.Add(sha); yield return null;
-            }
-            son(string.Join(",", l.ToArray()));
-        }
-
         /// <summary>Online icin: bu dosya sitede yayinda mi? son(null) evet, degilse nedeni.</summary>
         public IEnumerator Sitede(string sha, Action<string> son)
         {
