@@ -75,8 +75,34 @@ namespace Ceyobeam
         Oda.AracBilgi Benim()
         {
             Oda.AracBilgi a = new Oda.AracBilgi { ad = o.aracAd, ayar = o.ayar.Yaz() };
-            if (o.aracAd != "") { a.dosya = Modlar.Dosya(o.aracAd); if (a.dosya.Length > Oda.DOSYA_EN) throw new InvalidOperationException("Seçili mod online için çok büyük (en çok 40 MB). Başka araba seç."); }
+            if (o.aracAd != "") a.sha = Modlar.Ozet(Modlar.Dosya(o.aracAd));
             return a;
+        }
+        /// <summary>null: araba odada kullanilabilir (oyunun kendi arabasi ya da sitede yayinda olan mod).</summary>
+        Task<string> Denetle(string sha)
+        {
+            TaskCompletionSource<string> t = new TaskCompletionSource<string>();
+            if (sha == "") t.SetResult(null); else o.StartCoroutine(o.ui.Indirici.Sitede(sha, s => t.SetResult(s)));
+            return t.Task;
+        }
+        Task<string> Paylasilacak()
+        {
+            TaskCompletionSource<string> t = new TaskCompletionSource<string>();
+            o.StartCoroutine(o.ui.Indirici.Yayindakiler(s => t.SetResult(s))); return t.Task;
+        }
+        string odaModlari = "";
+        /// <summary>Odadayken araba degisince digerlerine haber verir. Sitede olmayan mod digerlerinde Bavara gorunur.</summary>
+        public async void AracDegisti()
+        {
+            if (!bagli || oda == null) return; Oda simdiki = oda;
+            try
+            {
+                Oda.AracBilgi a = Benim(); string neden = await Denetle(a.sha);
+                if (this == null || oda != simdiki || a.ad != o.aracAd) return;      // bu arada cikildi ya da araba yine degisti
+                if (neden != null) { o.ui.Bildir(neden + " Diğerleri seni Bavara görüyor."); a = new Oda.AracBilgi(); }
+                oda.AracDegisti(a); sonImza = 0; zorlaT = 0;
+            }
+            catch (Exception e) { Debug.LogWarning("online araba degisimi: " + e); }
         }
 
         public async void OdaKur(string ad, string sifre, int enCok)
@@ -85,7 +111,9 @@ namespace Ceyobeam
             mesgul = true; int bu = ++deneme; De("Oda kuruluyor..."); string kurulan = "";
             try
             {
-                Oda.AracBilgi benim = Benim(); await Giris();
+                Oda.AracBilgi benim = Benim(); string neden = await Denetle(benim.sha); if (neden != null) throw new InvalidOperationException(neden); await Giris();
+                if (bu != deneme || this == null) return;
+                string modlar = await Paylasilacak(); if (bu != deneme || this == null) return; odaModlari = "";
                 Allocation a = await RelayService.Instance.CreateAllocationAsync(enCok - 1); string kod = await RelayService.Instance.GetJoinCodeAsync(a.AllocationId);
                 if (bu != deneme || this == null) return;
                 Baslat(AllocationUtils.ToRelayServerData(a, "dtls"));
@@ -95,6 +123,7 @@ namespace Ceyobeam
                     Password = sifre == "" ? null : SIFRE_ON + sifre,
                     Data = new Dictionary<string, DataObject> { { "v", new DataObject(DataObject.VisibilityOptions.Public, Oda.SURUM.ToString()) }, { "r", new DataObject(DataObject.VisibilityOptions.Member, kod) } }
                 };
+                if (modlar != "") s.Data["m"] = new DataObject(DataObject.VisibilityOptions.Member, modlar);
                 Lobby l = await LobbyService.Instance.CreateLobbyAsync(ad, enCok, s); kurulan = l.Id;
                 if (bu != deneme || this == null) { Sil(kurulan); return; }
                 kuran = true; odaNo = l.Id; odaAdi = ad; kisi = enCok; mesgul = false;
@@ -110,10 +139,12 @@ namespace Ceyobeam
             mesgul = true; int bu = ++deneme; De("Odaya giriliyor..."); string girilen = "";
             try
             {
-                Oda.AracBilgi benim = Benim(); await Giris();
+                Oda.AracBilgi benim = Benim(); string neden = await Denetle(benim.sha); if (neden != null) throw new InvalidOperationException(neden); await Giris();
+                if (bu != deneme || this == null) return;
                 JoinLobbyByIdOptions s = new JoinLobbyByIdOptions { Password = l.HasPassword ? SIFRE_ON + sifre : null };
                 Lobby g = await LobbyService.Instance.JoinLobbyByIdAsync(l.Id, s); girilen = g.Id;
                 if (bu != deneme || this == null) { Cik(girilen); return; }
+                DataObject md; odaModlari = g.Data.TryGetValue("m", out md) ? md.Value : "";
                 JoinAllocation a = await RelayService.Instance.JoinAllocationAsync(g.Data["r"].Value);
                 if (bu != deneme || this == null) { Cik(girilen); return; }
                 Baslat(AllocationUtils.ToRelayServerData(a, "dtls"));
@@ -131,7 +162,7 @@ namespace Ceyobeam
         void Baslat(RelayServerData veri)
         {
             NetworkSettings s = new NetworkSettings(); s.WithRelayParameters(ref veri);
-            s.WithReliableStageParameters(windowSize: 64); s.WithNetworkConfigParameters(sendQueueCapacity: 512, receiveQueueCapacity: 512);
+            s.WithReliableStageParameters(windowSize: 32); s.WithNetworkConfigParameters(sendQueueCapacity: 512, receiveQueueCapacity: 512);
             driver = NetworkDriver.Create(s); guvenli = driver.CreatePipeline(typeof(ReliableSequencedPipelineStage)); hatlar.Clear(); kimlikler.Clear(); hatSayac = 0;
         }
 
@@ -139,7 +170,7 @@ namespace Ceyobeam
         {
             oda.Gonder = Gonder;
             oda.Kes = no => { Hat h; if (hatlar.TryGetValue(no, out h)) { driver.Disconnect(h.c); hatlar.Remove(no); oda.Koptu(no); } };
-            oda.Girdim = (no, konum) => { bagli = true; mesgul = false; o.OnlineBasladi(no, konum); De("Odadasın. Arabalar yükleniyor olabilir."); };
+            oda.Girdim = (no, konum) => { bagli = true; mesgul = false; o.OnlineBasladi(no, konum); if (odaModlari != "") o.OdaModlariAl(odaModlari.Split(',')); De("Odadasın. Arabalar yükleniyor olabilir."); };
             oda.AracGeldi = (no, a) => o.OnlineArac(no, a);
             oda.HasarGeldi = (no, v) => o.OnlineHasar(no, v);
             oda.DurumGeldi = (no, h, onar) => o.OnlineDurum(no, h, onar);

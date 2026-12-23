@@ -7,15 +7,15 @@ namespace Ceyobeam.Cekirdek
 {
     /// <summary>
     /// Online odanin mesaj duzeni. Kuran telefon ortadadir (oyuncu 0); herkesin mesajini digerlerine aktarir.
-    /// Arac dosyalari ve hasar resimleri parcalara bolunup guvenli yoldan gider. Hicbir sey diske yazilmaz.
+    /// Araba dosyasi odadan gecmez: yalniz adi, ayari ve ozeti gider; karsi telefon dosyayi mod sitesinden alir.
     /// </summary>
     public class Oda
     {
-        public const int SURUM = 2, ENCOK = 6, PARCA = 1000, DOSYA_EN = 40 << 20;
+        public const int SURUM = 3, ENCOK = 6, PARCA = 1000, ARAC_EN = 8192;
         const byte MERHABA = 1, HOSGELDIN = 2, BLOK = 3, DURUM = 4, GITTI = 5;
         public const byte ARAC = 1, HASAR = 2;
 
-        public class AracBilgi { public string ad = "", ayar = ""; public byte[] dosya; }      // dosya null: oyunun kendi arabasi
+        public class AracBilgi { public string ad = "", ayar = "", sha = ""; }      // sha bos: oyunun kendi arabasi
 
         /// <summary>(baglanti, mesaj, guvenli) -> gonderildiyse true; kuyruk doluysa false.</summary>
         public Func<int, byte[], bool, bool> Gonder;
@@ -30,7 +30,7 @@ namespace Ceyobeam.Cekirdek
         class Blok { public int oyuncu; public byte tur; public byte[] veri; public int gonderilen; }
         class Bag { public int no = -1; public string kimlik = ""; public readonly List<Blok> kuyruk = new List<Blok>(); public readonly Dictionary<int, Blok> gelen = new Dictionary<int, Blok>(); }
 
-        public readonly bool kuran; public int ben = -1; public readonly int kisi; readonly int konum; readonly AracBilgi benim; readonly string kimligim;
+        public readonly bool kuran; public int ben = -1; public readonly int kisi; readonly int konum; AracBilgi benim; readonly string kimligim;
         readonly Dictionary<int, Bag> baglar = new Dictionary<int, Bag>();
         readonly AracBilgi[] araclar = new AracBilgi[ENCOK]; readonly byte[][] hasarlar = new byte[ENCOK][];
         readonly int[] sonTamir = new int[ENCOK]; readonly float[] f = new float[AgDurum.SAYI];
@@ -70,6 +70,13 @@ namespace Ceyobeam.Cekirdek
             if (ben < 0) return; if (kuran) hasarlar[0] = veri;
             foreach (Bag b in baglar.Values) if (b.no >= 0) Sirala(b, ben, HASAR, veri);
         }
+        /// <summary>Odadayken araba degistirildi: herkese yeni bilgi gider, eski hasar silinir.</summary>
+        public void AracDegisti(AracBilgi yeni)
+        {
+            benim = yeni; if (ben < 0) return; if (kuran) { araclar[0] = yeni; hasarlar[0] = null; }
+            byte[] paket = AracPaket(yeni);
+            foreach (Bag b in baglar.Values) if (b.no >= 0) Sirala(b, ben, ARAC, paket);
+        }
         /// <summary>Her karede cagrilir: bekleyen parcalari kuyruk doluncaya kadar yollar.</summary>
         public void Adim()
         {
@@ -78,7 +85,7 @@ namespace Ceyobeam.Cekirdek
                 List<Blok> l = q.Value.kuyruk;
                 for (int n = 0; n < 64 && l.Count > 0; n++)
                 {
-                    int i = 0; for (int k = 0; k < l.Count; k++) if (l[k].tur == HASAR) { i = k; break; }      // hasar once: kucuk ve acil
+                    int i = 0; for (int k = 0; k < l.Count; k++) if (l[k].tur == ARAC) { i = k; break; }      // once araba bilgisi: hasar yeni arabaya ait olabilir
                     Blok x = l[i]; int uz = Math.Min(PARCA, x.veri.Length - x.gonderilen);
                     byte[] m = Mesaj(BLOK, y => { y.Write((byte)x.oyuncu); y.Write(x.tur); y.Write(x.veri.Length); y.Write(x.gonderilen); y.Write(x.veri, x.gonderilen, uz); });
                     if (!Gonder(q.Key, m, true)) break;
@@ -91,7 +98,8 @@ namespace Ceyobeam.Cekirdek
 
         void Sirala(Bag b, int oyuncu, byte tur, byte[] veri)
         {
-            if (tur == HASAR) b.kuyruk.RemoveAll(k => k.oyuncu == oyuncu && k.tur == HASAR && k.gonderilen == 0);      // eskisi gecersiz
+            if (tur == ARAC) b.kuyruk.RemoveAll(k => k.oyuncu == oyuncu);      // eski araba ve hasari gecersiz
+            else b.kuyruk.RemoveAll(k => k.oyuncu == oyuncu && k.tur == HASAR && k.gonderilen == 0);
             b.kuyruk.Add(new Blok { oyuncu = oyuncu, tur = tur, veri = veri });
         }
         void Yolla(int bag, byte[] m, bool guvenli)
@@ -140,7 +148,7 @@ namespace Ceyobeam.Cekirdek
             int oyuncu = o.ReadByte(); byte tur = o.ReadByte(); int toplam = o.ReadInt32(), yer = o.ReadInt32(), uz = uzunluk - 11;
             if (kuran) { if (b.no < 0) return; oyuncu = b.no; }      // oyuncu baskasi adina yollayamaz
             else if (oyuncu >= ENCOK || oyuncu == ben) return;
-            if (tur != ARAC && tur != HASAR || toplam <= 0 || toplam > (tur == ARAC ? DOSYA_EN + 8192 : 1 << 20) || uz <= 0) return;
+            if (tur != ARAC && tur != HASAR || toplam <= 0 || toplam > (tur == ARAC ? ARAC_EN : 1 << 20) || uz <= 0) return;
             int an = oyuncu * 4 + tur; Blok x;
             if (yer == 0) b.gelen[an] = x = new Blok { oyuncu = oyuncu, tur = tur, veri = new byte[toplam] };
             else if (!b.gelen.TryGetValue(an, out x)) return;
@@ -151,7 +159,7 @@ namespace Ceyobeam.Cekirdek
             if (tur == ARAC)
             {
                 AracBilgi a = AracAc(x.veri); if (a == null) return;
-                if (kuran) { if (araclar[oyuncu] != null) return; araclar[oyuncu] = a; foreach (var q in baglar) if (q.Value != b && q.Value.no >= 0) Sirala(q.Value, oyuncu, ARAC, x.veri); }
+                if (kuran) { araclar[oyuncu] = a; hasarlar[oyuncu] = null; foreach (var q in baglar) if (q.Value != b && q.Value.no >= 0) Sirala(q.Value, oyuncu, ARAC, x.veri); }
                 else digerleri.Add(oyuncu);
                 if (AracGeldi != null) AracGeldi(oyuncu, a);
             }
@@ -185,17 +193,16 @@ namespace Ceyobeam.Cekirdek
 
         static byte[] AracPaket(AracBilgi a)
         {
-            MemoryStream s = new MemoryStream(); BinaryWriter y = new BinaryWriter(s); Metin(y, a.ad); Metin(y, a.ayar);
-            y.Write(a.dosya == null ? 0 : a.dosya.Length); if (a.dosya != null) y.Write(a.dosya); y.Flush(); return s.ToArray();
+            MemoryStream s = new MemoryStream(); BinaryWriter y = new BinaryWriter(s); Metin(y, a.ad); Metin(y, a.ayar); Metin(y, a.sha); y.Flush(); return s.ToArray();
         }
         static AracBilgi AracAc(byte[] d)
         {
             try
             {
-                BinaryReader o = new BinaryReader(new MemoryStream(d)); AracBilgi a = new AracBilgi { ad = MetinOku(o, 40), ayar = MetinOku(o, 2000) };
-                int n = o.ReadInt32(); if (n < 0 || n > DOSYA_EN) return null; if (n > 0) { a.dosya = o.ReadBytes(n); if (a.dosya.Length != n) return null; }
+                BinaryReader o = new BinaryReader(new MemoryStream(d)); AracBilgi a = new AracBilgi { ad = MetinOku(o, 40), ayar = MetinOku(o, 2000), sha = MetinOku(o, 64) };
                 StringBuilder ad = new StringBuilder(); foreach (char c in a.ad) if (char.IsLetterOrDigit(c) || c == ' ' || c == '_' || c == '-' || c == '(' || c == ')') ad.Append(c);
-                a.ad = ad.ToString().Trim(); if (a.dosya != null && a.ad == "") a.ad = "mod"; if (a.dosya == null) a.ad = "";
+                a.ad = ad.ToString().Trim(); foreach (char c in a.sha) if (!(c >= '0' && c <= '9' || c >= 'a' && c <= 'f')) return null;
+                if (a.sha.Length != 0 && a.sha.Length != 64) return null; if (a.sha == "") a.ad = ""; else if (a.ad == "") a.ad = "mod";
                 return a;
             }
             catch (EndOfStreamException) { return null; }

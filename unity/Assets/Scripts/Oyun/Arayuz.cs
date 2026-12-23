@@ -126,6 +126,8 @@ namespace Ceyobeam
         // ------------------------------------------------------------ mod gonderme sayfasi: resmi ceker, zip'i hazirlar, GitHub formunu acar
         const string FORM = "https://github.com/ceyo0134/ceyobeam-modlar/issues/new"; RectTransform gonS; RawImage gonR; Texture2D gonDoku; Text gonM, gonA; Dugme gonZip, gonForm; readonly Text[] gonT = new Text[4]; readonly string[] gonV = { "", "", "", "" }; bool gonHak, gonBekle; TouchScreenKeyboard klavye; int klavyeNo;
         static readonly string[] GonAd = { "Araba adı", "Takma adın", "Model kimin?", "Açıklama" }, GonBos = { "Dokun ve yaz", "Boşsa Adsız yazar", "Örnek: kendim yaptım", "İstersen boş bırak" }; static readonly int[] GonEn = { 24, 24, 200, 300 };
+        public void ModListesiDegisti() { if (modS != null && modS.gameObject.activeSelf) ModYenile(); }
+        public ModIndir Indirici { get { return indir; } }
         void GonderKur()
         {
             RectTransform p = gonS = Kutu("gonder", menu, Vector2.one * .5f, Vector2.zero, new Vector2(1120, 640)); Vector2 ul = new Vector2(0, 1); RectTransform bs = Kutu("baslik", p, ul, new Vector2(0, 4), new Vector2(620, 70)); Yazi(bs, "MOD GÖNDER", 52, TextAnchor.MiddleLeft, Color.white); D("gonGeri", p, ul, new Vector2(956, -4), new Vector2(160, 62), kutu, "GERİ", 25, () => { gonS.gameObject.SetActive(false); klavye = null; IndirAc(); }, true).c = VUR;
@@ -274,7 +276,7 @@ namespace Ceyobeam
         void DegerYaz() { for (int i = 0; i < 7; i++) { double v = o.ayar.d[i]; deger[i].text = i == 0 ? v.ToString("0") + " km/s" : i == 1 ? v.ToString("0") + " bg" : i == 2 ? v.ToString("0") + " kg" : "%" + (v * 100).ToString("0"); } }
         void ModYenile()
         {
-            if (modS == null) return; modL = Modlar.Liste(); sayfa = Mathf.Clamp(sayfa, 0, (modL.Count - 1) / 5); for (int i = 0; i < 5; i++) { int n = sayfa * 5 + i; satir[i].r.gameObject.SetActive(n < modL.Count); if (n < modL.Count) satir[i].t.text = Modlar.Ad(modL[n]); }
+            if (modS == null) return; modL = Modlar.Liste(); sayfa = Mathf.Clamp(sayfa, 0, (modL.Count - 1) / 5); for (int i = 0; i < 5; i++) { int n = sayfa * 5 + i; satir[i].r.gameObject.SetActive(n < modL.Count); if (n < modL.Count) satir[i].t.text = Modlar.Ad(modL[n]) + (Modlar.OdaMi(modL[n]) ? "  (oda)" : ""); }
             sayfaT.text = (sayfa + 1) + " / " + ((modL.Count - 1) / 5 + 1); silD.r.gameObject.SetActive(o.aracAd != ""); silD.t.text = "SEÇİLİ MODU SİL"; silS = 0; ayarB.text = "AYARLAR:  " + Modlar.Ad(o.aracAd); altT.text = Modlar.Ad(o.aracAd) + "  •  gerçek hasar fiziği"; DegerYaz();
         }
         void ModSil() { if (o.aracAd == "" || o.yukleme != null) return; if (Time.unscaledTime > silS) { silS = Time.unscaledTime + 4; silD.t.text = "EMİN MİSİN? SİL"; return; } string ad = o.aracAd; ayarKirli = false; o.AracSec(""); Modlar.Sil(ad); ModMesaj(ad + " silindi.", false); ModYenile(); }
