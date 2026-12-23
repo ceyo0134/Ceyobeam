@@ -124,55 +124,53 @@ namespace Ceyobeam
             RectTransform mr = Kutu("mesaj", p, ul, new Vector2(4, -580), new Vector2(1112, 62)); mesajT = Yazi(mr, "", 20, TextAnchor.UpperLeft, Color.white, false); mesajT.horizontalOverflow = HorizontalWrapMode.Wrap; modS.gameObject.SetActive(false);
         }
         // ------------------------------------------------------------ mod gonderme sayfasi: resmi ceker, zip'i hazirlar, GitHub formunu acar
-        RectTransform gonS; RawImage gonR; Texture2D gonDoku; Text gonM, gonA, gonS_; Dugme gonYolla, gonSil, gonGoster, gonKopya; Gonder gonder; bool gonAcik; float gonSilS; readonly Text[] gonT = new Text[4]; readonly string[] gonV = { "", "", "", "" }; bool gonHak, gonBekle; TouchScreenKeyboard klavye; int klavyeNo;
+        const string FORM = "https://github.com/ceyo0134/ceyobeam-modlar/issues/new"; RectTransform gonS; RawImage gonR; Texture2D gonDoku; Text gonM, gonA; Dugme gonZip, gonForm; readonly Text[] gonT = new Text[4]; readonly string[] gonV = { "", "", "", "" }; bool gonHak, gonBekle; TouchScreenKeyboard klavye; int klavyeNo;
         static readonly string[] GonAd = { "Araba adı", "Takma adın", "Model kimin?", "Açıklama" }, GonBos = { "Dokun ve yaz", "Boşsa Adsız yazar", "Örnek: kendim yaptım", "İstersen boş bırak" }; static readonly int[] GonEn = { 24, 24, 200, 300 };
         void GonderKur()
         {
             RectTransform p = gonS = Kutu("gonder", menu, Vector2.one * .5f, Vector2.zero, new Vector2(1120, 640)); Vector2 ul = new Vector2(0, 1); RectTransform bs = Kutu("baslik", p, ul, new Vector2(0, 4), new Vector2(620, 70)); Yazi(bs, "MOD GÖNDER", 52, TextAnchor.MiddleLeft, Color.white); D("gonGeri", p, ul, new Vector2(956, -4), new Vector2(160, 62), kutu, "GERİ", 25, () => { gonS.gameObject.SetActive(false); klavye = null; IndirAc(); }, true).c = VUR;
             RectTransform a = Kutu("araba", p, ul, new Vector2(4, -76), new Vector2(500, 34)); gonA = Yazi(a, "", 20, TextAnchor.MiddleLeft, new Color(.68f, .75f, .84f)); gonR = Kutu("resim", p, ul, new Vector2(0, -114), new Vector2(500, 281)).gameObject.AddComponent<RawImage>(); gonR.raycastTarget = false; D("gonCek", p, ul, new Vector2(0, -405), new Vector2(500, 56), kutu, "RESMİ YENİDEN ÇEK", 21, () => StartCoroutine(ResimCek()), true);
             for (int i = 0; i < 4; i++) { int k = i; float y = -114 - i * 66; RectTransform l = Kutu("ad", p, ul, new Vector2(530, y), new Vector2(170, 58)); Yazi(l, GonAd[i], 21, TextAnchor.MiddleLeft, Color.white); Dugme d = D("gonYaz" + i, p, ul, new Vector2(700, y), new Vector2(416, 58), kutu, "", 20, () => YaziAc(k), true); gonT[i] = d.t; d.t.alignment = TextAnchor.MiddleLeft; d.t.rectTransform.offsetMin = new Vector2(16, 0); d.t.rectTransform.offsetMax = new Vector2(-12, 0); d.t.horizontalOverflow = HorizontalWrapMode.Wrap; d.t.verticalOverflow = VerticalWrapMode.Truncate; }
-            D("gonHak", p, ul, new Vector2(530, -384), new Vector2(586, 56), kutu, "Bu modeli paylaşma hakkım var", 21, () => { gonHak = !gonHak; GonderCiz(); }, true, () => gonHak); gonYolla = D("gonYolla", p, ul, new Vector2(530, -452), new Vector2(586, 70), kutu, "GÖNDER", 26, ModYolla, true);
-            RectTransform sk = Kutu("sifre", p, ul, new Vector2(4, -470), new Vector2(500, 34)); gonS_ = Yazi(sk, "", 20, TextAnchor.MiddleLeft, new Color(1, .72f, .45f), false);
-            gonGoster = D("gonGoster", p, ul, new Vector2(0, -508), new Vector2(156, 50), kutu, "GÖSTER", 20, () => { gonAcik = !gonAcik; GonderCiz(); }, true); gonKopya = D("gonKopya", p, ul, new Vector2(164, -508), new Vector2(156, 50), kutu, "KOPYALA", 20, () => { Gonder.Kayit k = Gonder.Al(o.aracAd); if (k != null) { GUIUtility.systemCopyBuffer = k.sifre; GonDe("Şifre kopyalandı."); } }, true); gonSil = D("gonSil", p, ul, new Vector2(328, -508), new Vector2(172, 50), kutu, "SİTEDEN SİL", 19, SiteSil, true);
-            gonder = new GameObject("Gonder").AddComponent<Gonder>(); gonder.degisti = () => { GonDe(gonder.durum, gonder.hata); GonderCiz(); };
-            RectTransform mr = Kutu("mesaj", p, ul, new Vector2(4, -570), new Vector2(1112, 70)); gonM = Yazi(mr, "", 20, TextAnchor.UpperLeft, Color.white, false); gonM.horizontalOverflow = HorizontalWrapMode.Wrap; gonS.gameObject.SetActive(false);
+            D("gonHak", p, ul, new Vector2(530, -384), new Vector2(586, 56), kutu, "Bu modeli paylaşma hakkım var", 21, () => { gonHak = !gonHak; GonderCiz(); }, true, () => gonHak); gonZip = D("gonZip", p, ul, new Vector2(530, -452), new Vector2(288, 70), kutu, "1. ZIP HAZIRLA", 23, () => StartCoroutine(GonderZip()), true); gonForm = D("gonForm", p, ul, new Vector2(828, -452), new Vector2(288, 70), kutu, "2. FORMU AÇ", 23, FormAc, true);
+            RectTransform mr = Kutu("mesaj", p, ul, new Vector2(4, -534), new Vector2(1112, 106)); gonM = Yazi(mr, "", 20, TextAnchor.UpperLeft, Color.white, false); gonM.horizontalOverflow = HorizontalWrapMode.Wrap; gonS.gameObject.SetActive(false);
         }
         void GonDe(string s, bool hata = false) { gonM.text = s; gonM.color = hata ? new Color(1, .45f, .35f) : new Color(.75f, .95f, .78f); }
         bool gonHazir;
         void GonderAc()
         {
             if (o.yukleme != null) { indM.text = "Araba yüklensin, sonra bas."; return; } if (o.aracAd == "") { indM.text = "Önce MODLAR sayfasında göndereceğin arabayı seç. Bavara gönderilemez."; indM.color = new Color(1, .45f, .35f); return; } if (Modlar.Inen(o.aracAd)) { indM.text = o.aracAd + " zaten siteden inmiş, yeniden gönderilemez."; indM.color = new Color(1, .45f, .35f); return; }
-            Gonder.Kayit kk = Gonder.Al(o.aracAd); gonV[0] = kk != null ? kk.ad : o.aracAd; gonV[1] = PlayerPrefs.GetString("takma", ""); gonV[2] = gonV[3] = ""; gonHak = gonHazir = gonBekle = gonAcik = false; indS.gameObject.SetActive(false); gonS.gameObject.SetActive(true); GonDe(gonder.mesgul ? gonder.durum : "Bilgileri doldur, sonra GÖNDER'e bas. Hesap gerekmez."); GonderCiz(); indir.Yenile(true); o.Sifirla(); gonder.Bak(o.aracAd); StartCoroutine(ResimCek());
+            gonV[0] = o.aracAd; gonV[1] = PlayerPrefs.GetString("takma", ""); gonV[2] = gonV[3] = ""; gonHak = gonHazir = gonBekle = false; indS.gameObject.SetActive(false); gonS.gameObject.SetActive(true); GonDe("Bilgileri doldur, sonra 1. ZIP HAZIRLA'ya bas. Göndermek için ücretsiz GitHub hesabı gerekir."); GonderCiz(); indir.Yenile(true); o.Sifirla(); StartCoroutine(ResimCek());
         }
         IEnumerator ResimCek() { yield return null; yield return null; yield return new WaitForEndOfFrame(); if (!gonS.gameObject.activeInHierarchy) yield break; if (gonDoku != null) Destroy(gonDoku); gonDoku = o.ArabaCek(960, 540); gonR.texture = gonDoku; gonHazir = false; GonderCiz(); }
-        void GonderCiz() { if (gonS == null || !gonS.gameObject.activeInHierarchy) return; gonA.text = "GÖNDERİLECEK ARABA:  " + Modlar.Ad(o.aracAd); for (int i = 0; i < 4; i++) { gonT[i].text = gonV[i] == "" ? GonBos[i] : gonV[i]; gonT[i].color = gonV[i] == "" ? new Color(.6f, .67f, .75f) : Color.white; } Gonder.Kayit k = Gonder.Al(o.aracAd); bool var_ = k != null && k.sifre != "", yayinda = k != null && k.id != "";
-            gonYolla.c = gonder.mesgul ? new Color(.12f, .14f, .18f, .94f) : VUR; gonYolla.t.text = gonder.mesgul ? "BEKLE..." : yayinda ? "GÜNCELLE" : "GÖNDER";
-            gonS_.text = var_ ? "Mod şifren:  " + (gonAcik ? k.sifre : "••••-••••-••••-••••") : ""; gonGoster.r.gameObject.SetActive(var_); gonGoster.t.text = gonAcik ? "GİZLE" : "GÖSTER"; gonKopya.r.gameObject.SetActive(var_); gonSil.r.gameObject.SetActive(yayinda);
-            gonSil.t.text = k != null && k.silme ? "ONAY BEKLİYOR" : Time.unscaledTime < gonSilS ? "EMİN MİSİN?" : "SİTEDEN SİL"; }
+        void GonderCiz() { if (gonS == null || !gonS.gameObject.activeInHierarchy) return; gonA.text = "GÖNDERİLECEK ARABA:  " + Modlar.Ad(o.aracAd); for (int i = 0; i < 4; i++) { gonT[i].text = gonV[i] == "" ? GonBos[i] : gonV[i]; gonT[i].color = gonV[i] == "" ? new Color(.6f, .67f, .75f) : Color.white; } gonZip.c = gonHazir ? new Color(.17f, .21f, .28f, .94f) : VUR; gonForm.c = gonHazir ? VUR : new Color(.12f, .14f, .18f, .94f); }
         void YaziAc(int i) { if (gonBekle || !TouchScreenKeyboard.isSupported) return; klavyeNo = i; klavye = TouchScreenKeyboard.Open(gonV[i], TouchScreenKeyboardType.Default, false, false, false, false, GonAd[i], GonEn[i]); }
         void KlavyeBak()
         {
             if (klavye == null) return; string s = klavye.text ?? ""; s = System.Text.RegularExpressions.Regex.Replace(s, "[\\x00-\\x1f<>`]", " "); if (s.Length > GonEn[klavyeNo]) s = s.Substring(0, GonEn[klavyeNo]); if (s != gonV[klavyeNo] && klavye.status != TouchScreenKeyboard.Status.Canceled) { gonV[klavyeNo] = s; gonHazir = false; GonderCiz(); }
             if (klavye.status != TouchScreenKeyboard.Status.Visible) { gonV[klavyeNo] = gonV[klavyeNo].Trim(); klavye = null; GonderCiz(); }
         }
-        void ModYolla()
+        static string JsonYazi(string s) { System.Text.StringBuilder b = new System.Text.StringBuilder("\""); foreach (char c in s) if (c == '"' || c == '\\') b.Append('\\').Append(c); else if (c < 32) b.Append(' '); else b.Append(c); return b.Append('"').ToString(); }
+        IEnumerator GonderZip()
         {
-            if (gonder.mesgul || gonBekle) return; klavye = null; string ad = gonV[0].Trim();
-            if (!System.Text.RegularExpressions.Regex.IsMatch(ad, @"^[\w \-()]{2,24}$")) { GonDe("Araba adı 2-24 harf olmalı; harf, rakam, boşluk ve tire kullan.", true); return; }
-            if (!gonHak) { GonDe("Önce \"Bu modeli paylaşma hakkım var\" düğmesine bas.", true); return; }
-            if (gonDoku == null) { GonDe("Önce resmi çek.", true); return; }
+            if (gonBekle) yield break; klavye = null; string ad = gonV[0].Trim(); if (!System.Text.RegularExpressions.Regex.IsMatch(ad, @"^[\w \-()]{2,24}$")) { GonDe("Araba adı 2-24 harf olmalı; harf, rakam, boşluk ve tire kullan.", true); yield break; } if (!gonHak) { GonDe("Önce \"Bu modeli paylaşma hakkım var\" düğmesine bas.", true); yield break; } if (gonDoku == null) { GonDe("Önce resmi çek.", true); yield break; }
+            gonBekle = true; GonDe("Sitedeki isimlere bakılıyor..."); indir.Yenile(true); while (indir.yukleniyor) yield return null; if (indir.hata) { gonBekle = false; GonDe(indir.durum, true); yield break; }
+            if (indir.liste.Exists(m => string.Equals(m.ad, ad, StringComparison.OrdinalIgnoreCase))) { gonBekle = false; GonDe("\"" + ad + "\" adında bir mod sitede zaten var, gönderilemez. Başka isim yaz.", true); yield break; }
+            GonDe("Zip hazırlanıyor..."); yield return null; yield return null;
             try
             {
-                byte[] mod = Modlar.Dosya(o.aracAd); if (mod.Length > 100 << 20) { GonDe("Mod dosyası en çok 100 MB olabilir.", true); return; }
-                PlayerPrefs.SetString("takma", gonV[1].Trim()); gonder.Yolla(o.aracAd, ad, gonV[1].Trim(), gonV[2].Trim(), gonV[3].Trim(), mod, gonDoku.EncodeToJPG(88));
+                List<KeyValuePair<string, byte[]>> l = new List<KeyValuePair<string, byte[]>>(); l.Add(new KeyValuePair<string, byte[]>("bilgi.json", new System.Text.UTF8Encoding(false).GetBytes("{\"ad\":" + JsonYazi(ad) + ",\"yapan\":" + JsonYazi(gonV[1].Trim()) + ",\"kaynak\":" + JsonYazi(gonV[2].Trim()) + ",\"aciklama\":" + JsonYazi(gonV[3].Trim()) + "}")));
+                l.Add(new KeyValuePair<string, byte[]>("mod.cybem", Modlar.Dosya(o.aracAd))); l.Add(new KeyValuePair<string, byte[]>("resim.jpg", gonDoku.EncodeToJPG(88))); byte[] z = Paket.Zip(l, DateTime.Now, true); if (z.Length > 25 << 20) { gonBekle = false; GonDe("Mod paketi " + (z.Length / 1048576f).ToString("0") + " MB oldu. GitHub en çok 25 MB kabul ediyor, modeldeki resimleri küçült.", true); yield break; }
+                PlayerPrefs.SetString("takma", gonV[1].Trim()); string y = System.IO.Path.Combine(Application.temporaryCachePath, "gonder.zip"); System.IO.File.WriteAllBytes(y, z); string b = Isim.Sade(ad); Modlar.PaketVer(y, (b == "" ? "araba" : b) + "_mod.zip");
             }
-            catch (Exception e) { GonDe("Gönderilemedi: " + e.Message, true); }
+            catch (Exception e) { gonBekle = false; GonDe("Hazırlanamadı: " + e.Message, true); }
         }
-        void SiteSil()
+        /// <summary>Zip Indirilenler'e yazilinca cagrilir; gonderme sayfasina ait degilse false.</summary>
+        public bool GonderBitti(string[] p)
         {
-            Gonder.Kayit k = Gonder.Al(o.aracAd); if (k == null || gonder.mesgul) return; if (k.silme) { gonder.Bak(o.aracAd); return; }
-            if (Time.unscaledTime > gonSilS) { gonSilS = Time.unscaledTime + 4; GonderCiz(); return; } gonSilS = 0; gonder.Sil(o.aracAd);
+            if (!gonBekle) return false; gonBekle = false; if (p[0] != "OK") { GonDe(p[0] == "IPTAL" ? "Kaydedilmedi." : "Kaydedilemedi: " + (p.Length > 1 ? p[1] : ""), true); return true; }
+            gonHazir = true; GonderCiz(); GonDe("Hazır: İndirilenler > Ceyobeam > " + p[1] + "\nŞimdi 2. FORMU AÇ'a bas. Açılan sayfada yazı kutusunun altındaki ataç düğmesinden bu zip'i seç, kutuda adı çıkınca yeşil Create'e bas. Sonucu o sayfada yazar."); return true;
         }
+        void FormAc() { if (!gonHazir) { GonDe("Önce 1. ZIP HAZIRLA'ya bas.", true); return; } Application.OpenURL(FORM + "?title=" + Uri.EscapeDataString("Mod: " + gonV[0].Trim()) + "&body=" + Uri.EscapeDataString("Zip dosyasını buraya ekle:\n\n")); }
 
         // ------------------------------------------------------------ online sayfasi
         RectTransform onS, onDis, onIc; Text onM, onOdaBilgi, onSayfaT, onKisiT; Dugme onAdD, onSifreD; readonly Dugme[] onSatir = new Dugme[5];
