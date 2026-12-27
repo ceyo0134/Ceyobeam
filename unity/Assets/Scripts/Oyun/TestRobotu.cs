@@ -48,7 +48,7 @@ namespace Ceyobeam
             Koy(0, -470, Math.PI, 60); yield return Sur(1.4f, .4f, 1); V3 f0 = a.ileri; yield return Sur(.6f, .4f, 1); Kontrol("saga donus", a.sapma > .25, "yaw " + a.sapma.ToString("0.00")); Koy(0, -470, Math.PI, 60); yield return Sur(1.4f, .4f, -1); Kontrol("sola donus", a.sapma < -.25, "yaw " + a.sapma.ToString("0.00"));
             Koy(20, -470, Math.PI, 80); yield return Sur(.5f, 0, 1); yield return Sur(1.1f, 0, 1, 0, 1); Kontrol("el freni savurma", Math.Abs(Math.Atan2(a.yanal, a.hizIleri)) > .25, "kayma acisi " + (Math.Atan2(a.yanal, a.hizIleri) * 57.3).ToString("0")); yield return Cek("04_elfreni");
             // kameralar
-            Koy(4, -80, 0, 50); for (int k = 0; k < Kamera.Ad.Length; k++) { yield return Sur(.5f, .3f); yield return Cek("05_kamera_" + k); Kontrol("kamera " + Kamera.Ad[k], o.kam.mod == k); o.ui.Bas("kamera"); }
+            Koy(4, -80, 0, 50); for (int k = 0; k < Kamera.Ad.Length; k++) { yield return Sur(.5f, .3f); if (k == Kamera.UCAN) { o.kam.Dondur(new Vector2(60, -40)); Vector3 e0 = o.kam.transform.position; yield return Sur(1, .4f); Kontrol("ucan kamera arabayla gidiyor", (o.kam.transform.position - e0).magnitude > 5); } yield return Cek("05_kamera_" + k); Kontrol("kamera " + Kamera.Ad[k], o.kam.mod == k); o.ui.Bas("kamera"); }
             // carpismalar: hiz ve aci serisi
             double[] hizlar = { 30, 60, 90, 130 }; double onceki = -1; for (int i = 0; i < 4; i++)
             {

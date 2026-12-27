@@ -6,7 +6,9 @@ namespace Ceyobeam
     /// <summary>Takip, serbest, yakin, kaput, surucu ve sabit cekim kameralari. Bos alanda parmak surukleyince bakis doner.</summary>
     public class Kamera : MonoBehaviour
     {
-        public static readonly string[] Ad = { "Takip", "Uzak", "Kaput", "Sürücü", "Serbest", "Yol Kenarı" };
+        public static readonly string[] Ad = { "Takip", "Uzak", "Kaput", "Sürücü", "Serbest", "Yol Kenarı", "Uçan" }; public const int UCAN = 6;
+        /// <summary>Ucan kamera: arabadan bagimsiz, istenen yere gider. arabayla: araba kadar yer degistirir ama donmez.</summary>
+        public bool arabayla = true; public float ucGaz; Vector3 ucYer, ucAraba; float ucYaw, ucPitch;
         public int mod; public Camera cam; float yaw, pitch = 14, bakisT, uz = 6.2f, sarsinti; Vector3 yon = Vector3.forward, sabit, yer; bool ilk = true;
 
         Camera ustCam;
@@ -20,8 +22,8 @@ namespace Ceyobeam
         }
         void Awake() { cam = gameObject.AddComponent<Camera>(); gameObject.AddComponent<AudioListener>(); cam.nearClipPlane = .12f; cam.fieldOfView = 60; cam.allowHDR = false; }
         public void Degistir(int m) { mod = (m + Ad.Length) % Ad.Length; ilk = true; yaw = 0; pitch = mod == 4 ? 12 : 14; }
-        public void Dondur(Vector2 d) { yaw += d.x * .22f; pitch = Mathf.Clamp(pitch - d.y * .16f, -8, 80); bakisT = 2.2f; }
-        public void Yakinlas(float k) { uz = Mathf.Clamp(uz * k, 3.6f, 16); }
+        public void Dondur(Vector2 d) { if (mod == UCAN) { ucYaw += d.x * .20f; ucPitch = Mathf.Clamp(ucPitch - d.y * .16f, -85, 85); return; } yaw += d.x * .22f; pitch = Mathf.Clamp(pitch - d.y * .16f, -8, 80); bakisT = 2.2f; }
+        public void Yakinlas(float k) { if (mod == UCAN) { ucYer += transform.forward * (1 - k) * 9; return; } uz = Mathf.Clamp(uz * k, 3.6f, 16); }
         public void Sars(float g) { sarsinti = Mathf.Min(.5f, Mathf.Max(sarsinti, g)); }
         public void Ziplat() { ilk = true; }
 
@@ -35,6 +37,11 @@ namespace Ceyobeam
                 Vector3 l = AracGorsel.U(mod == 2 ? a.esle.Yer(0, 1.02, .95) : a.esle.Yer(-.37, 1.08, -.12));
                 hedef = c + r * l.x + u * l.y + f * l.z; q = Quaternion.LookRotation(f, u) * Quaternion.Euler(mod == 3 ? Mathf.Clamp(pitch - 12, -30, 40) : 3, yaw, 0); fov = mod == 3 ? 72 : 66;
                 transform.SetPositionAndRotation(hedef, q); cam.nearClipPlane = .06f;
+            }
+            else if (mod == UCAN)
+            {
+                if (ilk || (ucYer - c).magnitude > 320) { if ((transform.position - c).magnitude > 40) { ucYer = c - f * 8 + Vector3.up * 3; transform.rotation = Quaternion.LookRotation(c + Vector3.up - ucYer); } else ucYer = transform.position; Vector3 e = transform.eulerAngles; ucYaw = e.y; ucPitch = e.x > 180 ? e.x - 360 : e.x; ucAraba = c; ilk = false; }
+                if (arabayla) ucYer += c - ucAraba; ucAraba = c; q = Quaternion.Euler(ucPitch, ucYaw, 0); ucYer += q * Vector3.forward * ucGaz * 11 * dt; double h; V3 n; int yz; s.Zemin(ucYer.x, ucYer.z, out h, out n, out yz); if (ucYer.y < h + .25f) ucYer.y = (float)h + .25f; cam.nearClipPlane = .08f; transform.SetPositionAndRotation(ucYer, q);
             }
             else if (mod == 5)
             {
