@@ -1,0 +1,118 @@
+# ELLE MOD YAPMA REHBERİ (insanlar için)
+
+Üç yol var. Kolaydan zora:
+
+| Yol | Ne lazım | Kimin için |
+|---|---|---|
+| **A. Yapay zekâya yaptır** | Telefon yeter | Herkes |
+| **B. Hazır motoru değiştir** | Bilgisayar + Blender | Biraz Blender bilen |
+| **C. Sıfırdan yap** | Bilgisayar + Blender | İyi Blender bilen |
+
+**Motor yapmak zorunda değilsin.** Motorsuz mod da çalışır, oyun kendi hazır motorunu takar.
+
+---
+
+## A. Yapay zekâya yaptır (telefondan)
+
+1. Bu zip'i ve araba modelini, dosya yazıp kod çalıştırabilen bir yapay zekâya at.
+2. Şunu yaz:
+
+> Zip'teki README.md'yi oku ve bu arabayı mod yap. Motoru önde, 4 silindirli, arkadan çekişli olsun. Kapağı mavi olsun, turbosu olsun. Önizleme resimlerini bana göster.
+
+3. İki resim iste: `onizleme.png` (parçalar) ve `motor_onizleme.png` (motor). Yanlış yeri söyle, düzelttir.
+4. Verdiği `.cybem` dosyasını oyunda **MODLAR > MOD YÜKLE** ile aç.
+
+---
+
+## B. Hazır motoru Blender'da değiştir
+
+En kolay elle yapma yolu budur: çalışan bir motorla başlarsın, yalnız dışını değiştirirsin.
+
+### 1. Hazırlık
+
+- Önce arabanın `.cybem` dosyası hazır olsun (A yolu ya da `bol.py`).
+- Dosyanın bir kopyasını al, uzantısını `.glb` yap. `.cybem` zaten GLB'dir.
+- Blender'da boş sahne aç (küpü, kamerayı, ışığı sil).
+
+### 2. İçe al
+
+- **File > Import > glTF 2.0**, önce arabanı, sonra `ornek_motor.glb` dosyasını seç.
+- Blender'da arabanın önü **-Y** tarafına bakar. Yukarısı Z'dir.
+- Motoru görmek için `govde` ve `kaput` parçalarını gizle (seç, **H**). Geri açmak: **Alt+H**.
+- Arabanın içinde `motor` adında duran bir parça varsa sil.
+
+### 3. Yerine koy
+
+- Adı `m_` ile başlayan **hepsini birlikte** seç.
+- **G** taşır, **S** boyunu değiştirir. Hepsi seçiliyken yap ki parçalar birbirinden ayrılmasın.
+- Kaputa 3 cm, yere 14 cm boşluk kalsın.
+- `m_dif` çekişin olduğu aksın ortasında, `m_radyator` ön tamponun hemen arkasında dursun. Bu ikisini, `m_fan`ı, aksları ve şaftı tek tek taşıyabilirsin.
+
+### 4. Şeklini değiştir
+
+- Parçayı seç, **Tab** ile düzenleme moduna geç, istediğini yap.
+- Renk için malzemenin **Base Color**, **Metallic** ve **Roughness** değerlerini değiştir. Resim (doku) kullanma.
+- En çok görünenler: `m_kapak`, `m_manifold`, `m_blok`.
+- Yeni parça eklersen adını `m_` ile başlat (`m_hava_filtresi`). Motorla birlikte durur.
+
+**Bunlara dokunma:**
+
+- **Turuncu nokta (origin):** Pistonun, biyelin, krankın, eksantriğin, supabın ve fanın dönme noktasıdır. Kayarsa motor bozulur.
+- **Ctrl+A > Location** ya da **All Transforms** yapma: bütün origin'leri sıfıra götürür. En çok yapılan hata bu.
+- Pistonları aşağı indirme. Hepsi en üstte durur, oyun kendisi hareket ettirir.
+- Parçaları **Join** (Ctrl+J) ile birleştirme.
+- Adları değiştirme.
+
+### 5. Kaydet
+
+**File > Export > glTF 2.0**, şu ayarlarla:
+
+| Ayar | Değer |
+|---|---|
+| Format | glTF Binary (.glb) |
+| Transform > +Y Up | Açık |
+| Mesh > Apply Modifiers | Açık |
+| Compression | **Kapalı** |
+| Animation | **Kapalı** |
+
+Bundan sonra iki yol var:
+
+- **Python varsa (önerilen):** yalnız `m_` parçalarını seç, **Limit to > Selected Objects** aç, `motorum.glb` diye kaydet. Sonra `python motor.py tak araba.cybem motorum.glb`. Arabanın sesi ve ayarı korunur, hatayı Türkçe yazar.
+- **Python yoksa:** hepsini birlikte kaydet, uzantısını `.cybem` yap, oyunda aç. Çalışır, ama modun sesi ve hazır ayarları silinir. Ayarı oyundan yeniden verirsin.
+
+---
+
+## C. Sıfırdan yap
+
+`MOTOR_REHBERI.md` içindeki **parça adları**, **merkez kuralı** ve **ölçüler** aynen geçerli. Blender'da şöyle uygulanır:
+
+1. **Krankı çiz.** Mil arabanın boyunca uzanır. Kolları rehberdeki açı tablosuna göre döndür. Origin'i milin eksenine koy.
+2. **Bir biyel çiz.** Origin alt deliğin ortasında olsun. Dimdik dursun.
+3. **Bir piston çiz.** Origin pimin ortasında olsun.
+4. İkisini her silindir için kopyala (**Shift+D**), arkaya doğru taşı. Adları `m_piston_1`, `m_piston_2`... diye önden arkaya ver.
+5. **Bloğu, kafayı, kapağı, karteri** çevresine çiz.
+6. **Şaft:** şanzımanın arkasından diferansiyele düz boru. **Aks:** diferansiyelden tekere yatay boru.
+
+**Origin nasıl taşınır:** düzenleme modunda deliğin kenarını seç, **Shift+S > Cursor to Selected**. Nesne moduna dön, **Object > Set Origin > Origin to 3D Cursor**.
+
+**Doğru mu, hızlı bak:** pistonun origin'i ile biyelin origin'i arası 13-15 cm, biyelin origin'i ile krankın origin'i arası 4-4,5 cm olmalı.
+
+---
+
+## Oyunda dene
+
+1. MODLAR > MOD YÜKLE, dosyanı seç.
+2. **MOTOR** tuşuna bas. Araba saydamlaşır, motorun içi görünür. Tekrar basınca yakından bakar.
+3. Gaza bas: pistonlar inip çıkıyor, şaft dönüyor mu?
+4. 60 km/s ile duvara gir: motorun ezilmeli.
+
+| Sorun | Neden |
+|---|---|
+| "Modun motoru takılamadı" yazıyor | Yazının içinde nedeni var. Genelde origin kaymış |
+| Hazır motor geldi | Aynı sebep, ya da `m_blok`, `m_krank`, piston ya da biyel eksik |
+| Krank savruluyor | Origin milin ekseninde değil |
+| Piston biyelden ayrılıyor | Krank kolları tablodaki açılarda değil |
+| Motor kaputtan çıkıyor | Hepsini birlikte küçült ya da aşağı al |
+| Oyun kasıyor | Üçgen çok. Motor 40 bin, araba 150 bin altında olsun |
+
+Bir yerde takılırsan dosyayı yapay zekâya at, `motor.py bak` çalıştırmasını söyle, nerenin yanlış olduğunu söyler.

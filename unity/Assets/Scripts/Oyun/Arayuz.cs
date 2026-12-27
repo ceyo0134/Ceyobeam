@@ -50,6 +50,7 @@ namespace Ceyobeam
             Vector2 tb = new Vector2(120, 62); D("menu", hud, us, new Vector2(-24, -20), tb, kutu, "MENÜ", 21, () => Menu(true)); D("sifirla", hud, us, new Vector2(-154, -20), tb, kutu, "SIFIRLA", 21, o.Sifirla); D("cevir", hud, us, new Vector2(-284, -20), tb, kutu, "ÇEVİR", 21, o.Duzelt);
             D("kamera", hud, us, new Vector2(-24, -92), tb, kutu, "KAMERA", 21, () => { o.kam.Degistir(o.kam.mod + 1); Bildir("Kamera: " + Kamera.Ad[o.kam.mod]); }); D("yavas", hud, us, new Vector2(-154, -92), tb, kutu, "AĞIR\nÇEKİM", 19, () => { o.zaman = o.zaman > .9f ? .25f : o.zaman > .2f ? .08f : 1; Bildir(o.zaman > .9f ? "Normal hız" : "Ağır çekim " + (o.zaman > .2f ? "1/4" : "1/12")); }, false, () => o.zaman < .9f); D("far", hud, us, new Vector2(-284, -92), tb, kutu, "FAR", 21, () => o.far = !o.far, false, () => o.far);
             D("arabaKoy", hud, us, new Vector2(-24, -164), tb, kutu, "ARABA\nKOY", 19, () => { Menu(true); KoyAc(); }); D("arabaGec", hud, us, new Vector2(-154, -164), tb, kutu, "ARABAYA\nGEÇ", 19, o.ArabayaGec); D("basaAl", hud, us, new Vector2(-284, -164), tb, kutu, "BAŞA\nAL", 19, o.BasaAl);
+            D("motor", hud, us, new Vector2(-414, -20), tb, kutu, "MOTOR", 21, () => { o.kam.rontgen = (o.kam.rontgen + 1) % 3; if (o.kam.rontgen == 2 && (o.kam.mod == 2 || o.kam.mod == 3 || o.kam.mod == 5)) o.kam.Degistir(0); motP.gameObject.SetActive(o.kam.rontgen > 0); Bildir(o.kam.rontgen == 0 ? "Motor görünümü kapandı" : o.kam.rontgen == 1 ? "Motor görünüyor. Yaklaşmak için bir daha bas" : "Motora yakın. Parmağınla döndür"); }, false, () => o.kam.rontgen > 0); MotorKur();
             // gosterge
             RectTransform g = Kutu("gosterge", hud, or, new Vector2(0, 22), new Vector2(270, 118)); Resim(g, kutu, new Color(.04f, .05f, .08f, .55f)); hizT = Yazi(g, "0", 62, TextAnchor.UpperCenter, Color.white); hizT.rectTransform.offsetMin = new Vector2(-40, 0); hizT.rectTransform.offsetMax = new Vector2(-40, -2);
             Text km = Yazi(g, "km/s", 20, TextAnchor.UpperRight, new Color(.75f, .8f, .86f), false); km.rectTransform.offsetMax = new Vector2(-20, -40); vitesT = Yazi(g, "D1", 26, TextAnchor.UpperRight, VUR); vitesT.rectTransform.offsetMax = new Vector2(-20, -8);
@@ -59,6 +60,23 @@ namespace Ceyobeam
             RectTransform f = Kutu("fps", hud, ul, new Vector2(30, -86), new Vector2(230, 26)); fpsT = Yazi(f, "", 16, TextAnchor.MiddleLeft, new Color(1, 1, 1, .7f), false);
             RectTransform b = Kutu("bilgi", hud, new Vector2(.5f, 1), new Vector2(0, -164), new Vector2(600, 130)); bilgiT = Yazi(b, "", 25, TextAnchor.UpperCenter, Color.white); bilgiT.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, .75f);
             SemaKur(); MenuKur(); ModKur(); KoyKur(); IndirKur(); GonderKur(); OnlineKur(); Menu(true); GuvenliAlan();
+        }
+
+        // motor paneli: silindirlerin durumu, su, yag, saft
+        RectTransform motP; readonly Image[] silR = new Image[6]; readonly Text[] silY = new Text[6]; Text motT;
+        void MotorKur()
+        {
+            motP = Kutu("motorP", hud, new Vector2(0, 1), new Vector2(130, -116), new Vector2(290, 172)); Resim(motP, kutu, new Color(.04f, .05f, .08f, .62f)); Vector2 ul = new Vector2(0, 1);
+            for (int i = 0; i < 6; i++) { RectTransform r = Kutu("sil" + i, motP, ul, new Vector2(12 + i * 45, -10), new Vector2(41, 46)); silR[i] = Resim(r, kutu, Color.white); silY[i] = Yazi(r, (i + 1).ToString(), 22, TextAnchor.MiddleCenter, Color.white); }
+            RectTransform t = Kutu("yazilar", motP, ul, new Vector2(14, -60), new Vector2(268, 108)); motT = Yazi(t, "", 18, TextAnchor.UpperLeft, Color.white, false); motP.gameObject.SetActive(false);
+        }
+        void MotorCiz(Arac a)
+        {
+            if (!motP.gameObject.activeSelf) return; double bar = 0;
+            for (int i = 0; i < 6; i++) { bool vs = i < a.sil; if (silR[i].gameObject.activeSelf != vs) silR[i].gameObject.SetActive(vs); if (!vs) continue; SilHal h = a.silHal[i]; bar = Math.Max(bar, a.silTepe[i]); silR[i].color = h != SilHal.Saglam ? KOP : Color.Lerp(ACK, new Color(.2f, .58f, .32f, .95f), (float)M.Clamp01(a.silCan[i] * 2 - 1)); silY[i].text = h == SilHal.Patlak ? "X" : h == SilHal.Erimis ? "≈" : h == SilHal.Ezik ? "–" : (i + 1).ToString(); }
+            string s = a.bolundu || a.saftKopuk ? "KOPUK" : a.saftEgri > .1 ? "eğri" : "sağlam"; if (a.Cekis == 0) s = "yok (önden çekiş)"; else if (a.MotorArkada && !a.bolundu) s = "yok (motor arkada)"; int ak = 0; for (int w = 0; w < 4; w++) if (a.aksKopuk[w]) ak++;
+            motT.text = "Isı " + a.isi.ToString("0") + "°   Su %" + (a.radyator * 100).ToString("0") + "   Yağ %" + (a.yag * 100).ToString("0") + "\nDevir " + (a.devir / 10).ToString("0") + "0   Basınç " + (bar / 1e5).ToString("0") + " bar\nŞaft: " + s + (ak > 0 ? "   Kopuk aks: " + ak : "") + (a.zincirOn || a.zincirArka ? "   Zincir: " + (a.zincirKopuk ? "ikisi kopuk" : a.zincirOn ? "ön kopuk" : "arka kopuk") : "") + "\n" + (a.kilitli ? "MOTOR KİLİTLİ" : a.motorOldu ? "MOTOR ÖLDÜ" : a.zorlama > 1 ? "AŞIRI ZORLANIYOR!" : a.isi > 118 ? "HARARET!" : a.BozukSilindir > 0 ? (6 - a.BozukSilindir) + " silindirle çalışıyor" : "Motor sağlam");
+            motT.color = a.motorOldu || a.zorlama > 1 || a.isi > 118 ? new Color(1, .6f, .45f) : Color.white;
         }
 
         // kus bakisi hasar semasi: beyaz saglam, turuncu acik/ezik, kirmizi kopuk
@@ -298,14 +316,14 @@ namespace Ceyobeam
             RectTransform ac = Kutu("aciklama", p, ul, new Vector2(584, -432), new Vector2(530, 150)); Text a = Yazi(ac, "Araba, sürdüğün arabanın önüne konur. ARABAYA GEÇ ile diğer arabayı sürersin. Aynı anda çok araba çarpışırsa telefon yavaşlayabilir.", 20, TextAnchor.UpperLeft, new Color(.75f, .82f, .9f), false); a.horizontalOverflow = HorizontalWrapMode.Wrap; koyS.gameObject.SetActive(false);
         }
         void KoyAc() { ana.gameObject.SetActive(false); koyS.gameObject.SetActive(true); KoyYenile(); }
-        void KoyYenile() { koyL = Modlar.Liste(); koySayfa = Mathf.Clamp(koySayfa, 0, (koyL.Count - 1) / 6); for (int i = 0; i < 6; i++) { int n = koySayfa * 6 + i; koySatir[i].r.gameObject.SetActive(n < koyL.Count); if (n < koyL.Count) koySatir[i].t.text = Modlar.Ad(koyL[n]); } koyT.text = (koySayfa + 1) + " / " + ((koyL.Count - 1) / 6 + 1); koyN.text = "Haritadaki araba:  " + o.arabalar.Count + " / " + Oyun.ENCOK; }
+        void KoyYenile() { koyL = Modlar.Gorunen(); koySayfa = Mathf.Clamp(koySayfa, 0, (koyL.Count - 1) / 6); for (int i = 0; i < 6; i++) { int n = koySayfa * 6 + i; koySatir[i].r.gameObject.SetActive(n < koyL.Count); if (n < koyL.Count) koySatir[i].t.text = Modlar.Ad(koyL[n]); } koyT.text = (koySayfa + 1) + " / " + ((koyL.Count - 1) / 6 + 1); koyN.text = "Haritadaki araba:  " + o.arabalar.Count + " / " + Oyun.ENCOK; }
         public void ModAc(bool ac) { AyarKaydet(); ana.gameObject.SetActive(!ac); modS.gameObject.SetActive(ac); if (ac) { if (o.yukleme == null && mesajT.text == "") ModMesaj("Hazır araba için MOD İNDİR. Kendin yapacaksan ZIP KAYDET'e bas, zip ile 3D modeli yapay zekâya at, gelen .cybem dosyasını MOD YÜKLE ile seç.", false); ModYenile(); } }
         void AyarOyna(int i, int y) { o.ayar.Degistir(i, y); ayarKirli = true; DegerYaz(); }
         void AyarKaydet() { if (!ayarKirli) return; ayarKirli = false; o.AyarDegisti(); }
         void DegerYaz() { for (int i = 0; i < 7; i++) { double v = o.ayar.d[i]; deger[i].text = i == 0 ? v.ToString("0") + " km/s" : i == 1 ? v.ToString("0") + " bg" : i == 2 ? v.ToString("0") + " kg" : "%" + (v * 100).ToString("0"); } }
         void ModYenile()
         {
-            if (modS == null) return; modL = Modlar.Liste(); sayfa = Mathf.Clamp(sayfa, 0, (modL.Count - 1) / 5); for (int i = 0; i < 5; i++) { int n = sayfa * 5 + i; satir[i].r.gameObject.SetActive(n < modL.Count); if (n < modL.Count) satir[i].t.text = Modlar.Ad(modL[n]) + (Modlar.OdaMi(modL[n]) ? "  (oda)" : ""); }
+            if (modS == null) return; modL = Modlar.Gorunen(); sayfa = Mathf.Clamp(sayfa, 0, (modL.Count - 1) / 5); for (int i = 0; i < 5; i++) { int n = sayfa * 5 + i; satir[i].r.gameObject.SetActive(n < modL.Count); if (n < modL.Count) satir[i].t.text = Modlar.Ad(modL[n]) + (Modlar.OdaMi(modL[n]) ? "  (oda)" : ""); }
             sayfaT.text = (sayfa + 1) + " / " + ((modL.Count - 1) / 5 + 1); silD.r.gameObject.SetActive(o.aracAd != ""); silD.t.text = "SEÇİLİ MODU SİL"; silS = 0; ayarB.text = "AYARLAR:  " + Modlar.Ad(o.aracAd); altT.text = Modlar.Ad(o.aracAd) + "  •  gerçek hasar fiziği"; DegerYaz();
         }
         void ModSil() { if (o.aracAd == "" || o.yukleme != null) return; if (Time.unscaledTime > silS) { silS = Time.unscaledTime + 4; silD.t.text = "EMİN MİSİN? SİL"; return; } string ad = o.aracAd; ayarKirli = false; o.AracSec(""); Modlar.Sil(ad); ModMesaj(ad + " silindi.", false); ModYenile(); }
@@ -378,7 +396,7 @@ namespace Ceyobeam
             dirG.rectTransform.anchoredPosition = new Vector2((float)girdi.direksiyon * 90, 0); dirG.color = Math.Abs(girdi.direksiyon) > .05 ? VUR : Color.white;
             rpm.rectTransform.sizeDelta = new Vector2(234 * Mathf.Clamp01((float)a.devir / 7400), 12); rpm.color = a.devir > 6600 ? new Color(1, .12f, .08f) : VUR;
             int y = Time.frameCount % 10 == 0 ? Mathf.RoundToInt((float)a.HasarYuzde()) : sHasar; if (y != sHasar && y >= 0) { sHasar = y; hasarT.text = "HASAR  %" + y; hasarT.color = Color.Lerp(Color.white, new Color(1, .3f, .2f), y / 60f); }
-            if (Time.frameCount % 10 == 0) SemaGuncelle(a);
+            if (Time.frameCount % 10 == 0) { SemaGuncelle(a); MotorCiz(a); }
             if (bilgiS > 0) { bilgiS -= dt; bilgiT.color = new Color(1, 1, 1, Mathf.Clamp01(bilgiS * 2)); if (bilgiS <= 0) { bilgi.Clear(); bilgiT.text = ""; } }
             if (sanal && Time.unscaledTime > gunlukN * 3) { gunlukN++; if (gunlukN < 400) Debug.Log("CEYOBEAM durum menu=" + MenuAcik + " hiz=" + h + " hasar=" + sHasar + " kamera=" + o.kam.mod + " gazB=" + girdi.gaz.ToString("0.0") + " dir=" + girdi.direksiyon.ToString("0.0") + " sapma=" + a.sapma.ToString("0.00") + " parmak=" + Input.touchCount + " dokunma=" + dokunma + " fizik=" + o.fizikMs.ToString("0.0") + "ms"); }
             fpsS += Time.unscaledDeltaTime; fpsN++; if (fpsS > .5f) { fpsT.text = Ayar.Fps ? Mathf.RoundToInt(fpsN / fpsS) + " FPS   fizik " + o.fizikMs.ToString("0.0") + " ms" : ""; fpsS = 0; fpsN = 0; }

@@ -114,6 +114,6 @@ namespace Ceyobeam.Cekirdek
         static string Y(int yan) { return yan < 0 ? "_sol" : yan > 0 ? "_sag" : ""; }
         static string O(int a) { return a == 0 ? "_on" : "_arka"; }
         /// <summary>Sol/sag karistirilmissa parca ve durum numarasini aynalar.</summary>
-        public static void Ayna(ref int id, ref int durum) { if (id >= 5) id = ((id - 5) ^ 1) + 5; if (durum >= 3) durum = ((durum - 3) ^ 1) + 3; }
+        public static void Ayna(ref int id, ref int durum) { if (id >= 5 && id < 40) id = ((id - 5) ^ 1) + 5; if (durum >= 3) durum = ((durum - 3) ^ 1) + 3; }
     }
 }

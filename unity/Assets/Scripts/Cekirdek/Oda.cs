@@ -11,7 +11,7 @@ namespace Ceyobeam.Cekirdek
     /// </summary>
     public class Oda
     {
-        public const int SURUM = 3, ENCOK = 6, PARCA = 1000, ARAC_EN = 8192;
+        public const int SURUM = 4, ENCOK = 6, PARCA = 1000, ARAC_EN = 8192;
         const byte MERHABA = 1, HOSGELDIN = 2, BLOK = 3, DURUM = 4, GITTI = 5;
         public const byte ARAC = 1, HASAR = 2;
 

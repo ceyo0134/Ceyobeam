@@ -44,7 +44,7 @@ namespace Ceyobeam
             for (int k = 0; k < sira.Count; k++)
             {
                 object[] q = t[sira[k]]; Material m = new Material(s) { name = "bavara_" + sira[k] }; m.SetColor("_Color", (Color)q[0]); m.SetFloat("_Metal", (float)q[1]); m.SetFloat("_Puruz", (float)q[2]); if (q[3] != null) m.SetTexture("_MainTex", (Texture)q[3]); m.SetFloat("_Boya", (float)q[4]);
-                m.SetTexture(kCer, cer); m.SetFloat(kCerH, n); mat[sira[k]] = ms[k] = m; orgu.SetTriangles(a.tris[sira[k]], k, false);
+                m.SetTexture(kCer, cer); m.SetFloat(kCerH, n); mat[sira[k]] = ms[k] = m; orgu.SetTriangles(sira[k] == 11 ? MotorsuzBolum(a) : a.tris[sira[k]], k, false);
             }
             orgu.bounds = new Bounds(Vector3.zero, Vector3.one * 60); orgu.UploadMeshData(true);
             camOrgu = new Mesh { name = "bavara_cam", indexFormat = IndexFormat.UInt32 }; Doldur(camOrgu, p, nr, uv, id, w); camOrgu.SetTriangles(a.tris[6], 0, false); camOrgu.bounds = orgu.bounds; camOrgu.UploadMeshData(true);
@@ -52,6 +52,13 @@ namespace Ceyobeam
             govde = gameObject.AddComponent<MeshRenderer>(); gameObject.AddComponent<MeshFilter>().sharedMesh = orgu; govde.sharedMaterials = ms;
             GameObject g = new GameObject("camlar"); g.transform.SetParent(transform, false); g.AddComponent<MeshFilter>().sharedMesh = camOrgu; camR = g.AddComponent<MeshRenderer>(); camR.sharedMaterial = cam; camR.shadowCastingMode = ShadowCastingMode.Off;
             farM.Add(mat[7]); stopM.Add(mat[12]); foreach (Material q in ms) cop.Add(q); cop.Add(cam); cop.Add(orgu); cop.Add(camOrgu); farSol = Far("far_sol"); farSag = Far("far_sag");
+        }
+        /// <summary>Kaput altindaki duz motor kapagini cikarir: yerine gercek motor (MotorGorsel) girer.</summary>
+        static int[] MotorsuzBolum(Arac a)
+        {
+            List<int> l = new List<int>(); int[] t = a.tris[11];
+            for (int i = 0; i < t.Length; i += 3) { float x = 0, z = 0; for (int k = 0; k < 3; k++) { x += a.vPos[t[i + k] * 3] / 3; z += a.vPos[t[i + k] * 3 + 2] / 3; } if (x > -.36f && x < .36f && z > .9f && z < 1.9f) continue; l.Add(t[i]); l.Add(t[i + 1]); l.Add(t[i + 2]); }
+            return l.ToArray();
         }
         Light Far(string ad)
         {
@@ -93,7 +100,8 @@ namespace Ceyobeam
             mat = new Material[mod.malzeme.Count]; List<Material> ms = new List<Material>(); List<int[]> tr = new List<int[]>(); List<int> camT = new List<int>();
             for (int k = 0; k < mod.malzeme.Count; k++)
             {
-                if (a.tris[k].Length == 0) continue; ModMalzeme q = mod.malzeme[k]; if (q.tur == 6) { camT.AddRange(a.tris[k]); continue; }
+                if (a.tris[k].Length == 0) continue; ModMalzeme q = mod.malzeme[k]; if (q.tur == 11) continue;      // duran motor modeli: yerine calisan motor (MotorGorsel) girer
+                if (q.tur == 6) { camT.AddRange(a.tris[k]); continue; }
                 float metal = (float)q.metal, puruz = (float)q.puruz; if (q.mrResim >= 0 && mrVar[q.mrResim]) { puruz *= mr[q.mrResim].x; metal *= mr[q.mrResim].y; }
                 // glTF renkleri dogrusaldir; Unity malzeme rengini sRGB bekler
                 Color c = new Color(Mathf.Clamp01((float)q.renk[0]), Mathf.Clamp01((float)q.renk[1]), Mathf.Clamp01((float)q.renk[2]), 1).gamma; c.a = (float)q.renk[3];

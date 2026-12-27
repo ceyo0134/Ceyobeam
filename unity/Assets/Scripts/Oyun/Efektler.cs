@@ -58,12 +58,27 @@ namespace Ceyobeam
             if (boyaDeg) { boyaM.vertices = bv; boyaM.colors32 = bc; boyaDeg = false; }
             if (izDegisti && Time.frameCount % 2 == 0) { iz.vertices = iv; iz.colors32 = ic; izDegisti = false; }
             if (a.surtunme > 6000) { Vector3 y = AracGorsel.U(a.surtunmeYer); int n = Mathf.Min(6, (int)(a.surtunme / 22000) + 1); for (int i = 0; i < n; i++) At(kivilcim, y, v * .45f + Random.insideUnitSphere * 3.2f + Vector3.up * 1.6f, Random.Range(.03f, .07f), new Color(1, .72f, .28f, 1), Random.Range(.2f, .6f)); }
+            MotorEfekt(a, dt, v);
             // motor: radyator buhari -> koyu duman
-            if (a.radyator < .8 || a.motorOldu || a.isi > 112)
+            if (a.radyator < .97 && a.radyator > 0 || a.motorOldu || a.isi > 112)
             {
-                Vector3 m = AracGorsel.U(a.merkez) + AracGorsel.U(a.ileri) * (float)a.esle.Yer(0, .85, 1.45).z + AracGorsel.U(a.yukari) * (float)a.esle.Yer(0, .85, 1.45).y; float g = a.motorOldu ? .22f : .82f, al = a.motorOldu ? .42f : (float)M.Clamp(.10 + (1 - a.radyator) * .35, 0, .45);
+                Vector3 m = AracGorsel.U(a.merkez) + AracGorsel.U(a.ileri) * (float)a.esle.Yer(0, .85, 1.45).z + AracGorsel.U(a.yukari) * (float)a.esle.Yer(0, .85, 1.45).y; if (a.MotorArkada && (a.motorOldu || a.radyator > .97)) m = AracGorsel.U(a.SilindirYer(a.sil / 2)) + AracGorsel.U(a.yukari) * .15f; float g = a.motorOldu ? .22f : .82f, al = a.motorOldu ? .42f : (float)M.Clamp(.10 + (1 - a.radyator) * .35, 0, .45);
                 if (Random.value < dt * (a.motorOldu ? 15 : 11)) At(buhar, m + Random.insideUnitSphere * .28f, v * .15f + Vector3.up * 1.2f + Random.insideUnitSphere * .35f, Random.Range(1.1f, 2.1f), new Color(g, g, g, al), 2.4f);
             }
+        }
+        /// <summary>Patlayan silindir: alev, duman ve metal parcalari.</summary>
+        public void Patlama(Vector3 y, Vector3 v, Vector3 u)
+        {
+            for (int i = 0; i < 26; i++) At(kivilcim, y + Random.insideUnitSphere * .15f, v * .6f + u * Random.Range(4f, 13f) + Random.insideUnitSphere * 4, Random.Range(.05f, .16f), new Color(1, Random.Range(.35f, .75f), .15f, 1), Random.Range(.3f, .9f));
+            for (int i = 0; i < 9; i++) { At(parca, y, v * .6f + u * Random.Range(4f, 10f) + Random.insideUnitSphere * 4, Random.Range(.03f, .09f), new Color32(60, 60, 64, 255), 2.4f); At(buhar, y + Random.insideUnitSphere * .2f, v * .3f + u * Random.Range(1f, 3f), Random.Range(1f, 2.4f), new Color(.1f, .1f, .1f, .5f), 2.2f); }
+        }
+        void MotorEfekt(Arac a, float dt, Vector3 v)
+        {
+            int bz = a.BozukSilindir; Vector3 u = AracGorsel.U(a.yukari), f = AracGorsel.U(a.ileri), m = AracGorsel.U(a.merkez) + f * (float)a.esle.Yer(0, .75, 1.3).z + u * (float)a.esle.Yer(0, .75, 1.3).y;
+            int pat = 0; for (int i = 0; i < a.sil; i++) if (a.silHal[i] == SilHal.Patlak) pat++;
+            if ((pat >= 2 || a.isi > 180) && Random.value < dt * 40) At(kivilcim, m + Random.insideUnitSphere * .22f, v * .5f + u * Random.Range(1.5f, 3.5f), Random.Range(.12f, .34f), new Color(1, Random.Range(.3f, .6f), .08f, .9f), Random.Range(.25f, .55f));      // alev
+            // bozuk silindir yag yakar: egzozdan mavi-gri duman
+            if (bz > 0 && !a.motorOldu && Random.value < dt * (5 + 4 * bz)) At(buhar, AracGorsel.U(a.merkez) + f * (float)a.esle.Yer(0, .3, -2.4).z + u * (float)a.esle.Yer(0, .3, -2.4).y + AracGorsel.U(a.sag) * Random.Range(-.45f, .45f), v * .3f - f * 1.5f, Random.Range(.6f, 1.3f), new Color(.42f, .45f, .52f, .34f), 1.6f);
         }
         public void Cam(Vector3 y, Vector3 v, int n, float yay) { for (int i = 0; i < n; i++) At(camP, y + Vector3.Scale(Random.insideUnitSphere, new Vector3(yay, .28f, .4f)), v * Random.Range(.5f, 1.05f) + Random.insideUnitSphere * 2.6f, Random.Range(.012f, .04f), new Color(.72f, .86f, .88f, .8f), Random.Range(1.4f, 2.6f)); }
         public void Carp(Vector3 y, Vector3 v, float g)

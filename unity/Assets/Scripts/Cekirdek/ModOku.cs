@@ -22,6 +22,7 @@ namespace Ceyobeam.Cekirdek
         public readonly List<byte[]> resim = new List<byte[]>();
         public readonly List<string> uyari = new List<string>();
         public readonly V3[] tekerYer = new V3[4]; public readonly double[] tekerR = new double[4], tekerG = new double[4];
+        public MotorModel motor; readonly List<string> motorAd = new List<string>(); readonly List<int> motorKok = new List<int>(); const int MOTOR0 = 40;      // m_ parcalari: parca numarasi 40'tan baslar
         public object ayarJson; public string yapan; public Ses ses;
         object kok; byte[] bin; readonly Dictionary<long, int> malNo = new Dictionary<long, int>(); readonly HashSet<string> bilinmeyen = new HashSet<string>();
 
@@ -102,8 +103,10 @@ namespace Ceyobeam.Cekirdek
                 m = new[] { (1 - 2 * (y * y + z * z)) * s[0], 2 * (x * y + z * w) * s[0], 2 * (x * z - y * w) * s[0], 0, 2 * (x * y - z * w) * s[1], (1 - 2 * (x * x + z * z)) * s[1], 2 * (y * z + x * w) * s[1], 0, 2 * (x * z + y * w) * s[2], 2 * (y * z - x * w) * s[2], (1 - 2 * (x * x + y * y)) * s[2], 0, t[0], t[1], t[2], 1 };
             }
             m = Carp(ust, m); string ad = Json.Yazi(n, "name"); Isim.Parca p; Isim.Parca? kendi = ustP;
+            string ma = MotorModel.Coz(ad); bool motorMu = ustP.HasValue && ustP.Value.id >= MOTOR0;
+            if (ma != null) { int no = motorAd.IndexOf(ma); if (no < 0) { no = motorAd.Count; motorAd.Add(ma); motorKok.Add(P.Count / 3); Kose(-m[12], m[13], m[14], MOTOR0 + no); } kendi = new Isim.Parca { id = MOTOR0 + no, ad = ma }; motorMu = true; }
             // 'govde' altindaki kapi gibi alt parcalar kendi adini kullanir; taninmayan ad ust parcaya ait sayilir
-            if (Isim.Coz(ad, out p) && !(ustP.HasValue && ustP.Value.id >= 13)) kendi = p;
+            if (!motorMu && Isim.Coz(ad, out p) && !(ustP.HasValue && ustP.Value.id >= 13)) kendi = p;
             int me = Json.Tam(n, "mesh", -1);
             if (me >= 0)
             {
@@ -112,6 +115,36 @@ namespace Ceyobeam.Cekirdek
                 foreach (object pr in Json.Liste(mesh, "primitives")) Ekle(pr, m, kendi ?? new Isim.Parca { ad = "govde" });
             }
             foreach (object c in Json.Liste(n, "children")) Gez(nodes, (int)(double)c, m, kendi, d + 1);
+        }
+
+        /// <summary>Hicbir ucgenin kullanmadigi kose: parcanin merkezi butun dondurme ve olceklemelerden birlikte gecer.</summary>
+        void Kose(double x, double y, double z, int id) { P.Add((float)x); P.Add((float)y); P.Add((float)z); N.Add(0); N.Add(1); N.Add(0); U.Add(0); U.Add(0); parca.Add(id); durum.Add(0); }
+
+        /// <summary>m_ parcalarini arabanin govdesinden ayirir. Motor eksik ya da yanlissa araba yine acilir, hazir motor takilir.</summary>
+        void MotorAl()
+        {
+            if (motorAd.Count > 0)
+            {
+                MotorModel mo = new MotorModel(); for (int i = 0; i < motorAd.Count; i++) mo.parca[motorAd[i]] = new MotorParca { ad = motorAd[i], kok = Q(motorKok[i]) };
+                for (int k = malzeme.Count - 1; k >= 0; k--)
+                {
+                    ModMalzeme m = malzeme[k]; List<int> kal = new List<int>(); Dictionary<int, MotorParca.Dilim> dl = new Dictionary<int, MotorParca.Dilim>(); Dictionary<int, int> yeni = new Dictionary<int, int>();
+                    for (int i = 0; i < m.ucgen.Count; i += 3)
+                    {
+                        int id = parca[m.ucgen[i]]; if (id < MOTOR0) { kal.Add(m.ucgen[i]); kal.Add(m.ucgen[i + 1]); kal.Add(m.ucgen[i + 2]); continue; }
+                        MotorParca.Dilim d; if (!dl.TryGetValue(id, out d)) { dl[id] = d = new MotorParca.Dilim { mal = m }; mo.parca[motorAd[id - MOTOR0]].dilim.Add(d); }
+                        for (int j = 0; j < 3; j++) { int v = m.ucgen[i + j], y; if (!yeni.TryGetValue(v, out y)) { yeni[v] = y = d.p.Count / 3; for (int c = 0; c < 3; c++) { d.p.Add(P[v * 3 + c]); d.n.Add(N[v * 3 + c]); } } d.t.Add(y); }
+                    }
+                    m.ucgen = kal;
+                }
+                foreach (string s in motorAd) if (mo.parca[s].dilim.Count == 0) mo.parca.Remove(s);
+                for (int i = 0; i < parca.Count; i++) if (parca[i] >= MOTOR0) { parca[i] = 0; durum[i] = 0; }
+                string neden = mo.parca.Count == 0 ? "boş" : mo.Kur(); if (neden == null) { motor = mo; return; } uyari.Add("Modun motoru takılamadı (" + neden + "). Hazır motor kullanılıyor.");
+            }
+            // eski modlar: duran motor modeli arkadaysa hazir motor da oraya konur
+            V3 a = new V3(1e9, 1e9, 1e9), b = -a; int say = 0; foreach (ModMalzeme m in malzeme) if (m.tur == 11) foreach (int i in m.ucgen) { V3 q = Q(i); say++; a = new V3(Math.Min(a.x, q.x), Math.Min(a.y, q.y), Math.Min(a.z, q.z)); b = new V3(Math.Max(b.x, q.x), Math.Max(b.y, q.y), Math.Max(b.z, q.z)); }
+            V3 o = (a + b) * .5; if (say < 600 || o.z > -.3 || b.z - a.z > 1.6) return;
+            double by = M.Clamp(Math.Min((b.z - a.z) / .80, (b.y - a.y) / .56), .55, 1.1); motor = new MotorModel { arkada = true, ters = true, boy = by, krank = new V3(0, a.y + .16 * by, o.z) };
         }
 
         float[] Oku(int no, int bek)
@@ -293,7 +326,7 @@ namespace Ceyobeam.Cekirdek
             double yer = 1e9; for (int w = 0; w < 4; w++) yer = Math.Min(yer, a[w].y); double ox = (c[0].x + c[1].x + c[2].x + c[3].x) * .25, oz = (c[0].z + c[1].z + c[2].z + c[3].z) * .25;
             for (int i = 0; i < P.Count; i += 3) { P[i] = (float)((P[i] - ox) * k0); P[i + 1] = (float)((P[i + 1] - yer) * k0); P[i + 2] = (float)((P[i + 2] - oz) * k0); }
             for (int w = 0; w < 4; w++) { V3 h = (b[w] - a[w]) * (.5 * k0); tekerR[w] = M.Clamp(Math.Min(h.y, h.z), .12, 1.3); tekerG[w] = M.Clamp(h.x, .04, .5); tekerYer[w] = new V3((c[w].x - ox) * k0, (c[w].y - yer) * k0, (c[w].z - oz) * k0); }
-            V3 ga, gb; Kutu(0, out ga, out gb); if (ga.x > 1e8) throw new ModHata("Eksik parça: govde."); double hub = (tekerYer[0].y + tekerYer[2].y) * .5; if (gb.y < hub) throw new ModHata("Araba baş aşağı duruyor. Yukarısı +Y olmalı.");
+            MotorAl(); V3 ga, gb; Kutu(0, out ga, out gb); if (ga.x > 1e8) throw new ModHata("Eksik parça: govde."); double hub = (tekerYer[0].y + tekerYer[2].y) * .5; if (gb.y < hub) throw new ModHata("Araba baş aşağı duruyor. Yukarısı +Y olmalı.");
             // camlar: kapisi yoksa govdeye ait
             bool[] var_ = new bool[21]; for (int i = 0; i < parca.Count; i++) if (!(durum[i] >= 3 && durum[i] <= 6)) var_[parca[i]] = true;
             for (int i = 0; i < parca.Count; i++) if (durum[i] >= 3 && durum[i] <= 6 && !var_[parca[i]]) parca[i] = 0;

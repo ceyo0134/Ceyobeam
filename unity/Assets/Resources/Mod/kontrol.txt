@@ -43,6 +43,48 @@ def coz(ad):
     return '%s_%s_%s' % (k, yan, yer) if yan and yer else None
 
 
+MOTOR_TEK = ['m_krank', 'm_eksantrik_emme', 'm_eksantrik_egzoz', 'm_fan', 'm_saft', 'm_aks_sol', 'm_aks_sag', 'm_blok', 'm_kafa', 'm_kapak', 'm_karter', 'm_manifold', 'm_radyator', 'm_sanziman', 'm_dif']
+
+
+def motor_adi(ad):
+    """m_ ile baslayan motor parcasinin sabit adi; motor parcasi degilse None, taninmayan sus parcasi 'm_ek'."""
+    s = sade(ad)
+    if not s.startswith('m_'): return None
+    s = re.sub(r'([a-z])([0-9])', r'\1_\2', re.sub(r'_0\d\d$', '', s)); m = re.match(r'(m_piston|m_biyel|m_supap_emme|m_supap_egzoz)_(\d+)$', s)
+    return s if s in MOTOR_TEK else '%s_%d' % (m.group(1), int(m.group(2))) if m else 'm_ek'
+
+
+def motor_denetle(mer, ucgen, kutu):
+    """mer: parca -> merkez (pivot). Oyunun motoru kabul edip etmeyecegini soyler: (hatalar, uyarilar)."""
+    h, u = [], []; n = 0
+    while 'm_piston_%d' % (n + 1) in mer: n += 1
+    for k in ('m_blok', 'm_krank'):
+        if k not in mer: h.append('Motorda eksik parca: ' + k)
+    if n not in (3, 4, 6): h.append('Piston sayisi %d. 3, 4 ya da 6 olmali (m_piston_1 ... diye).' % n)
+    b = [i for i in range(1, n + 1) if 'm_biyel_%d' % i not in mer]
+    if b: h.append('Eksik biyel: ' + ', '.join('m_biyel_%d' % i for i in b))
+    t = sum(ucgen.values())
+    if t > 90000: h.append('Motor %d ucgen, en cok 90 bin olabilir (hedef 40 bin).' % t)
+    elif t > 60000: u.append('Motor %d ucgen, telefonda agir. Hedef 40 bin.' % t)
+    if h: return h, u
+    K = mer['m_krank']; B = [mer['m_biyel_%d' % i] for i in range(1, n + 1)]; P = [mer['m_piston_%d' % i] for i in range(1, n + 1)]; yb = sum(q[1] for q in B) / n; yp = sum(q[1] for q in P) / n; R, L = yb - K[1], yp - yb
+    if not .015 <= R <= .09 or not .06 <= L <= .3: return ['Parcalarin merkezi (pivot) yanlis: krank kolu %.0f mm, biyel %.0f mm cikiyor. m_krank merkezi krank ekseninde, m_biyel merkezi alt deligin, m_piston merkezi pimin ortasinda olmali. Blender\'da "Apply Location" yaptiysan geri al.' % (R * 1000, L * 1000)], u
+    for i in range(n):
+        if abs(P[i][1] - yp) > .006 or abs(B[i][1] - yb) > .006: h.append('%d. silindir farkli yukseklikte: butun pistonlar en ustte, biyeller dimdik durmali.' % (i + 1))
+        if abs(P[i][0] - K[0]) > .02 or abs(P[i][2] - B[i][2]) > .012: h.append('%d. piston krankin ve biyelin tam ustunde degil.' % (i + 1))
+        if i and P[i - 1][2] - P[i][2] < .04: h.append('%d ve %d. pistonun sirasi ya da araligi yanlis: 1 numara arabanin onune en yakin olmali.' % (i, i + 1))
+    for i in range(n):
+        lo, hi = kutu['m_piston_%d' % (i + 1)]
+        if not lo[1] - .01 < P[i][1] < hi[1] + .01: h.append('m_piston_%d merkezi pistonun icinde degil.' % (i + 1)); break
+    for k in ('m_eksantrik_emme', 'm_eksantrik_egzoz', 'm_radyator', 'm_kafa', 'm_fan'):
+        if k not in mer: u.append('%s yok%s' % (k, ' (zincir de cizilmez)' if 'eks' in k else ''))
+    for k in ('m_eksantrik_emme', 'm_eksantrik_egzoz', 'm_krank', 'm_fan'):
+        if k in mer:
+            lo, hi = kutu[k]; e = [(lo[j] + hi[j]) / 2 - mer[k][j] for j in (0, 1)]
+            if max(map(abs, e)) > .3 * max(hi[0] - lo[0], hi[1] - lo[1]): h.append(k + ' merkezi (pivot) parcanin kendi ekseninde degil: donerken savrulur.')
+    print('Motor: %d silindir, krank kolu %.0f mm, biyel %.0f mm, motor %s' % (n, R * 1000, L * 1000, 'onde' if sum(q[2] for q in P) / n > 0 else 'arkada')); return h, u
+
+
 def carp(a, b): return [sum(a[k * 4 + r] * b[s * 4 + k] for k in range(4)) for s in range(4) for r in range(4)]
 
 
@@ -115,11 +157,20 @@ def denetle(yol, ses=None, devir=None, eksik_tamam=False):
     if any('uri' in b for b in g.get('buffers', [])): hata.append('Model verisi baska dosyada. Hepsi tek GLB icinde olsun.')
     if any('bufferView' not in i and not i.get('uri', '').startswith('data:') for i in g.get('images', [])): hata.append('Doku dosyanin icinde degil. Dokulari GLB icine gom.')
     nodes, meshes, acc = g.get('nodes', []), g.get('meshes', []), g.get('accessors', [])
-    kutu, ucgen, gorulen, tanimsiz, ag = {}, 0, set(), [], []
+    kutu, ucgen, gorulen, tanimsiz, ag = {}, 0, set(), [], []; mer, mucgen, mkutu = {}, {}, {}
 
     def gez(i, ust, parca):
         nonlocal ucgen, degisti
-        n = nodes[i]; m = carp(ust, matris(n)); ad = n.get('name', '')
+        n = nodes[i]; m = carp(ust, matris(n)); ad = n.get('name', ''); mk = motor_adi(ad) or (parca if (parca or '').startswith('m_') else None)
+        if mk:
+            if motor_adi(ad) and mk not in mer: mer[mk] = m[12:15]
+            for pr in meshes[n['mesh']].get('primitives', []) if 'mesh' in n else []:
+                a = acc[pr['attributes']['POSITION']]; t = (acc[pr['indices']]['count'] if 'indices' in pr else a['count']) // 3; ucgen += t; mucgen[mk] = mucgen.get(mk, 0) + t; b = mkutu.setdefault(mk, [[1e18] * 3, [-1e18] * 3])
+                for c in range(8):
+                    q = [(a['max'] if c >> j & 1 else a['min'])[j] for j in range(3)]
+                    for j in range(3): v = m[j] * q[0] + m[4 + j] * q[1] + m[8 + j] * q[2] + m[12 + j]; b[0][j] = min(b[0][j], v); b[1][j] = max(b[1][j], v)
+            for c in n.get('children', []): gez(c, m, mk)
+            return
         k = None if parca in TEKER else coz(ad)
         if k is None and 'mesh' in n and parca is None: k = coz(meshes[n['mesh']].get('name', ''))
         if k:
@@ -166,6 +217,7 @@ def denetle(yol, ses=None, devir=None, eksik_tamam=False):
             s = [(m[TEKER[i]][e] - m[TEKER[i + 1]][e]) * k for i in (0, 2)]
             if s[0] * s[1] <= 0: hata.append('Teker isimleri karismis: sol ve sag tekerler dogru yerde degil.')
             elif s[0] < 0: uyari.append('Sol ve sag ters gorunuyor (oyun duzeltir).')
+    if mucgen: h, u = motor_denetle({k: v for k, v in mer.items() if k in mucgen}, mucgen, mkutu); hata.extend(h); uyari.extend(u)
     # yarim is birakma denetimleri
     bek = [p for p in ('kaput', 'bagaj', 'tampon_on', 'tampon_arka', 'kapi_sol_on', 'kapi_sag_on', 'cam_on') if p not in gorulen]
     if len(bek) >= 3 and not eksik_tamam: hata.append('Araba bolunmemis, su parcalar ayri degil: %s. bol.py kullan. (Arabada gercekten yoksa --eksik-tamam)' % ', '.join(bek))

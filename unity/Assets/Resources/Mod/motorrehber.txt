@@ -1,0 +1,195 @@
+# MOTOR, ŞAFT VE RADYATÖR REHBERİ (yapay zekâ için)
+
+Sen yalnız **parçaları** yaparsın. Dönmeyi, basıncı, ısınmayı, ezilmeyi ve patlamayı oyun hesaplar. **Animasyon ekleme.**
+
+## 1. En kısa yol
+
+```
+python motor.py olc araba.cybem
+python motor.py yap motorum.glb --araba araba.cybem --yer on --silindir 4 --cekis arka
+python motor.py tak araba.cybem motorum.glb
+```
+
+`yap` komutu bütün parçaları doğru isim, doğru merkez ve doğru duruşla üretir, arabanın kaputuna göre yerleştirir. Sonra **şeklini bu arabaya benzet** (bölüm 8).
+
+| Seçenek | Ne yapar | Boş bırakırsan |
+|---|---|---|
+| `--yer on / orta / arka` | Motorun yeri | `on` |
+| `--silindir 3 / 4 / 6` | Tek sıra silindir | 4 |
+| `--cekis on / arka / dort` | Motor arkadaysa `on` olmaz | önde `on`, arkada `arka` |
+| `--cap 0.084` | Piston çapı, metre | 0.084 |
+| `--strok 0.088` | Pistonun inip çıkma yolu | 0.088 |
+| `--biyel 0.145` | Biyelin iki deliği arası | 0.145 |
+| `--renk B01515` | Kapağın rengi | kırmızı |
+| `--kapak duz / cift / yivli` | Kapağın biçimi | `duz` |
+| `--turbo` | Turbo ve borusu | yok |
+| `--olcek 0.9` | Bütün motorun boyu | kaputa göre kendisi bulur |
+
+## 2. Önce karar ver
+
+Gerçek arabayı düşün: motoru nerede, kaç silindirli, hangi tekeri çeviriyor?
+
+| Gerçekte | Ne seç |
+|---|---|
+| 5 silindir | 6 |
+| V6, V8, V10, V12, düz (boksör) | 6. Dışını o motora benzet, içi tek sıra kalır |
+| Elektrikli | 3, küçük ölçek. Kapağını elektrik motoru gibi yap |
+| Motosiklet, küçük araba | 3 |
+
+Emin değilsen: önde, 4 silindir, önden çekiş.
+
+## 3. Güç yolu
+
+```
+ÖN                                                            ARKA
+m_radyator  m_fan   [ 1 2 3 4 ]  volan   m_sanziman === m_saft === m_dif
+                     m_krank döner                                /    \
+                                                          m_aks_sol    m_aks_sag
+                                                              teker    teker
+```
+
+- **Önden çekiş:** `m_saft` yapma. `m_dif` ön aksın ortasında durur.
+- **Motor ortada ya da arkada:** `m_saft` yapma. `m_dif` arka aksın ortasında, `m_radyator` yine en önde.
+- **Arkadan çekiş, motor önde:** şaft şanzımanın arka ucundan `m_dif`e gider.
+
+## 4. Eksenler ve merkez kuralı (en önemlisi)
+
+Birim **metre**. Ön **+Z**, yukarı **+Y**, sol **+X**. Motor, arabanın kendi koordinatlarında durur: yerin yüksekliği Y = 0, dört tekerin ortası X = Z = 0.
+
+Oyun ölçüleri **parçanın merkezinden** (GLB node konumu, "pivot", "origin") okur. Merkez yanlışsa motor takılmaz.
+
+```
+        _____
+       |     |
+       | (P) |     m_piston_1 merkezi: pimin ortası
+       |_____|
+          |
+          |        biyel boyu = P ile B arası (0.13 - 0.15)
+          |
+         (B)       m_biyel_1 merkezi: ALT deliğin ortası
+          |  )     krank kolu = B ile K arası (strokun yarısı)
+         (K)       m_krank merkezi: ana milin ekseni
+```
+
+**Duruş:** bütün pistonlar **en üstte**, bütün biyeller **dimdik**. Oyun hareketi buradan başlatır. Yani K, B ve P aynı X'te, üst üstedir.
+
+Krankın kolları ise şu açılarda modellenir (arabaya önden bakınca, 0 = yukarı, saat yönünde):
+
+| | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| 3 silindir | 0 | 120 | 240 | | | |
+| 4 silindir | 0 | 180 | 180 | 0 | | |
+| 6 silindir | 0 | 240 | 120 | 120 | 240 | 0 |
+
+Önden bakınca saat yönü, sol tarafa (+X) doğrudur. Açı a için kolun ucu: `x = kol * sin(a)`, `y = kol * cos(a)`.
+
+## 5. Parçalar
+
+**Zorunlu**
+
+| Ad | Merkezi (pivot) | Nasıl |
+|---|---|---|
+| `m_blok` | önemsiz | Dış gövde. Üst yüzünde silindir delikleri, içinde gömlekler |
+| `m_krank` | ana milin ekseni | Mil + kollar + karşı ağırlık + volan + kasnak, **tek parça** |
+| `m_piston_1` ... | pimin ortası | 1 numara arabanın **önüne** en yakın olan |
+| `m_biyel_1` ... | alt deliğin ortası | Alt halka, kol, üst halka |
+
+**Olursa güzel olur, `motor.py` hepsini üretir**
+
+| Ad | Merkezi (pivot) | Nasıl |
+|---|---|---|
+| `m_kafa`, `m_kapak`, `m_karter`, `m_manifold` | önemsiz | Üst gövde, renkli kapak, yağ kabı, borular ve turbo |
+| `m_eksantrik_emme`, `m_eksantrik_egzoz` | milin ekseni | Üstte iki uzun mil. Dişlileri milin **iki ucunda**, çapı 0.092 |
+| `m_supap_emme_1` ..., `m_supap_egzoz_1` ... | tablasının ortası | Uzun saplı mantar. Tabla altta, sap yukarı bakar |
+| `m_sanziman` | önemsiz | Volanın arkasında, arkaya doğru incelir |
+| `m_saft` | önemsiz | Önden arkaya boru, iki ucunda mafsal. Oyun ortasından büker ve koparır |
+| `m_dif` | aksın ortası | Diferansiyel, çekişin olduğu aksta |
+| `m_aks_sol`, `m_aks_sag` | önemsiz | Diferansiyelden tekere yatay mil |
+| `m_radyator` | önemsiz | Ön tamponun arkasında, petekli |
+| `m_fan` | göbeğinin ortası | Pervane, radyatörün arkasında |
+
+- **Zincir yapma.** Oyun zinciri dişlilerin üstünden kendisi geçirir: ön dişliye ön zincir, arka dişliye arka zincir.
+- Başka bir parça koymak istersen adını `m_` ile başlat (`m_yazi`, `m_hava_filtresi`). Motorla birlikte durur, hareket etmez.
+
+## 6. Ölçüler (metre)
+
+| Parça | Ölçü |
+|---|---|
+| Piston çapı | 0.075 - 0.090 |
+| İki silindir arası | piston çapı + 0.012 |
+| Krank mili çapı | 0.048 |
+| Volan çapı | 0.25 |
+| Motorun boyu | 3 sil. 0.36, 4 sil. 0.46, 6 sil. 0.65 |
+| Krank ekseninden kapağın tepesine | 0.40 |
+| Krank ekseninden karterin altına | 0.15 |
+| Radyatör | 0.60 x 0.40 x 0.04 |
+| Şaft çapı | 0.066 |
+
+Motorun boyu sana büyük gelirse bütününü **birlikte** küçült, parçaları ayrı ayrı küçültme.
+
+## 7. Yerleştirme
+
+- Kaputun altı ile motorun tepesi arasında en az **3 cm**.
+- Karterin altı yerden en az **14 cm** yukarıda.
+- Motor tekerlere, kabine ve kaputa girmesin.
+- Şaft kabin tabanının altından geçsin.
+
+`python motor.py olc araba.cybem` her üç yer için kaç cm yükseklik olduğunu yazar.
+
+## 8. Bu arabaya benzet
+
+`yap` komutunun verdiği motor iskelettir. Şunları değiştir ki araba kendine ait olsun:
+
+1. **Kapak (`m_kapak`):** En çok görünen yer. Rengi, biçimi, üstündeki yivler, plastik örtü. Marka yazısı ve logo koyma.
+2. **Borular (`m_manifold`):** Emme sağda mı solda mı, turbo var mı, egzoz boruları uzun mu.
+3. **Ölçü:** Silindir sayısı, çap, strok.
+4. **Radyatör:** Spor arabada ince ve geniş, kamyonette kalın ve yüksek.
+
+**Nasıl:** `motor.py` içindeki `uret` fonksiyonunu düzenle. Her parça ayrı bölümdedir ve şu yardımcılar hazırdır:
+
+| Yardımcı | Ne çizer |
+|---|---|
+| `silindir(r, boy, eksen, n, orta)` | Silindir |
+| `halka(r_ic, r_dis, boy, eksen, n, orta)` | Boru halkası |
+| `kutu(x, y, z, orta, ust)` | Kutu. `ust` 1'den küçükse tepesi daralır |
+| `torna([(yaricap, konum), ...], eksen, n)` | Döndürülmüş profil: karter, şanzıman, kasnak |
+| `boru([(x, y, z), ...], r, n, ara)` | Noktalardan geçen yumuşak boru |
+| `disli(r, dis_sayisi, kalinlik, orta)` | Dişli |
+
+`o.ekle('m_kapak', merkez, ('renk', ucgenler), ('koyu', ucgenler))` ile eklenir. Üçgenler merkeze göredir. Renkler dosyanın başındaki `M` tablosundadır: `(renk), metal, pürüz`. Tabloya yenisini ekleyebilirsin.
+
+Kendi yazdığın başka bir programla da yapabilirsin. İsimler, merkezler ve duruş aynı olsun yeter.
+
+## 9. Sınırlar
+
+- Motorun hepsi en çok **90 bin** üçgen, hedef **40 bin**. Araba ile birlikte 150 bini geçmesin.
+- Motorda **doku (resim) kullanılmaz**, düz malzeme rengi kullan.
+- Hareketli her parça ayrı node olsun, hiçbirini birleştirme.
+- Üçgenler dışarı baksın.
+
+## 10. Bitirmeden bak
+
+`python motor.py bak motorum.glb --araba araba.cybem` çalıştır, `motor_onizleme.png` resmini **aç**:
+
+1. **Krank 70 derece** resminde her piston mavi biyele, her biyel kırmızı kranka değiyor mu?
+2. Pistonlar bloğun içinde mi, supaplar pistonun üstünde mi?
+3. **Arabanın içinde** resminde motor kaputtan, tampondan ya da yerden taşıyor mu?
+4. Şaftın bir ucu şanzımana, öteki ucu diferansiyele değiyor mu?
+5. `SONUC: TAMAM` yazıyor mu?
+
+## 11. Hata yazıları
+
+| Yazı | Çözümü |
+|---|---|
+| Parçaların merkezi yanlış | Node konumları 0,0,0 kalmış. Köşeleri merkeze göre yaz, yeri node'un `translation` alanına koy |
+| Bütün pistonlar en üstte durmalı | Pistonları krankın açısına göre indirmişsin. Hepsini en üste al |
+| Piston sayısı 3, 4 ya da 6 olmalı | Adlar `m_piston_1`den başlayıp atlamadan gitsin |
+| 1 numara öne en yakın olmalı | Numaraları önden arkaya ver |
+| Merkez kendi ekseninde değil | Krankın ya da eksantriğin pivotu milin tam ortasında değil |
+
+## 12. Oyunda ne oluyor
+
+- Her silindirin basıncı ayrı hesaplanır, arabayı bu basınç iter. Bir piston bozulursa ötekiler sürdürür.
+- Oyuncu gücü ya da hızı arabanın yapıldığından çok yükseltirse pistonlar patlar, kaputtan fırlar. `ayarlar.json` içindeki `guc` ve `hiz` bu yüzden gerçekçi olsun.
+- Çarpınca senin motorun ezilir: önden giren radyatörden başlar, arkadan giren arkadaki motoru vurur.
+- Motor arkadaysa ağırlık da arkaya geçer, araba ona göre sürülür.

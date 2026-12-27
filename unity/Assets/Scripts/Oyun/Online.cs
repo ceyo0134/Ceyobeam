@@ -37,7 +37,14 @@ namespace Ceyobeam
         void De(string s, bool h = false) { durum = s; hata = h; if (degisti != null) degisti(); }
         public int Oyuncu { get { return oda == null ? 0 : oda.Oyuncu; } }
 
-        async Task Giris()
+        static Task giris;
+        /// <summary>Oda listesi giris yaparken ODA KUR'a basilirsa ikinci giris baslatilmaz, ayni is beklenir.</summary>
+        Task Giris()
+        {
+            if (giris == null || giris.IsCompleted && (giris.IsFaulted || giris.IsCanceled || !AuthenticationService.Instance.IsSignedIn)) giris = GirisYap();
+            return giris;
+        }
+        async Task GirisYap()
         {
             if (string.IsNullOrEmpty(Application.cloudProjectId)) throw new InvalidOperationException("Online bu sürümde kurulmadı.");
             if (Application.internetReachability == NetworkReachability.NotReachable) throw new InvalidOperationException("İnternet yok.");
@@ -123,7 +130,7 @@ namespace Ceyobeam
                 if (bu != deneme || this == null) { Sil(kurulan); return; }
                 kuran = true; odaNo = l.Id; odaAdi = ad; kisi = enCok; mesgul = false;
                 oda = new Oda(true, enCok, o.konum, benim, AuthenticationService.Instance.PlayerId); Bagla();
-                bagli = true; sonKisi = 1; o.OnlineBasladi(0, o.konum); if (modlar != "") o.OdaModlariAl(modlar.Split(',')); De("Oda hazır. Arkadaşların listeden \"" + ad + "\" odasına girsin.");
+                bagli = true; sonKisi = 1; o.OnlineBasladi(0, o.konum); o.OdaModlariAl(modlar.Split(',')); De("Oda hazır. Arkadaşların listeden \"" + ad + "\" odasına girsin.");
             }
             catch (Exception e) { Debug.LogWarning("online kur: " + e); if (kurulan != "") Sil(kurulan); if (bu == deneme) { Kapat(); De(Acikla(e), true); } }
         }
@@ -165,7 +172,7 @@ namespace Ceyobeam
         {
             oda.Gonder = Gonder;
             oda.Kes = no => { Hat h; if (hatlar.TryGetValue(no, out h)) { driver.Disconnect(h.c); hatlar.Remove(no); oda.Koptu(no); } };
-            oda.Girdim = (no, konum) => { bagli = true; mesgul = false; o.OnlineBasladi(no, konum); if (odaModlari != "") o.OdaModlariAl(odaModlari.Split(',')); De("Odadasın. Arabalar yükleniyor olabilir."); };
+            oda.Girdim = (no, konum) => { bagli = true; mesgul = false; o.OnlineBasladi(no, konum); o.OdaModlariAl(odaModlari.Split(',')); De("Odadasın. Arabalar yükleniyor olabilir."); };
             oda.AracGeldi = (no, a) => o.OnlineArac(no, a);
             oda.HasarGeldi = (no, v) => o.OnlineHasar(no, v);
             oda.DurumGeldi = (no, h, onar) => o.OnlineDurum(no, h, onar);

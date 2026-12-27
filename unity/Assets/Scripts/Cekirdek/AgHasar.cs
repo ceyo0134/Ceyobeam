@@ -18,7 +18,7 @@ namespace Ceyobeam.Cekirdek
         {
             long q = 17; double ez = 0; for (int i = 0; i < nn; i++) ez += hasar[i];
             int kirik = 0; for (int i = 0; i < nb; i++) if (!bOk[i]) kirik++;
-            q = q * 1000003 + (long)(ez * 10); q = q * 1000003 + kirik; q = q * 31 + (bolundu ? 1 : 0); q = q * 31 + (motorOldu ? 1 : 0);
+            q = q * 1000003 + (long)(ez * 10); q = q * 1000003 + kirik; q = q * 31 + (bolundu ? 1 : 0); q = q * 31 + (motorOldu ? 1 : 0); q = q * 31 + (saftKopuk ? 1 : 0) + (kilitli ? 2 : 0) + (zincirOn ? 4 : 0) + (zincirArka ? 8 : 0); for (int i = 0; i < SIL; i++) q = q * 7 + (int)silHal[i]; q = q * 31 + (int)(isi / 15) + (int)(radyator * 5) * 20;
             for (int w = 0; w < 4; w++) q = q * 31 + (tekerKopuk[w] ? 1 : 0) + 2 * (int)(lastikHava[w] * 4) + 16 * (int)(egrilik[w] * 20);
             for (int p = 0; p < 13; p++) q = q * 131 + durum[p] + (kopuk[p] ? 4 : 0) + (kilitAcik[p] ? 8 : 0) + (sarkan[p] ? 16 : 0) + 32 * (int)(camDok[p] * 8);
             return q;
@@ -31,6 +31,7 @@ namespace Ceyobeam.Cekirdek
             using (BinaryWriter y = new BinaryWriter(ham))
             {
                 y.Write(nn); y.Write(nb); y.Write(bolundu); y.Write((float)bolZ); y.Write(motorOldu); y.Write((float)gucKat); y.Write((float)radyator); y.Write((float)isi); y.Write((float)ortaEzik);
+                y.Write((float)yag); y.Write((float)saftEgri); y.Write(kilitli); y.Write(zincirOn); y.Write(zincirArka); y.Write(saftKopuk); for (int i = 0; i < SIL; i++) { y.Write((byte)silHal[i]); y.Write((float)silCan[i]); } for (int w = 0; w < 4; w++) y.Write(aksKopuk[w]); y.Write(ezikVar); for (int i = 0; i < ezik.Length; i++) y.Write((sbyte)M.Clamp(Math.Round(ezik[i] * 250), -127, 127));
                 for (int w = 0; w < 4; w++) { y.Write(tekerKopuk[w]); y.Write((float)lastikHava[w]); y.Write((float)egrilik[w]); }
                 for (int p = 0; p < 13; p++) { y.Write((byte)durum[p]); y.Write(kopuk[p]); y.Write(kilitAcik[p]); y.Write(sarkan[p]); y.Write(sarkYay[p]); y.Write((float)sarkOmr[p]); y.Write((float)camDok[p]); y.Write((float)camHedef[p]); y.Write(mentN[p]); y.Write(kilitN[p]); }
                 for (int i = 0; i < nb; i++) y.Write(bOk[i]);
@@ -58,7 +59,7 @@ namespace Ceyobeam.Cekirdek
                 {
                     byte[] tmp = new byte[8192]; int n; while ((n = z.Read(tmp, 0, tmp.Length)) > 0) { ham.Write(tmp, 0, n); if (ham.Length > 4 << 20) return false; }
                 }
-                int beklenen = 4 + 4 + 1 + 4 + 1 + 4 * 4 + 4 * 9 + 13 * 28 + nb * 3 + nn * 8;
+                int beklenen = 4 + 4 + 1 + 4 + 1 + 4 * 4 + 46 + 1 + EN * 3 + 4 * 9 + 13 * 28 + nb * 3 + nn * 8;
                 if (ham.Length != beklenen) return false;
                 ham.Position = 0; BinaryReader o = new BinaryReader(ham);
                 if (o.ReadInt32() != nn || o.ReadInt32() != nb) return false;
@@ -71,6 +72,9 @@ namespace Ceyobeam.Cekirdek
                     if (bol) { if (!M.Sayi(bz)) return false; Bol(bz); }
                 }
                 bool motor = o.ReadBoolean(); gucKat = M.Clamp01(o.ReadSingle()); radyator = M.Clamp01(o.ReadSingle()); isi = M.Clamp(o.ReadSingle(), 0, 200); ortaEzik = M.Clamp(o.ReadSingle(), 0, 10); motorOldu = motor;
+                yag = M.Clamp01(o.ReadSingle()); saftEgri = M.Clamp01(o.ReadSingle()); kilitli = o.ReadBoolean(); zincirOn = o.ReadBoolean(); zincirArka = o.ReadBoolean(); saftKopuk = o.ReadBoolean();
+                for (int i = 0; i < SIL; i++) { SilHal h = (SilHal)Math.Min(3, (int)o.ReadByte()); double c = M.Clamp01(o.ReadSingle()); if (h == SilHal.Patlak && silHal[i] != h) olaylar.Enqueue(new Olay { tur = OlayTur.PistonPatladi, id = i, yer = SilindirYer(i), hiz = hiz }); silHal[i] = h; silCan[i] = c; }
+                for (int w = 0; w < 4; w++) aksKopuk[w] = o.ReadBoolean(); ezikVar = o.ReadBoolean(); for (int i = 0; i < ezik.Length; i++) ezik[i] = o.ReadSByte() / 250.0;
                 for (int w = 0; w < 4; w++) { tekerKopuk[w] = o.ReadBoolean(); lastikHava[w] = M.Clamp01(o.ReadSingle()); egrilik[w] = M.Clamp(o.ReadSingle(), 0, 2); }
                 for (int p = 0; p < 13; p++)
                 {

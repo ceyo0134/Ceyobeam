@@ -47,6 +47,8 @@ namespace Ceyobeam
             float z = Mathf.Lerp(.35f, 1, zaman); gazS = Mathf.Lerp(gazS, (float)a.gosterGaz, dt * 8); float rpm = (float)a.devir, p = Mathf.Max(.12f, rpm / 3000f) * z; bool c = !a.motorOldu && !dur;
             motor.pitch = p; motorY.pitch = p; motor.volume = c ? .20f + .22f * gazS : 0; if (ozelKlip != null) { motor.pitch = Mathf.Clamp(Mathf.Pow(rpm / ozelDevir, .8f), a.motorOldu ? .1f : .35f, 2.8f) * z; motor.volume = c ? .42f + .50f * gazS : 0; }   // kayit cok kalinlasip bozulmasin
             motorY.volume = c && ozelKlip == null ? (.03f + .20f * gazS) * Mathf.Clamp01(rpm / 5000) : 0;
+            // bozuk silindir: sirasi gelince motor bosluk verir, ses tekler
+            int bz = a.BozukSilindir; if (bz > 0 && c) { float t = Mathf.Repeat(Time.time * Mathf.Clamp(rpm / 120, 4, 22), 1), q = t < bz / (float)a.sil ? .25f : 1; motor.volume *= q; motorY.volume *= q; motor.pitch *= 1 - .05f * bz * (1 - q); }
             float k = 0; for (int w = 0; w < 4; w++) if (a.temas[w] && a.tekerYuzey[w] != 1 && a.tekerYuzey[w] != 2) k = Mathf.Max(k, (float)a.kayma[w]); lastik.volume = dur ? 0 : Mathf.Lerp(lastik.volume, Mathf.Clamp01((k - 1.6f) * .09f) * .5f, dt * 10); lastik.pitch = (.85f + Mathf.Clamp(k * .02f, 0, .4f)) * z;
             float h = (float)a.hiz.Len; ruzgar.volume = dur ? 0 : Mathf.Clamp01(h * h / 3600) * .45f; ruzgar.pitch = (.7f + h * .012f) * z;
             surt.volume = dur ? 0 : Mathf.Lerp(surt.volume, Mathf.Clamp01((float)a.surtunme / 90000) * .6f, dt * 14); surt.pitch = z * (.8f + Mathf.Clamp01(h / 40) * .4f);

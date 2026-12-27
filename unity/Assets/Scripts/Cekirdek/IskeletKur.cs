@@ -98,7 +98,25 @@ namespace Ceyobeam.Cekirdek
             for (int i = 0; i < nb; i++) { y[i].k = b.ReadSingle(); y[i].c = b.ReadSingle(); y[i].y = b.ReadSingle(); y[i].kop = b.ReadSingle(); y[i].oran = b.ReadSingle(); }
             hub = T(b, 16); hw = T(b, 8); eng = T(b, 8); rf = T(b, 28);
             for (int i = 0; i < n; i++) { yer.Add(e.Yer(X[i])); kutle.Add(m[i]); part.Add(pr[i]); }
-            foreach (Yay q in y) if (q.a < n && q.b < n) { yay.Add(q); var_.Add(An(q.a, q.b)); }
+            Dictionary<int, int> es = MotorTasi(); HashSet<long> tek = new HashSet<long>();
+            for (int i = 0; i < nb; i++)
+            {
+                Yay q = y[i]; if (q.a >= n || q.b >= n) continue;
+                if (es != null) { bool ea = Array.IndexOf(eng, q.a) >= 0, eb = Array.IndexOf(eng, q.b) >= 0; if (ea != eb) { int m_ = ea ? q.a : q.b, s_ = es[(ea ? q.b : q.a) * 1000 + m_]; q.a = m_; q.b = s_; if (!tek.Add((long)q.tip << 48 | An(m_, s_))) continue; } }
+                yay.Add(q); var_.Add(An(q.a, q.b));
+            }
+        }
+        /// <summary>Motoru arkada olan arabada motor kutlesi de arkaya gecer: baglari yeni yerindeki sasi noktalarina tasinir. Agirlik dagilimi gercekten degisir.</summary>
+        Dictionary<int, int> MotorTasi()
+        {
+            if (mod.motor == null || !mod.motor.arkada) return null; V3 c0 = new V3(); foreach (int i in eng) c0 = c0 + yer[i] * .125; V3 kay = c0 - e.Yer(0, .36, 1.27); if (mod.motor.ters) kay = new V3(-kay.x, kay.y, -kay.z); V3 d = mod.motor.krank + kay - c0;
+            HashSet<int> mt = new HashSet<int>(eng); Dictionary<int, int> es = new Dictionary<int, int>();
+            foreach (int m in eng)
+            {   // her motor noktasi icin eski komsusunun yeni yerdeki karsiligi; ayni noktaya iki bag dusmesin
+                HashSet<int> dolu = new HashSet<int>();
+                for (int i = 0; i < nF + 16; i++) { if (mt.Contains(i)) continue; V3 h = yer[i] + d; int en = -1; double u = 1e9; for (int k = 0; k < nF; k++) if (!mt.Contains(k) && !(dolu.Contains(k) && (yer[i] - yer[m]).Len < 1.2)) { double l = (yer[k] - h).Len; if (l < u) { u = l; en = k; } } es[i * 1000 + m] = en; if ((yer[i] - yer[m]).Len < 1.2) dolu.Add(en); }
+            }
+            foreach (int m in eng) yer[m] = yer[m] + d; return es;
         }
         static int[] T(BinaryReader b, int n) { int[] a = new int[n]; for (int i = 0; i < n; i++) a[i] = b.ReadInt32(); return a; }
         static long An(int a, int b) { return a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a; }

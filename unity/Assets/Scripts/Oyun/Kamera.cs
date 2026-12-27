@@ -9,6 +9,15 @@ namespace Ceyobeam
         public static readonly string[] Ad = { "Takip", "Uzak", "Kaput", "Sürücü", "Serbest", "Yol Kenarı" };
         public int mod; public Camera cam; float yaw, pitch = 14, bakisT, uz = 6.2f, sarsinti; Vector3 yon = Vector3.forward, sabit, yer; bool ilk = true;
 
+        Camera ustCam;
+        /// <summary>0 kapali, 1 rontgen, 2 rontgen ve motora yakin.</summary>
+        public int rontgen; public Vector3 motorYer;
+        /// <summary>Motor katmani ikinci kamerayla, derinlik silinerek arabanin ustune cizilir.</summary>
+        void Rontgen()
+        {
+            bool ac = rontgen > 0; int k = 1 << MotorGorsel.KATMAN; if (ustCam == null) { if (!ac) return; ustCam = new GameObject("rontgen").AddComponent<Camera>(); ustCam.transform.SetParent(transform, false); ustCam.clearFlags = CameraClearFlags.Depth; ustCam.cullingMask = k; ustCam.allowHDR = false; ustCam.useOcclusionCulling = false; }
+            if (ustCam.enabled != ac) { ustCam.enabled = ac; cam.cullingMask = ac ? ~k : ~0; } if (!ac) return; ustCam.depth = cam.depth + 1; ustCam.fieldOfView = cam.fieldOfView; ustCam.nearClipPlane = .05f; ustCam.farClipPlane = 60;
+        }
         void Awake() { cam = gameObject.AddComponent<Camera>(); gameObject.AddComponent<AudioListener>(); cam.nearClipPlane = .12f; cam.fieldOfView = 60; cam.allowHDR = false; }
         public void Degistir(int m) { mod = (m + Ad.Length) % Ad.Length; ilk = true; yaw = 0; pitch = mod == 4 ? 12 : 14; }
         public void Dondur(Vector2 d) { yaw += d.x * .22f; pitch = Mathf.Clamp(pitch - d.y * .16f, -8, 80); bakisT = 2.2f; }
@@ -37,11 +46,11 @@ namespace Ceyobeam
                 cam.nearClipPlane = .12f; Vector3 d = f; d.y = 0; if (hiz > 4) { Vector3 vd = v; vd.y = 0; d = Vector3.Slerp(d.normalized, vd.normalized, a.hizIleri > 0 ? .45f : 0); }
                 if (d.sqrMagnitude < .04f) d = yon; d.Normalize(); if (mod != 4) yon = ilk ? d : Vector3.Slerp(yon, d, 1 - Mathf.Exp(-dt * 4.2f)); else if (ilk) yon = Vector3.forward;
                 float buyuk = Mathf.Clamp((float)a.Boy / 4.808f, .8f, 3); float m = buyuk * uz * (mod == 1 ? 1.75f : 1) + (mod == 4 ? 0 : hiz * .018f); Quaternion k = Quaternion.LookRotation(yon, Vector3.up) * Quaternion.Euler(pitch, yaw, 0);
-                Vector3 bak = c + Vector3.up * (float)a.esle.Yer(0, .95, 0).y; hedef = bak - k * Vector3.forward * m; double h; V3 n; int yz; s.Zemin(hedef.x, hedef.z, out h, out n, out yz); float pay = (float)s.cisimler.Engel(new V3(bak.x, bak.y, bak.z), new V3(hedef.x, hedef.y, hedef.z)); if (pay < 1) hedef = bak + (hedef - bak) * Mathf.Max(.22f, pay);
+                Vector3 bak = c + Vector3.up * (float)a.esle.Yer(0, .95, 0).y; if (rontgen == 2) { bak = motorYer; m *= .36f; } hedef = bak - k * Vector3.forward * m; double h; V3 n; int yz; s.Zemin(hedef.x, hedef.z, out h, out n, out yz); float pay = (float)s.cisimler.Engel(new V3(bak.x, bak.y, bak.z), new V3(hedef.x, hedef.y, hedef.z)); if (pay < 1) hedef = bak + (hedef - bak) * Mathf.Max(.22f, pay);
                 if (hedef.y < h + .35f) hedef.y = (float)h + .35f;
                 yer = hedef; transform.position = yer; transform.rotation = Quaternion.LookRotation(bak - yer); fov = 58 + Mathf.Clamp(hiz * .22f, 0, 14); ilk = false;
             }
-            cam.fieldOfView = mod == 5 ? fov : Mathf.Lerp(cam.fieldOfView, fov, dt * 4);
+            Rontgen(); cam.fieldOfView = mod == 5 ? fov : Mathf.Lerp(cam.fieldOfView, fov, dt * 4);
             if (sarsinti > .002f) { transform.position += Random.insideUnitSphere * sarsinti * .35f; transform.rotation *= Quaternion.Euler(Random.insideUnitSphere * sarsinti * 5); sarsinti *= Mathf.Exp(-dt * 6); }
         }
     }

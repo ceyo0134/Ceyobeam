@@ -176,7 +176,7 @@ namespace Ceyobeam.Cekirdek
         public void Ilerlet(double sure, Arac aktif, Girdi g) { birikim += Math.Min(sure, .05); int n = (int)(birikim / Arac.DT); birikim -= n * Arac.DT; if (n > 0) Adimla(n, aktif, g); }
         public void Adimla(int n, Arac akt, Girdi g)
         {
-            adim = n; aktif = akt; girdi = g; double sure = n * Arac.DT; int N = arabalar.Count; if (akt != null) akt.uyku = false; foreach (Arac a in arabalar) a.KutuBul(a.uyku ? 0 : sure);
+            adim = n; aktif = akt; girdi = g; double sure = n * Arac.DT; int N = arabalar.Count; if (akt != null) akt.uyku = false; foreach (Arac a in arabalar) a.detay = a == akt; foreach (Arac a in arabalar) a.KutuBul(a.uyku ? 0 : sure);
             for (bool d = true; d;) { d = false; foreach (Arac a in arabalar) if (!a.uyku) foreach (Arac b in arabalar) if (b.uyku && a.Kesisir(b)) { b.uyku = false; b.durgun = 0; b.KutuBul(sure); d = true; } }
             int[] kok = new int[N]; for (int i = 0; i < N; i++) kok[i] = i; List<int> es = new List<int>();
             for (int i = 0; i < N; i++) for (int j = i + 1; j < N; j++) if (!arabalar[i].uyku && !arabalar[j].uyku && arabalar[i].Kesisir(arabalar[j])) { es.Add(i); es.Add(j); int x = kok[i], y = kok[j]; if (x != y) for (int k = 0; k < N; k++) if (kok[k] == y) kok[k] = x; }
