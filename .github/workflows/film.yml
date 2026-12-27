@@ -1,0 +1,43 @@
+name: Tanitim filmi
+on:
+  push: { branches: [film] }
+concurrency: { group: ceyobeam-film, cancel-in-progress: true }
+permissions: { contents: read }
+env: { SURUM: 6000.3.8f1 }
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        with: { large-packages: false, tool-cache: false }
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/unity-lisans
+        with: { email: '${{ secrets.UNITY_EMAIL }}', sifre: '${{ secrets.UNITY_PASSWORD }}' }
+      - uses: actions/cache@v4
+        with: { path: unity/Library, key: 'CB-Linux-${{ github.sha }}', restore-keys: CB-Linux- }
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ env.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with: { projectPath: unity, unityVersion: '${{ env.SURUM }}', targetPlatform: StandaloneLinux64, buildName: Ceyobeam, buildMethod: Derleme.Linux, versioning: None, allowDirtyBuild: true }
+      - run: sudo chown -R "$USER" build && tar czf oyun.tgz build
+      - uses: actions/upload-artifact@v4
+        with: { name: oyun, path: oyun.tgz, retention-days: 1 }
+  cek:
+    needs: derle
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    strategy: { fail-fast: false, matrix: { sahne: [1, 2, 3, 4] } }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: oyun }
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglu1-mesa ffmpeg > /dev/null; tar xzf oyun.tgz; mkdir -p k
+          EXE=$(find build -maxdepth 3 -type f -name 'Ceyobeam*' ! -name '*.so' ! -name '*.apk' | head -1); chmod +x "$EXE"
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 3300 xvfb-run -a -s "-screen 0 1920x1080x24" "$EXE" -film ${{ matrix.sahne }} -shotdir "$PWD/k" -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -force-glcore -logFile "$PWD/k/oyun.log" || true
+          cat k/bitti.txt || grep -nE "Exception|Error" k/oyun.log | head -20; ls k | wc -l
+          ffmpeg -loglevel error -y -framerate 30 -i k/k%05d.jpg -c:v libx264 -crf 14 -preset fast -pix_fmt yuv420p s${{ matrix.sahne }}.mp4; tail -c 60000 k/oyun.log > oyun${{ matrix.sahne }}.log
+      - uses: actions/upload-artifact@v4
+        with: { name: 'sahne${{ matrix.sahne }}', path: "s*.mp4\noyun*.log", retention-days: 3 }
