@@ -11,7 +11,7 @@ Görevin: arabayı parçalara ayrılmış, **kendi motoru, şaftı ve radyatör�
 | `MOTOR_REHBERI.md` | **Yapay zekâ için** motor, şaft ve radyatörün ayrıntılı şeması |
 | `INSAN_REHBERI.md` | Blender'la elle yapanlar için rehber (yapay zekâ okumasa da olur) |
 | `kontrol.py` | Bitmiş dosyayı denetler |
-| `ornek_araba.cybem`, `ornek_motor.glb` | Doğru yapılmış örnekler |
+| `ornek_araba.cybem`, `ornek_motor.glb`, `ornek_tir.cybem` | Doğru yapılmış örnekler |
 
 ## Yap
 
@@ -42,6 +42,27 @@ python motor.py tak "{AD}.cybem" motorum.glb
 - `yap` sana **çalışan bir iskelet** verir. Onu olduğu gibi bırakma: `motor.py` içindeki `uret` bölümünde kapağı, boruları, rengi bu arabanın motoruna benzet ya da kendi parçalarını aynı isimle yaz.
 - `motor_onizleme.png` resmini **aç ve bak**. Motor kaputtan taşmasın, pistonlar biyele bağlı olsun.
 - Motor takmazsan oyun kendi hazır motorunu koyar. Araba yine çalışır ama herkesle aynı motor olur.
+
+## Tır, kamyon ve otobüs
+
+**Dorse çekiciye yapışık olmasın.** Oyunda dorse ayrı bir araçtır: çekici dönünce bağlantı yerinden kırılır, bırakılıp yeniden bağlanabilir.
+
+1. Modeli çekici ve dorse **bağlı dururken** ver, `bol.py` dorseyi kendisi ayırır:
+   - Dorse ayrı nesneyse: `python bol.py tir.glb "{AD}.cybem" --dorse "trailer" --eksik-tamam` (nesnenin adından bir parça, birden çok verilebilir)
+   - Ayrı değilse: `python bol.py tir.glb "{AD}.cybem" --dorse-bol 0.38 --on z --eksik-tamam` (aracın önünden başlayıp boyunun %38'inden geride kalan her nesne dorse olur; `--on` kabinin baktığı yön)
+2. `onizleme.png` resminde dorse **koyu mavi** olur. Çekicinin arka tekerleri mavi olmasın, dorsenin tekerleri mavi olsun.
+3. Çekici ile dorse tek parça örülmüşse (aynı nesne, birbirine değiyor) önce ikisini ayır.
+4. **Çok teker:** kaç aks olursa olsun hepsi döner. Fazla tekerleri `teker_sol_arka_2`, `teker_sag_arka_2` diye adlandır ya da `teker_sol_arka` içinde bırak, oyun ayırır. Yan yana çift lastik tek teker sayılır.
+5. Elle ad verirsen dorsenin **bütün** parçaları `d_` ile başlar:
+
+| Ad | Nedir |
+|---|---|
+| `d_govde` | Kasa, şasi, kapaklar |
+| `d_teker_sol_1`, `d_teker_sag_1`, `d_teker_sol_2` ... | Dorse tekerleri, önden arkaya |
+| `d_ayak` | Destek ayakları |
+| `d_pim` | Merkezi (pivot) bağlantı noktasında olan küçük parça. Yoksa oyun çekicinin arka aksının üstünü alır |
+
+Kamyon ve otobüste dorse yoktur, `--dorse` yazma. `ayarlar.json` içinde `agirlik` 6000, `hiz` 140, `guc` 500 iyi başlangıçtır.
 
 ## En çok yapılan hatalar
 
@@ -77,6 +98,8 @@ cam_sol_on      cam_sag_on      cam_sol_arka      cam_sag_arka
 far_sol         far_sag         stop_sol          stop_sag
 fren_sol_on     fren_sag_on     fren_sol_arka     fren_sag_arka
 ic_mekan
+teker_sol_arka_2 ...   (çok akslı araçta fazla tekerler)
+d_...           (dorse parçaları)
 m_...           (motor parçaları, MOTOR_REHBERI.md)
 ```
 

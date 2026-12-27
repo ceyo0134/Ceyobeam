@@ -86,6 +86,6 @@ namespace Ceyobeam
             int n = (int)Mathf.Clamp(g / 9000, 2, 16); for (int i = 0; i < n; i++) { At(kivilcim, y, v * .3f + Random.insideUnitSphere * 5 + Vector3.up, Random.Range(.03f, .08f), new Color(1, .75f, .35f, 1), Random.Range(.2f, .5f)); if (i % 2 == 0) At(parca, y, v * .4f + Random.insideUnitSphere * 4 + Vector3.up * 1.5f, Random.Range(.03f, .09f), Random.value < .5f ? new Color32(18, 18, 20, 255) : new Color32(20, 60, 160, 255), 2.2f); }
             if (g > 40000) for (int i = 0; i < 5; i++) At(duman, y + Random.insideUnitSphere * .5f, v * .1f + Random.insideUnitSphere * 1.5f, Random.Range(1f, 2.4f), new Color(.6f, .58f, .55f, .28f), 1.3f);
         }
-        public void Temizle() { sonlar.Clear(); foreach (ParticleSystem p in new[] { duman, buhar, kivilcim, camP, parca }) p.Clear(); System.Array.Clear(iv, 0, iv.Length); iz.vertices = iv; System.Array.Clear(bv, 0, bv.Length); boyaM.vertices = bv; }
+        public void Temizle() { MotorGorsel.UcanlariSil(); sonlar.Clear(); foreach (ParticleSystem p in new[] { duman, buhar, kivilcim, camP, parca }) p.Clear(); System.Array.Clear(iv, 0, iv.Length); iz.vertices = iv; System.Array.Clear(bv, 0, bv.Length); boyaM.vertices = bv; }
     }
 }

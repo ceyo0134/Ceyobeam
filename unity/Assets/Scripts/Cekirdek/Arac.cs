@@ -221,7 +221,7 @@ namespace Ceyobeam.Cekirdek
             vites = 2; devir = RELANTI; gucKat = 1; isi = 90; radyator = 1; motorOldu = false; MotorSifirla(); dirA = 0; vitesT = 0; darbeSon = 0; sapmaDolu = 0; niyet = 0; duz = 0;
             olaylar.Clear(); for (int i = 0; i < 13; i++) vurusT[i] = -9; for (int i = 0; i < 4; i++) tekerVurus[i] = -9; zamanS = 0;
             Eksen();
-            onMesafe0 = V3.Dot((P0(rf[8]) + P0(rf[9])) * .5 - MotorOrta(true), new V3(0, 0, 1));
+            KapakSifirla(); DorseSifirla(yer, yaw, hizBas); onMesafe0 = V3.Dot((P0(rf[8]) + P0(rf[9])) * .5 - MotorOrta(true), new V3(0, 0, 1));
             motorKayma0 = V3.Dot(MotorOrta(true), new V3(0, 0, 1));
             if (hizBas > 1) for (vites = 2; vites < 9 && Rpm(vites) > 5200; ) vites++;
         }
@@ -295,7 +295,7 @@ namespace Ceyobeam.Cekirdek
         }
 
         // ------------------------------------------------------------ suruculuk
-        bool Tahrik(int w) { return !bolundu && !aksKopuk[w] && !(saftKopuk && w >= 2) && (surus == 2 || (surus == 1) == (w >= 2)); }
+        bool Tahrik(int w) { return !dorseMi && !bolundu && !aksKopuk[w] && !(saftKopuk && w >= 2) && (surus == 2 || (surus == 1) == (w >= 2)); }
         double Rpm(int v) { double w = 0; int c = 0; for (int i = 0; i < 4; i++) if (Tahrik(i) && !tekerKopuk[i]) { w += omega[i] * R[i]; c++; } return (c > 0 ? w / c : 0) / .335 * Vites[v] * son * 9.5493; }
 
         static double TorkEgri(double rpm)
@@ -311,6 +311,7 @@ namespace Ceyobeam.Cekirdek
 
         void Surus(double dt, Girdi g)
         {
+            if (dorseMi) { DorseSur(); return; }
             double v = hizIleri, av = Math.Abs(v);
             // direksiyon: hiz arttikca azalan en buyuk aci + dokunmatik icin hafif ters direksiyon destegi
             double enCok = Math.Min(.60, dingil * 14 * tut / Math.Max(9, v * v) + .085);
@@ -423,7 +424,7 @@ namespace Ceyobeam.Cekirdek
             // yercekimi + hava
             double hv = hiz.Len, ds = kd * hv / (kut * kutle0 * (1600 / 1634.2)), bas = .10 * hv * hv / 1600;
             for (int i = 0; i < nn; i++) { double q = m[i]; fx[i] = -vx[i] * ds * q; fy[i] = -(G + bas) * q - vy[i] * ds * q; fz[i] = -vz[i] * ds * q; }
-            if (motorYakin) MotorTemas();
+            if (motorYakin && !dorseMi) MotorTemas(); if (kapak != 0) KapakKuvvet();
             for (int i = 0; i < nb; i++)
             {
                 if (!bOk[i]) continue;
@@ -521,7 +522,7 @@ namespace Ceyobeam.Cekirdek
             V3 C = new V3(px[h0] * c0 + px[h1] * c1 + px[h2] * c2 + px[h3] * c3, py[h0] * c0 + py[h1] * c1 + py[h2] * c2 + py[h3] * c3, pz[h0] * c0 + pz[h1] * c1 + pz[h2] * c2 + pz[h3] * c3);
             V3 A = new V3(px[h0] * a0 + px[h1] * a1 + px[h2] * a2 + px[h3] * a3, py[h0] * a0 + py[h1] * a1 + py[h2] * a2 + py[h3] * a3, pz[h0] * a0 + pz[h1] * a1 + pz[h2] * a2 + pz[h3] * a3).Norm;
             V3 Vc = new V3(vx[h0] * c0 + vx[h1] * c1 + vx[h2] * c2 + vx[h3] * c3, vy[h0] * c0 + vy[h1] * c1 + vy[h2] * c2 + vy[h3] * c3, vz[h0] * c0 + vz[h1] * c1 + vz[h2] * c2 + vz[h3] * c3);
-            tekerC[w] = C; tekerEks[w] = A;
+            tekerC[w] = C; tekerEks[w] = A; if (dorseMi && w < 2 && cekici != null) { temas[w] = false; yukN[w] = 0; omega[w] = 0; return; }      // bagliyken destek ayaklari havada
             double r = R[w] * (lastikHava[w] > .5 ? 1 : .80);
             double sf = lastikHava[w] > .5 ? 1 : .45;
             double topFx = 0, topN = 0; V3 F = new V3(), Tq = new V3(); int yz = 0; double enN = 0;
@@ -1040,7 +1041,7 @@ namespace Ceyobeam.Cekirdek
 
         // ------------------------------------------------------------ gorsel iskelet: her nokta icin yerel donusum
         int[] kom; double[] komX, komInv; const int KS = 8;
-        public int CerceveSayisi { get { return nn + 8; } }
+        public int CerceveSayisi { get { return nn + 8 + ek.Length; } }
 
         void KomsuKur()
         {
@@ -1100,6 +1101,7 @@ namespace Ceyobeam.Cekirdek
                 V3 u2 = u * c + f * s, f2 = f * c - u * s;  // ileri giderken ust kisim one doner
                 Rijit(cik, nn + w, A, u2, f2, C - koken, c0); Rijit(cik, nn + 4 + w, A, u, f, C - koken, c0);
             }
+            EkCerceve(cik, koken);
         }
 
         static double Sin(double a, double b, double c) { double l = Math.Sqrt(a * a + b * b + c * c); return l > 1.35 ? 1.35 / l : (l < .35 ? .35 / (l + 1e-6) : 1); }

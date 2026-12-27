@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Ceyobeam araba bolucu.
     python bol.py model.glb araba.cybem [--on z|-z|x|-x|y|-y] [--ses motor.wav] [--ata "isim=kaput"] [--teker bavara]
+--dorse  tirin dorsesi: adinda bu yazi gecen nesneler (birden cok yazilabilir). Modelde ayri nesne degilse --dorse-bol 0.35 --on z :
+         arabanin onunden baslayip boyunun bu oranindan geride kalan nesneler dorse olur
 Tekerleri bulur, govdeyi oyunun parcalarina keser, .cybem ve onizleme.png yazar. Gereken: numpy (resim icin Pillow).
 --on   arabanin onu hangi yone bakiyor (onizlemede ON yazisi yanlis taraftaysa ver)
 --ata  adinda bu yazi gecen parca/malzemeyi verilen parcaya koyar; birden cok yazilabilir
@@ -376,7 +378,7 @@ RENK = dict(govde=(150, 158, 170), kaput=(240, 130, 40), bagaj=(240, 205, 50), t
 def onizle(yol, V, ad):
     try: from PIL import Image, ImageDraw
     except ImportError: print('Pillow yok, onizleme.png yazilmadi'); return
-    P = V[..., :3]; al = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) / 2; nn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-12); rg = np.random.default_rng(2); u, iv = np.unique(ad.astype(str), return_inverse=True); C = np.array([RENK.get(x) or RENK.get(x.split('_')[0], (255, 0, 255)) for x in u], float)[iv.ravel()]
+    P = V[..., :3]; al = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) / 2; nn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-12); rg = np.random.default_rng(2); u, iv = np.unique(ad.astype(str), return_inverse=True); C = np.array([RENK.get(x) or RENK.get(x.split('_')[0], (255, 0, 255) if not x.startswith('d_') else (90, 120, 190)) for x in u], float)[iv.ravel()]
     L = np.ptp(P[..., 2]); mr = (P.reshape(-1, 3).min(0) + P.reshape(-1, 3).max(0)) / 2; W, H = 620, 400; px = L * 1.12 / W; I = Image.new('RGB', (W * 2, H * 3), (200, 215, 230)); dr = ImageDraw.Draw(I); ic = np.isin(u, ['motor', 'ic_mekan'] + [x for x in u if x.startswith(('teker', 'fren'))])[iv.ravel()]
     for s, (bas, d, sec) in enumerate((('SOL ON', (.62, .38, .75), None), ('SAG ARKA', (-.62, .38, -.75), None), ('SOL YAN', (1, 0, 0), None), ('SAG YAN', (-1, 0, 0), None), ('UST', (0, 1, 0), None), ('IC: motor, ic mekan, teker, fren', (.62, .5, .62), ic))):
         m = np.ones(len(P), bool) if sec is None else sec
@@ -389,11 +391,19 @@ def onizle(yol, V, ad):
 
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('model'); a.add_argument('cikti'); a.add_argument('--on', choices=['z', '-z', 'x', '-x', 'y', '-y']); a.add_argument('--ses'); a.add_argument('--teker', choices=['bavara']); a.add_argument('--devir', type=float); a.add_argument('--ata', action='append', default=[]); a.add_argument('--eksik-tamam', action='store_true'); av = sys.argv[1:]
+    a = argparse.ArgumentParser(); a.add_argument('model'); a.add_argument('cikti'); a.add_argument('--on', choices=['z', '-z', 'x', '-x', 'y', '-y']); a.add_argument('--ses'); a.add_argument('--teker', choices=['bavara']); a.add_argument('--devir', type=float); a.add_argument('--dorse', action='append', default=[]); a.add_argument('--dorse-bol', type=float); a.add_argument('--ata', action='append', default=[]); a.add_argument('--eksik-tamam', action='store_true'); av = sys.argv[1:]
     for i in range(len(av) - 1, 0, -1):
         if av[i - 1] == '--on': av[i - 1:i + 1] = ['--on=' + av[i]]                # '-z' secenek sanilmasin
     s = a.parse_args(av)
-    g, b = glb_oku(s.model); P, N, U, M, A, adlar = ucgenler(g, b); mb = malzeme_bilgi(g); al = P.reshape(-1, 3); boy = np.ptp(al, axis=0)
+    g, b = glb_oku(s.model); P, N, U, M, A, adlar = ucgenler(g, b); mb = malzeme_bilgi(g); al = P.reshape(-1, 3); boy = np.ptp(al, axis=0); dor = np.zeros(len(P), bool)
+    # tir: dorse cekiciden once ayrilir, cekici dorse yokmus gibi bolunur
+    if s.dorse:
+        dor = np.array([any(x.lower() in t.lower() for x in s.dorse) for t in adlar])[A]
+        if not dor.any(): dur('--dorse: bu adla nesne yok. Adlar: ' + ', '.join(sorted(set(adlar))[:40]))
+    elif s.dorse_bol:
+        if not s.on: dur('--dorse-bol icin --on yonunu de ver (kabinin baktigi yon).')
+        e = 'xyz'.index(s.on[-1]); yn = -1 if '-' in s.on else 1; k = parcala(P, M, A, boy.max() * 2e-5); lo, hi = kutular(P, k, k.max() + 1); bas = (al[:, e] * yn).max(); dor = ((bas - (lo + hi)[:, e] / 2 * yn) / boy[e] > s.dorse_bol)[k]
+    if dor.any(): PD, ND, UD, MD = P[dor], N[dor], U[dor], M[dor]; P, N, U, M, A = [x[~dor] for x in (P, N, U, M, A)]; al = P.reshape(-1, 3); boy = np.ptp(al, axis=0); print('Dorse ayrildi: %d ucgen' % dor.sum())
     # govdenin tam ustune binen saydam cila katmani cam sanilip arabayi karartmasin
     sy = np.array([x['cam'] for x in mb])[M]
     if sy.any() and not sy.all():
@@ -433,6 +443,8 @@ def main():
     V2, r, src, bil = govde_bol(V[gv], np.unique(c[gv], return_inverse=True)[1].ravel(), [isim[i] for i in np.unique(c[gv])], mb, M[gv], S); V = np.concatenate([V[~gv], V2]); ad = np.concatenate([ad[~gv], r]); cc = np.concatenate([c[~gv], c[gv][src]]); M = np.concatenate([M[~gv], M[gv][src]])
     for x in s.ata:
         y, _, h = x.rpartition('='); h = kontrol.coz(h) or dur('--ata: bilinmeyen parca ' + x); w = np.array([y.lower() in t.lower() for t in isim])[cc]; ad[w] = h; print('--ata %s: %d ucgen' % (x, w.sum()))
+    if dor.any():
+        QD = (PD @ D.T - O) * k; V = np.concatenate([V, np.concatenate([QD, ND @ D.T, UD], 2)]); M = np.concatenate([M, MD]); ad = np.concatenate([ad, np.full(len(QD), 'd_govde', object)]); print('Dorse: z %.2f ... %.2f m, tabani yerden %.2f m' % (QD[..., 2].max(), QD[..., 2].min(), QD[..., 1].min()))
     if s.teker: g, b, V, M, ad = hazir_teker(g, b, V, M, ad, S)
     for t in TEKER:
         if not (ad == t).any(): dur(t + ' bos kaldi: o kosede ayri teker modeli yok.')

@@ -65,15 +65,15 @@ namespace Ceyobeam
         static void Sablonlar() { if (sablon == null) sablon = Resources.Load<TextAsset>("bavara").bytes; if (teker == null) teker = Resources.Load<TextAsset>("Mod/teker").bytes; }      // yalniz ana is parcacigi
 
         // ---- onceden hazirlama: okunmus modeller bellekte tutulur, secince beklenmez
-        class Hazir { public ModOku m; public byte[] v; public AracAyar ozgun; public string uyari; }
+        class Hazir { public ModOku m; public byte[] v, dv; public AracAyar ozgun; public string uyari; }
         static readonly Dictionary<string, Hazir> hazirlar = new Dictionary<string, Hazir>();
         public const long HAZIR_EN = 120L << 20;      // toplam dosya boyu: fazlasi telefonun bellegini bitirir
         static string Anahtar(string yol) { FileInfo f = new FileInfo(yol); return yol + "|" + f.Length + "|" + f.LastWriteTimeUtc.Ticks; }
         static Hazir Oku(byte[] d)
         {
-            ModOku m = new ModOku(d, teker); IskeletKur k = new IskeletKur(m); byte[] v = k.Kur(sablon);
+            ModOku m = new ModOku(d, teker); IskeletKur k = new IskeletKur(m); byte[] v = k.Kur(sablon), dv = m.dorse == null ? null : new IskeletKur(m.dorse).Kur(sablon);
             AracAyar a = new AracAyar(); a.d[2] = Math.Round(k.tahminKutle / 50) * 50; a.Oku(m.ayarJson); a.Sinirla();
-            return new Hazir { m = m, v = v, ozgun = a, uyari = string.Join("  ", m.uyari.ToArray()) };
+            return new Hazir { m = m, v = v, dv = dv, ozgun = a, uyari = string.Join("  ", m.uyari.ToArray()) };
         }
         /// <summary>Oyun acilirken yuklu modlarin hepsini arka planda sirayla okur.</summary>
         public static void HepsiniHazirla()
@@ -101,13 +101,13 @@ namespace Ceyobeam
             if (gelen == null && File.Exists(yol))
             {
                 Hazir h; lock (hazirlar) hazirlar.TryGetValue(Anahtar(yol), out h);
-                if (h != null) { if (oda) File.WriteAllText(js, h.ozgun.Yaz()); s.arac = new Arac(h.v, h.m.motor); s.model = h.m; s.ozgun = h.ozgun; s.uyari = h.uyari; s.bitti = true; return s; }
+                if (h != null) { if (oda) File.WriteAllText(js, h.ozgun.Yaz()); s.arac = Arac.Kur(h.m, h.v, h.dv); s.model = h.m; s.ozgun = h.ozgun; s.uyari = h.uyari; s.bitti = true; return s; }
             }
             new Thread(() =>
             {
                 try
                 {
-                    Hazir h = Oku(File.ReadAllBytes(yol)); s.arac = new Arac(h.v, h.m.motor); s.model = h.m; s.ozgun = h.ozgun; s.uyari = h.uyari;
+                    Hazir h = Oku(File.ReadAllBytes(yol)); s.arac = Arac.Kur(h.m, h.v, h.dv); s.model = h.m; s.ozgun = h.ozgun; s.uyari = h.uyari;
                     if (gelen != null) File.Copy(gelen, kalici, true); if (gelen != null || oda) File.WriteAllText(js, h.ozgun.Yaz());
                     if (new FileInfo(kalici).Length <= HAZIR_EN) lock (hazirlar) hazirlar[Anahtar(kalici)] = h;
                 }
@@ -124,7 +124,7 @@ namespace Ceyobeam
             Is s = new Is { ad = ad }; Sablonlar();
             new Thread(() =>
             {
-                try { ModOku m = new ModOku(veri, teker); IskeletKur k = new IskeletKur(m); byte[] v = k.Kur(sablon); s.arac = new Arac(v, m.motor); s.model = m; }
+                try { ModOku m = new ModOku(veri, teker); IskeletKur k = new IskeletKur(m); byte[] v = k.Kur(sablon), dv = m.dorse == null ? null : new IskeletKur(m.dorse).Kur(sablon); s.arac = Arac.Kur(m, v, dv); s.model = m; }
                 catch (OutOfMemoryException) { s.hata = "telefonun belleği yetmedi"; }
                 catch (Exception e) { s.hata = e.Message; Debug.LogWarning("online mod: " + e); }
                 s.bitti = true;
@@ -142,7 +142,7 @@ namespace Ceyobeam
         {
             List<KeyValuePair<string, byte[]>> l = new List<KeyValuePair<string, byte[]>>();
             l.Add(new KeyValuePair<string, byte[]>("README.md", new UTF8Encoding(false).GetBytes(Resources.Load<TextAsset>("Mod/readme").text.Replace("{AD}", ad))));
-            foreach (string[] f in new[] { new[] { "MOTOR_REHBERI.md", "motorrehber" }, new[] { "INSAN_REHBERI.md", "insanrehber" }, new[] { "motor.py", "motorarac" }, new[] { "ornek_motor.glb", "ornekmotor" } }) l.Add(new KeyValuePair<string, byte[]>(f[0], Resources.Load<TextAsset>("Mod/" + f[1]).bytes));
+            foreach (string[] f in new[] { new[] { "MOTOR_REHBERI.md", "motorrehber" }, new[] { "INSAN_REHBERI.md", "insanrehber" }, new[] { "motor.py", "motorarac" }, new[] { "ornek_motor.glb", "ornekmotor" }, new[] { "ornek_tir.cybem", "ornektir" } }) l.Add(new KeyValuePair<string, byte[]>(f[0], Resources.Load<TextAsset>("Mod/" + f[1]).bytes));
             l.Add(new KeyValuePair<string, byte[]>("ayarlar.json", new UTF8Encoding(false).GetBytes(a.Yaz())));
             l.Add(new KeyValuePair<string, byte[]>("kontrol.py", Resources.Load<TextAsset>("Mod/kontrol").bytes)); l.Add(new KeyValuePair<string, byte[]>("bol.py", Resources.Load<TextAsset>("Mod/bol").bytes)); l.Add(new KeyValuePair<string, byte[]>("bavara_teker.glb", Resources.Load<TextAsset>("Mod/teker").bytes)); l.Add(new KeyValuePair<string, byte[]>("ornek_araba.cybem", Resources.Load<TextAsset>("Mod/ornek").bytes));
             string y = Path.Combine(Application.temporaryCachePath, "ceyobeam_mod.zip"); File.WriteAllBytes(y, Paket.Zip(l, DateTime.Now)); return y;

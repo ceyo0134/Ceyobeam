@@ -228,9 +228,9 @@ namespace Ceyobeam
         {
             if (x != dolu || ilk) { dolu = x; foreach (Renderer r in hepsi) r.enabled = x; }
             if (ron != rontgen || ilk) { rontgen = ron; foreach (Renderer r in kabuk) { int[] ml = govdeler[r.name].mal; Material[] ms = new Material[ml.Length]; for (int i = 0; i < ml.Length; i++) ms[i] = ron ? saydam[ml[i]] : mat[ml[i]]; r.sharedMaterials = ms; } }
-            ilk = false; if (!x) return;
-            // goz secebilsin diye goruntu gercek devrin 1/12'si hizla doner; agir cekimde gercek hizina yaklasir
-            float yv = dt * Mathf.Min(1, 1 / (12 * Mathf.Max(.02f, zaman))), hiz = (float)a.devir * 6 * yv; gor = Mathf.Repeat(gor + hiz, 720); saftG = Mathf.Repeat(saftG + (float)a.saftHiz * Mathf.Rad2Deg * yv, 360); saftArka = a.saftKopuk ? Mathf.Repeat(saftArka + (float)a.saftArkaHiz * Mathf.Rad2Deg * yv, 360) : saftG + (float)a.saftBurul * Mathf.Rad2Deg;
+            ilk = false; if (!x && (a.uyku || !a.ezikVar)) return;      // kaput kapaliyken de carpmada parcalar kopabilsin
+            // goz secebilsin diye goruntu gercek devrin 1/12'si hizla doner; dt agir cekimde kuculdugu icin motor da agirlasir
+            float yv = dt / 12, hiz = (float)a.devir * 6 * yv; gor = Mathf.Repeat(gor + hiz, 720); saftG = Mathf.Repeat(saftG + (float)a.saftHiz * Mathf.Rad2Deg * yv, 360); saftArka = a.saftKopuk ? Mathf.Repeat(saftArka + (float)a.saftArkaHiz * Mathf.Rad2Deg * yv, 360) : saftG + (float)a.saftBurul * Mathf.Rad2Deg;
             V3 o, r_, u, f; a.MotorEksen(out o, out r_, out u, out f); Vector3 F = AracGorsel.U(f), U = AracGorsel.U(u), S = AracGorsel.U(r_); if (F.sqrMagnitude < .5f || U.sqrMagnitude < .5f) return; Quaternion q0 = Quaternion.LookRotation(F, U);
             blok.SetPositionAndRotation(AracGorsel.U(o) + q0 * yerlesim + (a.motorOldu ? Vector3.zero : U * Mathf.Sin(Time.time * 60) * .0012f * (1 + 2 * a.BozukSilindir)), q0);
             krank.localRotation = Quaternion.Euler(0, 0, gor); if (milE != null) milE.localRotation = milX.localRotation = Quaternion.Euler(0, 0, gor * .5f); if (fan != null) fan.localRotation = Quaternion.Euler(0, 0, gor * .6f);
@@ -246,7 +246,7 @@ namespace Ceyobeam
             if (ozel) for (int i = 0; i < supapSay; i++) { if (supap[i] == null) continue; bool e = i < say; int c = i % say; float k = kop ? KAL * (.3f + .7f * Mathf.Repeat(i * .37f, 1)) : Kalkis((g - (ATES[c] + (e ? 470 : 250)) * Mathf.Deg2Rad) * .5f); supap[i].localPosition = sYer[i] - sYon[i] * k; }
             else for (int i = 0; i < 24; i++) { bool e = i < 12; int c = i % 12 / 2; float k = kop ? KAL * (.3f + .7f * Mathf.Repeat(i * .37f, 1)) : Kalkis((g - (ATES[c] + (e ? 470 : 250)) * Mathf.Deg2Rad) * .5f); supap[i].localPosition = new Vector3(0, -k, 0); yay[i].localScale = new Vector3(1, .46f - k, 1); }
             if (zincirR != null) { if (zincirR.enabled == a.zincirOn) zincirR.enabled = !a.zincirOn; bool za = !a.zincirArka && ZA < 0; if (zincirA.enabled != za) zincirA.enabled = za; if (!kop) ZincirYuru(g); }
-            EzikGonder(); Vector3 af = AracGorsel.U(a.ileri), au = AracGorsel.U(a.yukari), ar = AracGorsel.U(a.sag);
+            EzikGonder(); Dagil(); Vector3 af = AracGorsel.U(a.ileri), au = AracGorsel.U(a.yukari), ar = AracGorsel.U(a.sag);
             // saft: sanziman cikisindan diferansiyele iki parca, ortasi egilir; koparsa on yarisi sarkar
             if (radAyri) { Vector3 kay = AracGorsel.U(a.OnTravers), it = AracGorsel.U(a.OnTraversIlk); Quaternion qa = Quaternion.LookRotation(af, au); rad.SetPositionAndRotation(kay + qa * (radIlk - it), qa); }
             Vector3 cik = blok.TransformPoint(cikis), D = difBlok ? blok.TransformPoint(difKay) : AracGorsel.U(a.Diferansiyel) + (af * difKay.z + au * difKay.y); bool arka = a.Cekis != 0, bol = a.bolundu, sv = arka && !bol && !a.MotorArkada; dif.gameObject.SetActive(arka || difBlok); saft1.gameObject.SetActive(sv); saft2.gameObject.SetActive(sv);
@@ -283,6 +283,27 @@ namespace Ceyobeam
             }
         }
 
+        // ------------------------------------------------------------ motorun parcalanmasi: cok ezilen parca yerinden kopar
+        static readonly string[] KOPAR = { "ust", "manifold", "rad", "kafa", "karter" }, KOPAR_AD = { "Motor kapağı koptu!", "Motorun boruları koptu!", "Radyatör koptu!", "Silindir kafası koptu!", "Karter koptu!" }; static readonly float[] KOPAR_ESIK = { .085f, .10f, .27f, .19f, .13f };
+        readonly bool[] koptu = new bool[5];
+        void Dagil()
+        {
+            int pat = 0; for (int i = 0; i < say; i++) if (a.silHal[i] == SilHal.Patlak) pat++;
+            for (int k = 0; k < KOPAR.Length; k++)
+            {
+                if (!a.ezikVar && pat == 0) { if (koptu[k]) { koptu[k] = false; Transform g = Bul(KOPAR[k]); if (g != null) g.gameObject.SetActive(true); if (k == 2 && fan != null) fan.gameObject.SetActive(true); } continue; }
+                if (koptu[k] || k == 2 && radAyri) continue; Transform t = Bul(KOPAR[k]); if (t == null) continue; Vector3 c = blok.InverseTransformPoint(t.TransformPoint(t.GetComponent<MeshFilter>().sharedMesh.bounds.center)) * OL; float e = (float)a.EzikAl(c.x, c.y, c.z).Len; if (k == 0) e += pat * .06f; if (k == 1) e += pat * .03f; if (e < KOPAR_ESIK[k]) continue;
+                koptu[k] = true; Vector3 dis = (blok.right * (k == 1 ? 1 : Random.Range(-.6f, .6f)) + blok.up * (k == 4 ? -.2f : 1) + blok.forward * Random.Range(-.2f, .5f)).normalized; Kopar(KOPAR[k], t, dis * Random.Range(1.5f, 3.5f)); if (k == 2 && fan != null) { Kopar("fan", fan, dis * 2.5f); fan.gameObject.SetActive(false); } t.gameObject.SetActive(false); if (Oyun.I != null && Oyun.I.arac == a) Oyun.I.ui.Bildir(KOPAR_AD[k]);
+            }
+        }
+        Transform Bul(string ad) { foreach (Renderer r in hepsi) if (r != null && r.name == ad) return r.transform; return null; }
+        void Kopar(string ad, Transform yer, Vector3 hiz)
+        {
+            Transform t = P(ad, null); hepsi.RemoveAt(hepsi.Count - 1); t.gameObject.layer = 0; Material[] ms = t.GetComponent<Renderer>().sharedMaterials; for (int q = 0; q < ms.Length; q++) { ms[q] = new Material(ms[q]); ms[q].SetFloat("_EzVar", 0); } t.GetComponent<Renderer>().sharedMaterials = ms;
+            // merkezi kendi ortasina alinir ki havada kendi etrafinda donsun
+            Vector3 o = t.GetComponent<MeshFilter>().sharedMesh.bounds.center; Transform k = new GameObject("motor parcasi").transform; k.SetPositionAndRotation(yer.TransformPoint(o), yer.rotation); t.SetParent(k, false); t.localScale = yer.lossyScale; t.localPosition = -Vector3.Scale(o, yer.lossyScale); ucan.Add(new Parca { t = k, v = AracGorsel.U(a.hiz) + hiz, d = Random.insideUnitSphere * 260, s = 90 });
+        }
+
         // ------------------------------------------------------------ firlayan piston ve biyel
         class Parca { public Transform t; public Vector3 v, d; public float s; } static readonly List<Parca> ucan = new List<Parca>();
         /// <summary>Bloktan cikan pistonu ve biyelini havaya firlatir.</summary>
@@ -299,7 +320,7 @@ namespace Ceyobeam
         {
             for (int i = ucan.Count - 1; i >= 0; i--)
             {
-                Parca p = ucan[i]; p.s -= dt; if (p.s <= 0 || p.t == null) { if (p.t != null) { foreach (Material m in p.t.GetComponent<Renderer>().sharedMaterials) Destroy(m); Destroy(p.t.gameObject); } ucan.RemoveAt(i); continue; }
+                Parca p = ucan[i]; p.s -= dt; if (p.s <= 0 || p.t == null) { if (p.t != null) { foreach (Material m in p.t.GetComponentInChildren<Renderer>().sharedMaterials) Destroy(m); Destroy(p.t.gameObject); } ucan.RemoveAt(i); continue; }
                 p.v += Vector3.down * 9.81f * dt; Vector3 y = p.t.position + p.v * dt; float h = zemin(y.x, y.z) + .05f; if (y.y < h) { y.y = h; p.v = new Vector3(p.v.x * .55f, Mathf.Abs(p.v.y) > 1 ? -p.v.y * .32f : 0, p.v.z * .55f); p.d *= .45f; } p.t.position = y; p.t.Rotate(p.d * dt, Space.World);
             }
         }

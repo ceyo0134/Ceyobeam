@@ -176,10 +176,10 @@ namespace Ceyobeam.Cekirdek
         public void Ilerlet(double sure, Arac aktif, Girdi g) { birikim += Math.Min(sure, .05); int n = (int)(birikim / Arac.DT); birikim -= n * Arac.DT; if (n > 0) Adimla(n, aktif, g); }
         public void Adimla(int n, Arac akt, Girdi g)
         {
-            adim = n; aktif = akt; girdi = g; double sure = n * Arac.DT; int N = arabalar.Count; if (akt != null) akt.uyku = false; foreach (Arac a in arabalar) a.detay = a == akt; foreach (Arac a in arabalar) a.KutuBul(a.uyku ? 0 : sure);
+            adim = n; aktif = akt; girdi = g; double sure = n * Arac.DT; int N = arabalar.Count; if (akt != null) akt.uyku = false; foreach (Arac a in arabalar) a.detay = a == akt; foreach (Arac a in arabalar) if (a.cekici != null) { bool u = a.uyku && a.cekici.uyku; a.uyku = a.cekici.uyku = u; } foreach (Arac a in arabalar) a.KutuBul(a.uyku ? 0 : sure);
             for (bool d = true; d;) { d = false; foreach (Arac a in arabalar) if (!a.uyku) foreach (Arac b in arabalar) if (b.uyku && a.Kesisir(b)) { b.uyku = false; b.durgun = 0; b.KutuBul(sure); d = true; } }
             int[] kok = new int[N]; for (int i = 0; i < N; i++) kok[i] = i; List<int> es = new List<int>();
-            for (int i = 0; i < N; i++) for (int j = i + 1; j < N; j++) if (!arabalar[i].uyku && !arabalar[j].uyku && arabalar[i].Kesisir(arabalar[j])) { es.Add(i); es.Add(j); int x = kok[i], y = kok[j]; if (x != y) for (int k = 0; k < N; k++) if (kok[k] == y) kok[k] = x; }
+            for (int i = 0; i < N; i++) for (int j = i + 1; j < N; j++) { bool bag = arabalar[i].cekici == arabalar[j] || arabalar[j].cekici == arabalar[i]; if (arabalar[i].uyku && arabalar[j].uyku || !bag && (arabalar[i].uyku || arabalar[j].uyku || !arabalar[i].Kesisir(arabalar[j]) || arabalar[i].Bagdas(arabalar[j]))) continue; if (bag) { arabalar[i].uyku = arabalar[j].uyku = false; } else { es.Add(i); es.Add(j); } int x = kok[i], y = kok[j]; if (x != y) for (int k = 0; k < N; k++) if (kok[k] == y) kok[k] = x; }
             for (int i = 0; i < N; i++) if (!arabalar[i].uyku) { List<Arac> l = new List<Arac>(); for (int j = 0; j < N; j++) if (j != i && (arabalar[j].merkez - arabalar[i].merkez).Len < 40) l.Add(arabalar[j]); arabalar[i].komsu = l.ToArray(); }
             gruplar.Clear(); int once = akt != null ? arabalar.IndexOf(akt) : -1; if (once >= 0) once = kok[once];
             for (int t = 0; t < 2; t++) for (int r = 0; r < N; r++)
@@ -203,8 +203,8 @@ namespace Ceyobeam.Cekirdek
         {
             int k; while ((k = Interlocked.Increment(ref sira) - 1) < gruplar.Count) try
                 {
-                    Grup g = gruplar[k]; Arac[] a = g.a.ToArray(); Arac.Cift[] c = g.c.ToArray(); foreach (Arac x in a) x.Basla(adim, x == aktif ? girdi : x.disVar ? x.dis : new Girdi { elFreni = 1 });
-                    for (int i = 0; i < adim; i++) { for (int j = 0; j < a.Length; j++) a[j].Kuvvet(); if (c.Length > 0) { for (int j = 0; j < a.Length; j++) a[j].KatDevir(); for (int j = 0; j < c.Length; j++) c[j].Adim(); } for (int j = 0; j < a.Length; j++) a[j].Yurut(); }
+                    Grup g = gruplar[k]; Arac[] a = g.a.ToArray(); Arac.Cift[] c = g.c.ToArray(); System.Array.Sort(a, (p, q) => (p.dorseMi ? 1 : 0) - (q.dorseMi ? 1 : 0)); foreach (Arac x in a) x.Basla(adim, x == aktif ? girdi : x.disVar ? x.dis : new Girdi { elFreni = 1 });
+                    for (int i = 0; i < adim; i++) { for (int j = 0; j < a.Length; j++) a[j].Kuvvet(); if (c.Length > 0) { for (int j = 0; j < a.Length; j++) a[j].KatDevir(); for (int j = 0; j < c.Length; j++) c[j].Adim(); } for (int j = 0; j < a.Length; j++) if (a[j].cekici != null) a[j].BagAdim(); for (int j = 0; j < a.Length; j++) a[j].Yurut(); }
                     foreach (Arac x in a) x.Bitir(adim);
                 }
                 catch (Exception e) { hata = e; }

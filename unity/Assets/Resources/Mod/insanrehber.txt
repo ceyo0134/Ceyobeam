@@ -99,10 +99,30 @@ Bundan sonra iki yol var:
 
 ---
 
+## Tır ve dorse
+
+**Yapay zekâya yaptırıyorsan** şunu yaz:
+
+> Bu bir tır. Çekici ve dorse ayrı olsun, README'deki tır bölümünü uygula. Bütün tekerler dönsün.
+
+**Blender'da elle yapıyorsan:**
+
+1. Çekici ve dorse **bağlı dururken**, aynı dosyada olsun.
+2. Dorsenin her parçasının adını `d_` ile başlat: `d_govde`, `d_teker_sol_1`, `d_teker_sag_1`, `d_ayak`.
+3. Dorseyi çekiciden tamamen ayır: düzenleme modunda dorseyi seç, **P > Selection**.
+4. Bağlantı yerine küçük bir silindir koy, adını `d_pim` yap. **Origin** tam bağlantı noktasında olsun. Dorse buradan döner.
+5. Çekicinin fazla tekerleri: `teker_sol_arka_2`, `teker_sag_arka_2`. Her teker kendi başına yuvarlak ve ayrı olsun.
+
+`ornek_tir.cybem` dosyasını `.glb` yapıp açarsan hazır örneği görürsün.
+
+**Oyunda:** **DORSE BIRAK** tuşu dorseyi bırakır. Yeniden bağlamak için çekiciyi altına geri geri yanaştır, **DORSE BAĞLA** tuşuna bas.
+
+---
+
 ## Oyunda dene
 
 1. MODLAR > MOD YÜKLE, dosyanı seç.
-2. **MOTOR** tuşuna bas. Araba saydamlaşır, motorun içi görünür. Tekrar basınca yakından bakar.
+2. **KAPUT** tuşu kaputu açar, motor görünür. **MOTOR** tuşuna bas. Araba saydamlaşır, motorun içi görünür. Tekrar basınca yakından bakar.
 3. Gaza bas: pistonlar inip çıkıyor, şaft dönüyor mu?
 4. 60 km/s ile duvara gir: motorun ezilmeli.
 

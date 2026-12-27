@@ -103,7 +103,7 @@ namespace Ceyobeam.Cekirdek
         /// <summary>Isinma, su, yag, piston dayanimi, ezilme, saft ve aks kopmasi.</summary>
         void MotorDenetle(double dt)
         {
-            SaftDon(dt); if (disVar) return;      // baskasinin arabasi: hasari sahibi bildirir
+            if (dorseMi) return; SaftDon(dt); if (disVar) return;      // baskasinin arabasi: hasari sahibi bildirir
             V3 mo = MotorOrta(false); double on = V3.Dot((Pn(rf[8]) + Pn(rf[9])) * .5 - mo, ileri) / onMesafe0;
             if (!bolundu)
             {

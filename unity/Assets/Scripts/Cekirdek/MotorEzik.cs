@@ -24,7 +24,7 @@ namespace Ceyobeam.Cekirdek
         }
         static int Ei(int x, int y, int z) { return (z * EY + y) * EX + x; }
         /// <summary>Kafesteki kaymanin p noktasindaki degeri (motor ekseninde).</summary>
-        V3 EzikAl(double x, double y, double z)
+        public V3 EzikAl(double x, double y, double z)
         {
             double fx = M.Clamp((x - EX0) / DEX, 0, EX - 1.001), fy = M.Clamp((y - EY0) / DEY, 0, EY - 1.001), fz = M.Clamp((z - EZ0) / DEZ, 0, EZ - 1.001); int ix = (int)fx, iy = (int)fy, iz = (int)fz; fx -= ix; fy -= iy; fz -= iz; V3 s = new V3();
             for (int k = 0; k < 8; k++) { int j = Ei(ix + (k & 1), iy + (k >> 1 & 1), iz + (k >> 2)) * 3; double w = ((k & 1) == 0 ? 1 - fx : fx) * ((k & 2) == 0 ? 1 - fy : fy) * ((k & 4) == 0 ? 1 - fz : fz); s = s + new V3(ezik[j], ezik[j + 1], ezik[j + 2]) * w; }

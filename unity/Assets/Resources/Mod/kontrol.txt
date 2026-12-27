@@ -157,11 +157,18 @@ def denetle(yol, ses=None, devir=None, eksik_tamam=False):
     if any('uri' in b for b in g.get('buffers', [])): hata.append('Model verisi baska dosyada. Hepsi tek GLB icinde olsun.')
     if any('bufferView' not in i and not i.get('uri', '').startswith('data:') for i in g.get('images', [])): hata.append('Doku dosyanin icinde degil. Dokulari GLB icine gom.')
     nodes, meshes, acc = g.get('nodes', []), g.get('meshes', []), g.get('accessors', [])
-    kutu, ucgen, gorulen, tanimsiz, ag = {}, 0, set(), [], []; mer, mucgen, mkutu = {}, {}, {}
+    kutu, ucgen, gorulen, tanimsiz, ag = {}, 0, set(), [], []; mer, mucgen, mkutu, dorse = {}, {}, {}, {}
 
     def gez(i, ust, parca):
         nonlocal ucgen, degisti
-        n = nodes[i]; m = carp(ust, matris(n)); ad = n.get('name', ''); mk = motor_adi(ad) or (parca if (parca or '').startswith('m_') else None)
+        n = nodes[i]; m = carp(ust, matris(n)); ad = n.get('name', ''); mk = motor_adi(ad) or (parca if (parca or '').startswith('m_') else None); dk = sade(ad).startswith('d_') or parca == 'dorse'
+        if dk and not mk:
+            if re.search(r'(^|_)pim', sade(ad)): dorse['pim'] = m[12:15]
+            for pr in meshes[n['mesh']].get('primitives', []) if 'mesh' in n else []:
+                a = acc[pr['attributes']['POSITION']]; t = (acc[pr['indices']]['count'] if 'indices' in pr else a['count']) // 3; ucgen += t; dorse['ucgen'] = dorse.get('ucgen', 0) + t
+                if re.search(r'teker|wheel|lastik|jant|tire|tyre', sade(ad)): dorse['teker'] = dorse.get('teker', 0) + 1
+            for c in n.get('children', []): gez(c, m, 'dorse')
+            return
         if mk:
             if motor_adi(ad) and mk not in mer: mer[mk] = m[12:15]
             for pr in meshes[n['mesh']].get('primitives', []) if 'mesh' in n else []:
@@ -210,6 +217,7 @@ def denetle(yol, ses=None, devir=None, eksik_tamam=False):
         ileri = max(range(3), key=lambda j: abs(f[j]))
         for t in TEKER:
             y, z, x = b[t][1], b[t][ileri], b[t][0 if ileri == 2 else 2]
+            if z > y * 1.9: print('%s: arka arkaya birden cok teker, oyun hepsini ayri dondurur' % t); continue
             if max(y, z) > min(y, z) * 1.45 or x > max(y, z) * 1.6: hata.append(t + ' yuvarlak degil: icinde tekerden baska parca var ya da iki teker birlesik.')
         # surucunun solu: yukari x ileri
         k = (f[2] > 0) - (f[2] < 0) if ileri == 2 else (f[0] < 0) - (f[0] > 0); e = 2 - ileri
@@ -217,6 +225,7 @@ def denetle(yol, ses=None, devir=None, eksik_tamam=False):
             s = [(m[TEKER[i]][e] - m[TEKER[i + 1]][e]) * k for i in (0, 2)]
             if s[0] * s[1] <= 0: hata.append('Teker isimleri karismis: sol ve sag tekerler dogru yerde degil.')
             elif s[0] < 0: uyari.append('Sol ve sag ters gorunuyor (oyun duzeltir).')
+    if dorse.get('ucgen'): print('Dorse: %d ucgen, adli teker %d, pim %s' % (dorse['ucgen'], dorse.get('teker', 0), 'var' if 'pim' in dorse else 'yok (oyun kendisi bulur)'))
     if mucgen: h, u = motor_denetle({k: v for k, v in mer.items() if k in mucgen}, mucgen, mkutu); hata.extend(h); uyari.extend(u)
     # yarim is birakma denetimleri
     bek = [p for p in ('kaput', 'bagaj', 'tampon_on', 'tampon_arka', 'kapi_sol_on', 'kapi_sag_on', 'cam_on') if p not in gorulen]

@@ -13,7 +13,7 @@ namespace Ceyobeam.Cekirdek
     }
 
     /// <summary>.cybem (uzantisi degistirilmis GLB / glTF 2.0) okur; parcalari tanir, yonunu, birimini ve yerini duzeltir.</summary>
-    public class ModOku
+    public partial class ModOku
     {
         public const int ENCOK_BAYT = 100 * 1024 * 1024, ENCOK_UCGEN = 400000;
         public readonly List<float> P = new List<float>(), N = new List<float>(), U = new List<float>();
@@ -22,7 +22,7 @@ namespace Ceyobeam.Cekirdek
         public readonly List<byte[]> resim = new List<byte[]>();
         public readonly List<string> uyari = new List<string>();
         public readonly V3[] tekerYer = new V3[4]; public readonly double[] tekerR = new double[4], tekerG = new double[4];
-        public MotorModel motor; readonly List<string> motorAd = new List<string>(); readonly List<int> motorKok = new List<int>(); const int MOTOR0 = 40;      // m_ parcalari: parca numarasi 40'tan baslar
+        public MotorModel motor; readonly List<string> motorAd = new List<string>(); readonly List<int> motorKok = new List<int>(); const int MOTOR0 = 60;      // m_ parcalari: parca numarasi 60'tan baslar
         public object ayarJson; public string yapan; public Ses ses;
         object kok; byte[] bin; readonly Dictionary<long, int> malNo = new Dictionary<long, int>(); readonly HashSet<string> bilinmeyen = new HashSet<string>();
 
@@ -105,6 +105,7 @@ namespace Ceyobeam.Cekirdek
             m = Carp(ust, m); string ad = Json.Yazi(n, "name"); Isim.Parca p; Isim.Parca? kendi = ustP;
             string ma = MotorModel.Coz(ad); bool motorMu = ustP.HasValue && ustP.Value.id >= MOTOR0;
             if (ma != null) { int no = motorAd.IndexOf(ma); if (no < 0) { no = motorAd.Count; motorAd.Add(ma); motorKok.Add(P.Count / 3); Kose(-m[12], m[13], m[14], MOTOR0 + no); } kendi = new Isim.Parca { id = MOTOR0 + no, ad = ma }; motorMu = true; }
+            int da_ = motorMu ? -1 : DorseAdi(ad); if (da_ == DPIM) { pimKose = P.Count / 3; Kose(-m[12], m[13], m[14], DPIM); } if (da_ >= 0) { kendi = new Isim.Parca { id = da_ == DPIM ? DORSE : da_, ad = "dorse" }; motorMu = true; } else if (ustP.HasValue && ustP.Value.id >= DORSE) motorMu = true;
             // 'govde' altindaki kapi gibi alt parcalar kendi adini kullanir; taninmayan ad ust parcaya ait sayilir
             if (!motorMu && Isim.Coz(ad, out p) && !(ustP.HasValue && ustP.Value.id >= 13)) kendi = p;
             int me = Json.Tam(n, "mesh", -1);
@@ -185,7 +186,7 @@ namespace Ceyobeam.Cekirdek
         {
             int mod = Json.Tam(pr, "mode", 4); if (mod < 4) return; object at = Json.Nesne(pr, "attributes"); int ap = Json.Tam(at, "POSITION", -1); if (ap < 0) return;
             if (Json.Nesne(Json.Nesne(pr, "extensions"), "KHR_draco_mesh_compression") != null && Json.Tam(Json.Liste(kok, "accessors")[ap], "bufferView", -1) < 0) throw new ModHata("Model Draco ile sıkıştırılmış. Yapay zekâya \"sıkıştırmasız kaydet\" de.");
-            int us; double[] ud; int mn = Malzeme(Json.Tam(pr, "material", -1), p.id >= 13 ? 8 : p.tur, out us, out ud); float[] v = Oku(ap, 3); int n = v.Length / 3, an = Json.Tam(at, "NORMAL", -1), au = Json.Tam(at, "TEXCOORD_" + us, -1), ai = Json.Tam(pr, "indices", -1);
+            int us; double[] ud; int mn = Malzeme(Json.Tam(pr, "material", -1), p.id == DORSE ? 0 : p.id >= 13 ? 8 : p.tur, out us, out ud); float[] v = Oku(ap, 3); int n = v.Length / 3, an = Json.Tam(at, "NORMAL", -1), au = Json.Tam(at, "TEXCOORD_" + us, -1), ai = Json.Tam(pr, "indices", -1);
             float[] nr = an >= 0 ? Oku(an, 3) : null, uv = au >= 0 ? Oku(au, 2) : new float[n * 2]; int[] ix; if (ai >= 0) ix = OkuTam(ai); else { ix = new int[n]; for (int i = 0; i < n; i++) ix[i] = i; }
             int bas = P.Count / 3; double[] a = m;
             double c00 = a[5] * a[10] - a[6] * a[9], c01 = a[6] * a[8] - a[4] * a[10], c02 = a[4] * a[9] - a[5] * a[8], c10 = a[2] * a[9] - a[1] * a[10], c11 = a[0] * a[10] - a[2] * a[8], c12 = a[1] * a[8] - a[0] * a[9], c20 = a[1] * a[6] - a[2] * a[5], c21 = a[2] * a[4] - a[0] * a[6], c22 = a[0] * a[5] - a[1] * a[4]; bool ters = a[0] * c00 + a[1] * c01 + a[2] * c02 < 0;
@@ -281,6 +282,7 @@ namespace Ceyobeam.Cekirdek
 
         void Duzenle()
         {
+            DingilBol();
             V3[] a = new V3[4], b = new V3[4], c = new V3[4]; string eksik = ""; bool[] yok = new bool[4]; int ys = 0; Action olc = () => { for (int w = 0; w < 4; w++) if (!yok[w]) { Kutu(13 + w, out a[w], out b[w]); c[w] = (a[w] + b[w]) * .5; } };
             for (int w = 0; w < 4; w++) { Kutu(13 + w, out a[w], out b[w]); if (a[w].x > 1e8) { yok[w] = true; ys++; eksik += (eksik == "" ? "" : ", ") + TekerAd[w]; } c[w] = (a[w] + b[w]) * .5; }
             if (yok[0] && yok[1] || yok[2] && yok[3] || ys > 0 && yedek == null) throw new ModHata("Eksik parça: " + eksik + ". Yapay zekâya bu isimleri harfi harfine vermesini söyle.");
@@ -326,9 +328,9 @@ namespace Ceyobeam.Cekirdek
             double yer = 1e9; for (int w = 0; w < 4; w++) yer = Math.Min(yer, a[w].y); double ox = (c[0].x + c[1].x + c[2].x + c[3].x) * .25, oz = (c[0].z + c[1].z + c[2].z + c[3].z) * .25;
             for (int i = 0; i < P.Count; i += 3) { P[i] = (float)((P[i] - ox) * k0); P[i + 1] = (float)((P[i + 1] - yer) * k0); P[i + 2] = (float)((P[i + 2] - oz) * k0); }
             for (int w = 0; w < 4; w++) { V3 h = (b[w] - a[w]) * (.5 * k0); tekerR[w] = M.Clamp(Math.Min(h.y, h.z), .12, 1.3); tekerG[w] = M.Clamp(h.x, .04, .5); tekerYer[w] = new V3((c[w].x - ox) * k0, (c[w].y - yer) * k0, (c[w].z - oz) * k0); }
-            MotorAl(); V3 ga, gb; Kutu(0, out ga, out gb); if (ga.x > 1e8) throw new ModHata("Eksik parça: govde."); double hub = (tekerYer[0].y + tekerYer[2].y) * .5; if (gb.y < hub) throw new ModHata("Araba baş aşağı duruyor. Yukarısı +Y olmalı.");
+            DingilKur(); MotorAl(); DorseAl(); V3 ga, gb; Kutu(0, out ga, out gb); if (ga.x > 1e8) throw new ModHata("Eksik parça: govde."); double hub = (tekerYer[0].y + tekerYer[2].y) * .5; if (gb.y < hub) throw new ModHata("Araba baş aşağı duruyor. Yukarısı +Y olmalı.");
             // camlar: kapisi yoksa govdeye ait
-            bool[] var_ = new bool[21]; for (int i = 0; i < parca.Count; i++) if (!(durum[i] >= 3 && durum[i] <= 6)) var_[parca[i]] = true;
+            bool[] var_ = new bool[64]; for (int i = 0; i < parca.Count; i++) if (!(durum[i] >= 3 && durum[i] <= 6)) var_[parca[i]] = true;
             for (int i = 0; i < parca.Count; i++) if (durum[i] >= 3 && durum[i] <= 6 && !var_[parca[i]]) parca[i] = 0;
         }
 

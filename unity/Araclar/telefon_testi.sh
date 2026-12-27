@@ -12,14 +12,14 @@ S=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); A=${S%x*}; B=${S#*x
 X() { echo $((W/2 + ($1)*H/720)); }; Y() { echo $((($1)*H/720)); }; XR() { echo $((W - ($1)*H/720)); }
 sleep 20; cek 1_menu
 son() { adb logcat -d -s Unity | grep 'CEYOBEAM durum' | tail -1; }
-for i in 1 2 3 4 5 6; do adb shell input swipe $(X -310) $(Y 230) $(X -310) $(Y 230) 700; sleep 10; son | grep -q 'menu=False' && break; done; cek 2_oyun; son
+for i in 1 2 3 4 5 6; do adb shell input swipe $(X -460) $(Y 208) $(X -460) $(Y 208) 700; sleep 10; son | grep -q 'menu=False' && break; done; cek 2_oyun; son
 adb shell input swipe $(XR 109) $(Y 580) $(XR 109) $(Y 580) 40000; cek 3_gaz; son
 adb shell input swipe $((117*H/720)) $(Y 600) $((117*H/720)) $(Y 600) 9000; cek 4_sol
 adb shell input swipe $(XR 84) $(Y 146) $(XR 84) $(Y 146) 700; sleep 8; cek 5_kamera; son
 adb shell input swipe $(XR 214) $(Y 78) $(XR 214) $(Y 78) 700; sleep 8; cek 6_sifirla
 adb shell input swipe $(XR 84) $(Y 78) $(XR 84) $(Y 78) 700; sleep 8; cek 7_menu
 # iki parmak ayni anda: menuden don, gaz + sag ok basili tut (ham dokunma olaylari)
-adb shell input swipe $(X -310) $(Y 230) $(X -310) $(Y 230) 700; sleep 6
+adb shell input swipe $(X -460) $(Y 208) $(X -460) $(Y 208) 700; sleep 6
 adb root > /dev/null 2>&1; sleep 4; adb wait-for-device
 DV=$(adb shell getevent -pl 2>/dev/null | awk '/add device/{d=$4} /ABS_MT_POSITION_X/{print d; exit}' | tr -d '\r'); RO=$(adb shell dumpsys input | grep -oE 'SurfaceOrientation: [0-9]' | head -1 | grep -oE '[0-9]$'); echo "dokunmatik $DV yon $RO"
 ham() { if [ "$RO" = 3 ]; then echo $(( $2*32767/H )) $(( (W-$1)*32767/W )); else echo $(( (H-$2)*32767/H )) $(( $1*32767/W )); fi; }

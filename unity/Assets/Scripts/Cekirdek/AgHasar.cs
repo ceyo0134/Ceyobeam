@@ -89,7 +89,7 @@ namespace Ceyobeam.Cekirdek
                 {
                     double x = o.ReadInt16() * ADIM, y = o.ReadInt16() * ADIM, z = o.ReadInt16() * ADIM; hasar[i] = o.ReadByte() / 100.0; cizik[i] = o.ReadByte() / 255.0;
                     V3 p = m + r * x + u * y + f * z; px[i] = p.x; py[i] = p.y; pz[i] = p.z;
-                    bool uzak = x * x + y * y + z * z > 36; vx[i] = uzak ? 0 : v.x; vy[i] = uzak ? 0 : v.y; vz[i] = uzak ? 0 : v.z;
+                    bool uzak = x * x + y * y + z * z > Math.Max(36, Boy * Boy * .5); vx[i] = uzak ? 0 : v.x; vy[i] = uzak ? 0 : v.y; vz[i] = uzak ? 0 : v.z;
                 }
                 Eksen();
                 return true;

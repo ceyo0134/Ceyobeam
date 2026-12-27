@@ -33,7 +33,7 @@ namespace Ceyobeam.Cekirdek
         /// <summary>Arabayi ezigini bozmadan, karsidan bildirilen yere dogru "oran" kadar kaydirir ve cevirir.</summary>
         public void AgDuzelt(AgDurum h, double oran)
         {
-            Eksen();
+            Eksen(); if (oran >= 1 && DorseBagli) { V3 k_ = h.yer - merkez; for (int n = 0; n < dorse.nn; n++) { dorse.px[n] += k_.x; dorse.py[n] += k_.y; dorse.pz[n] += k_.z; } dorse.bagUzun = 0; }
             V3 o = merkez, kayma = (h.yer - o) * oran, ek = (h.hiz - hiz) * oran;
             V3 i = (ileri + (h.ileri - ileri) * oran).Norm, u = (yukari + (h.yukari - yukari) * oran).Norm, r = V3.Cross(u, i).Norm;
             if (i.Len < .5 || r.Len < .5) return;
