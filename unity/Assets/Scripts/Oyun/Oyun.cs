@@ -397,8 +397,9 @@ namespace Ceyobeam
             MotorGoster(akis ? dt * zaman : 0); float oz = akis ? zaman : 0; if (Time.timeScale != oz) Time.timeScale = oz;
             if (akis) foreach (Araba b in arabalar) if (!b.a.uyku) efekt.Guncelle(b.a, dt * zaman, b.g.boyaRengi);
             ses.Guncelle(arac, dt, zaman, !akis); gorsel.CamKoyu(kam.mod == 3); kam.Guncelle(arac, sehir, dt); sehirG.Gizle(kam.transform.position); ui.Guncelle(arac, dt);
-            yansimaT -= dt; if (yansimaT < 0) { yansima.transform.position = AracGorsel.U(arac.merkez) + Vector3.up * 1.1f; yansima.RenderProbe(); yansimaT = Film.motorHep ? .12f : Ayar.Grafik == 2 ? .3f : Ayar.Grafik == 1 ? 3 : 12; }
+            yansimaT -= dt; if (yansimaT < 0) { yansima.transform.position = AracGorsel.U(arac.merkez) + Vector3.up * 1.1f; yansima.RenderProbe(); yansimaT = Film.motorHep ? .3f : Ayar.Grafik == 2 ? .3f : Ayar.Grafik == 1 ? 3 : 12; }
             if (duraklat) girdi = new Girdi { elFreni = 1 };
+            if (Film.kare != null) Film.kare();
             if (akis) { adim = dt * zaman; calisiyor = true; git.Set(); }
         }
     }

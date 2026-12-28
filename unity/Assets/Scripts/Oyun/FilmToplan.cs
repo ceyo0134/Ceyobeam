@@ -28,7 +28,7 @@ namespace Ceyobeam
         }
         IEnumerator Canli()
         {
-            PerdeKur(); o.ui.Menu(false); Arayuz(false); o.zaman = 1; int kr = o.kam.rontgen; bool far = o.far; o.kam.rontgen = 0; g = new Girdi { elFreni = 1 }; o.bot = () => g; o.botDt = 0; yazi.fontSize = 44;
+            PerdeKur(); o.ui.Menu(false); Arayuz(false); o.zaman = 1; int kr = o.kam.rontgen; bool far = o.far; o.kam.rontgen = 0; g = new Girdi { elFreni = 1 }; o.bot = () => g; o.botDt = 0; Poz(); kare = Poz; yazi.fontSize = 44;
             for (float s = 5; s > 0; s -= Adim) { yazi.text = "EKRAN KAYDINI BAŞLAT\n\n" + Mathf.CeilToInt(s) + "\n\n<size=24>Filmden çıkmak için ekrana 3 parmakla dokun</size>"; yield return null; }
             Material gok = RenderSettings.skybox; Texture yt = RenderSettings.customReflectionTexture; Color a0 = RenderSettings.ambientSkyColor, a1 = RenderSettings.ambientEquatorColor, a2 = RenderSettings.ambientGroundColor, gr = o.gunes.color; float gs = o.gunes.intensity; Quaternion gd = o.gunes.transform.rotation; float yu = o.yansima.farClipPlane; var yd = o.yansima.timeSlicingMode; var yc = o.yansima.clearFlags; CameraClearFlags kc = o.kam.cam.clearFlags;
             geriAl = () =>
@@ -45,7 +45,7 @@ namespace Ceyobeam
         IEnumerator PerdeAc(float s) { for (float q = 0; q < s; q += Adim) { perde.color = new Color(1, 1, 1, 1 - q / s); yield return null; } perde.color = Color.clear; }
         void Bitir()
         {
-            cek = null; if (geriAl != null) geriAl(); o.bot = null; o.zaman = 1; o.HaritaOnar(); o.Isinla(o.konum); Arayuz(true); o.ui.Menu(true); acik = false; Destroy(tuval); Destroy(gameObject);
+            cek = null; kare = null; if (geriAl != null) geriAl(); o.bot = null; o.zaman = 1; o.HaritaOnar(); o.Isinla(o.konum); Arayuz(true); o.ui.Menu(true); acik = false; Destroy(tuval); Destroy(gameObject);
         }
 
         public static bool motorHep; bool toplan; float T; Transform yol; Light[] serit; Light arka, on_, dolgu, fsol, fsag; Material isik;
@@ -83,10 +83,10 @@ namespace Ceyobeam
         static float Otur(float q) { return .3f * q + .7f * q * q * q; }
         float sarsin; readonly List<KeyValuePair<Transform, KeyValuePair<Vector3, Quaternion>>> geri = new List<KeyValuePair<Transform, KeyValuePair<Vector3, Quaternion>>>(); readonly Vector4[] fk = new Vector4[40], fd = new Vector4[40]; class MP { public Transform t; public Renderer r; public Gelis g; public Vector3 c; } List<MP> mp;
         void GeriAl() { foreach (var q in geri) if (q.Key != null) { q.Key.localPosition = q.Value.Key; q.Key.localRotation = q.Value.Value; } geri.Clear(); }
-        void Vur(Gelis g, Vector3 y, float guc) { if (g.vurdu || T < g.bas + g.sure) return; g.vurdu = true; if (T - g.bas - g.sure > .1f) return; o.efekt.FilmKivilcim(y, AracGorsel.U(o.arac.hiz), (int)(22 * guc)); sarsin = Mathf.Max(sarsin, .022f * guc); }
+        void Vur(Gelis g, Vector3 y, float guc) { if (g.vurdu || T < g.bas + g.sure) return; g.vurdu = true; if (T - g.bas - g.sure > .1f) return; o.efekt.FilmKivilcim(y, pH, (int)(22 * guc)); sarsin = Mathf.Max(sarsin, .022f * guc); }
         void Toplan()
         {
-            Arac a = o.arac; Vector3 R = AracGorsel.U(a.sag), U = AracGorsel.U(a.yukari), F = AracGorsel.U(a.ileri);
+            Vector3 R = pS, U = pU, F = pF;
             foreach (var kv in govdeG)
             {
                 int i = kv.Key; Gelis g = kv.Value; float q = Mathf.Clamp01((T - g.bas) / g.sure); bool teker = i >= 13 && i < 17; float s = teker ? 1 - Mathf.Pow(1 - q, 2.2f) : Otur(q); Quaternion d = Quaternion.Slerp(Quaternion.Euler(g.don), Quaternion.identity, s); Vector3 k = g.yer * (1 - s);
@@ -106,9 +106,9 @@ namespace Ceyobeam
                 float s = Otur(q); Quaternion d = Quaternion.Slerp(Quaternion.Euler(m.g.don), Quaternion.identity, s); Quaternion ek = Quaternion.LookRotation(F, U); d = ek * d * Quaternion.Inverse(ek); Vector3 k = m.g.yer * (1 - s); m.t.position = c + d * (m.t.position - c) + R * k.x + U * k.y + F * k.z; m.t.rotation = d * m.t.rotation;
             }
             // yol ve isiklar arabayla gelir
-            float z = (float)a.merkez.z; yol.position = new Vector3(0, 0, Mathf.Floor(z / 24) * 24); int b = Mathf.RoundToInt((z - 13) / 24); for (int i = 0; i < serit.Length; i++) serit[i].transform.position = new Vector3(0, 5.2f, (b + (serit.Length == 1 ? 0 : i - 1)) * 24 + 12);
+            float z = pM.z; yol.position = new Vector3(0, 0, Mathf.Floor(z / 24) * 24); int b = Mathf.RoundToInt((z - 13) / 24); for (int i = 0; i < serit.Length; i++) serit[i].transform.position = new Vector3(0, 5.2f, (b + (serit.Length == 1 ? 0 : i - 1)) * 24 + 12);
             arka.transform.position = Yer(1.6f, 3.4f, -4.6f); on_.transform.position = Yer(-3.4f, 2.4f, 4.4f); dolgu.transform.position = Yer(3.4f, 1.2f, 3.0f); bool far = T > 21.45f; o.far = far; fsol.enabled = fsag.enabled = far; fsol.transform.SetPositionAndRotation(Yer(-.65f, .65f, 2.35f), Quaternion.LookRotation(F - U * .07f)); fsag.transform.SetPositionAndRotation(Yer(.65f, .65f, 2.35f), Quaternion.LookRotation(F - U * .07f));
-            sarsin *= Mathf.Pow(.82f, Adim * 30); if (!canli) { o.yansima.transform.position = Yer(0, 1.1f, 0); o.yansima.RenderProbe(); }
+            { float govde = Mathf.Clamp01((T - 13) / .6f); on_.intensity = 1.5f + 1.9f * govde; on_.range = 9 + 4 * govde; arka.intensity = 2.2f + 1.2f * govde; } sarsin *= Mathf.Pow(.82f, Adim * 30); if (!canli) { o.yansima.transform.position = Yer(0, 1.1f, 0); o.yansima.RenderProbe(); }
         }
         Light Isik(LightType t, Color c, float g, float uzak) { Light l = new GameObject("film isigi").AddComponent<Light>(); l.type = t; l.color = c; l.intensity = g; l.range = uzak; l.renderMode = LightRenderMode.ForcePixel; l.shadows = LightShadows.None; return l; }
         void Kutu(Material m, float x, float y, float z, float bx, float by, float bz) { GameObject k = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(k.GetComponent<Collider>()); k.transform.SetParent(yol, false); k.transform.localPosition = new Vector3(x, y, z); k.transform.localScale = new Vector3(bx, by, bz); MeshRenderer r = k.GetComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
@@ -127,23 +127,23 @@ namespace Ceyobeam
         static readonly Plan[] PLAN = {
             new Plan(0, 3.2f, V(-3.1f, .30f, 5.4f), V(-2.4f, .34f, 4.1f), V(0, .5f, .2f), V(.1f, .38f, -.3f), 42, 38),
             new Plan(3.2f, 5.1f, V(2.6f, 5.6f, -3.4f), V(1.2f, 4.0f, .2f), V(0, .3f, .2f), V(0, .4f, .9f), 44, 40),
-            new Plan(5.1f, 7.3f, V(-1.5f, 1.65f, 2.9f), V(-.95f, 1.5f, 2.55f), V(0, .58f, 1.3f), V(0, .6f, 1.3f), 40, 36),
-            new Plan(7.3f, 9.8f, V(1.35f, 1.55f, 3.1f), V(.35f, 1.15f, 3.0f), V(0, .66f, 1.3f), V(0, .64f, 1.4f), 42, 36),
-            new Plan(9.8f, 10.5f, V(.9f, 1.35f, -.35f), V(.55f, 1.2f, -.15f), V(0, .64f, 1.1f), V(0, .64f, 1.1f), 42, 38),
-            new Plan(10.5f, 11.55f, V(-1.5f, 1.75f, 3.3f), V(-1.1f, 1.6f, 3.1f), V(0, .62f, 1.4f), V(0, .6f, 1.45f), 42, 38),
+            new Plan(5.1f, 7.3f, V(-1.5f, 1.65f, 2.9f), V(-.95f, 1.5f, 2.55f), V(0, .58f, 1.3f), V(0, .6f, 1.3f), 32, 29),
+            new Plan(7.3f, 9.8f, V(1.35f, 1.55f, 3.1f), V(.35f, 1.15f, 3.0f), V(0, .72f, 1.3f), V(0, .66f, 1.4f), 34, 29),
+            new Plan(9.8f, 10.5f, V(.9f, 1.35f, -.35f), V(.55f, 1.2f, -.15f), V(0, .64f, 1.1f), V(0, .64f, 1.1f), 38, 34),
+            new Plan(10.5f, 11.55f, V(-1.5f, 1.75f, 3.3f), V(-1.1f, 1.6f, 3.1f), V(0, .66f, 1.4f), V(0, .62f, 1.45f), 35, 31),
             new Plan(11.55f, 13.2f, V(-2.7f, 1.15f, .9f), V(-2.5f, .85f, -1.1f), V(0, .38f, .55f), V(0, .36f, -.7f), 50, 48),
-            new Plan(13.2f, 16, V(-4.4f, 2.3f, 4.8f), V(-3.5f, 1.45f, 4.7f), V(0, .7f, .1f), V(0, .62f, .2f), 44, 40),
-            new Plan(16, 18.05f, V(-5.4f, 1.25f, 1.2f), V(-4.9f, .95f, -2.2f), V(0, .8f, .1f), V(0, .7f, -.1f), 46, 44),
-            new Plan(18.05f, 19.55f, V(2.7f, 1.35f, -5.6f), V(3.5f, 1.05f, -4.8f), V(0, .75f, -.5f), V(0, .68f, -.6f), 44, 42),
+            new Plan(13.2f, 16, V(-3.9f, 2.0f, 4.1f), V(-3.0f, 1.25f, 4.2f), V(0, .75f, .25f), V(0, .6f, .3f), 42, 38),
+            new Plan(16, 18.05f, V(-5.4f, 1.25f, 1.2f), V(-4.9f, .95f, -2.2f), V(0, .85f, .1f), V(0, .7f, -.1f), 40, 37),
+            new Plan(18.05f, 19.55f, V(2.7f, 1.35f, -5.6f), V(3.5f, 1.05f, -4.8f), V(0, .75f, -.5f), V(0, .68f, -.6f), 39, 36),
             new Plan(19.55f, 22.3f, V(-2.3f, .75f, 5.9f), V(-.25f, .5f, 5.4f), V(0, .68f, .8f), V(0, .6f, 1f), 42, 36) };
         IEnumerator ToplanFilm(float t0, float t1)
         {
-            GovdeKur(); o.Isinla(0); o.Bekle(); o.arac.zemin = new DuzYol(); o.arac.cisimler = new CisimIzgara(); o.arac.Sifirla(new V3(0, 0, 0), 0, 27); motorHep = true; Shader.EnableKeyword("FILM"); o.kam.rontgen = 0;
+            GovdeKur(); o.Isinla(0); o.Bekle(); o.arac.zemin = new DuzYol(); o.arac.cisimler = new CisimIzgara(); o.arac.Sifirla(new V3(0, 0, 0), 0, 27); Poz(); motorHep = true; Shader.EnableKeyword("FILM"); o.kam.rontgen = 0;
             FilmNo();
             o.sehirG.gameObject.SetActive(false); YolKur(); RenderSettings.skybox = null; RenderSettings.customReflectionTexture = null; RenderSettings.ambientSkyColor = new Color(.13f, .15f, .21f); RenderSettings.ambientEquatorColor = new Color(.07f, .08f, .11f); RenderSettings.ambientGroundColor = new Color(.03f, .03f, .035f); RenderSettings.fogColor = new Color(.012f, .015f, .024f); RenderSettings.fogStartDistance = 14; RenderSettings.fogEndDistance = 150; o.kam.cam.clearFlags = CameraClearFlags.SolidColor; o.kam.cam.backgroundColor = RenderSettings.fogColor; o.kam.cam.farClipPlane = 260;
             o.yansima.timeSlicingMode = UnityEngine.Rendering.ReflectionProbeTimeSlicingMode.NoTimeSlicing; o.yansima.clearFlags = UnityEngine.Rendering.ReflectionProbeClearFlags.SolidColor; o.yansima.backgroundColor = new Color(.02f, .025f, .04f); o.yansima.farClipPlane = 120;
-            o.gunes.color = new Color(.55f, .68f, 1); o.gunes.intensity = .38f; o.gunes.transform.rotation = Quaternion.Euler(38, 200, 0); QualitySettings.pixelLightCount = !canli ? 9 : Ayar.Grafik == 0 ? 2 : Ayar.Grafik == 1 ? 4 : 6; QualitySettings.shadowDistance = 30;
-            int ns = !canli ? 3 : Ayar.Grafik == 2 ? 3 : 1; serit = new Light[ns]; for (int i = 0; i < ns; i++) serit[i] = Isik(LightType.Point, new Color(.86f, .93f, 1), 2.6f, 13.5f); arka = Isik(LightType.Point, new Color(.55f, .75f, 1), 2.2f, 10); on_ = Isik(LightType.Point, new Color(1, .93f, .84f), 1.5f, 9); dolgu = Isik(LightType.Point, new Color(1, .55f, .28f), .8f, 7); if (canli && Ayar.Grafik < 2) { dolgu.enabled = false; if (Ayar.Grafik == 0) arka.enabled = false; }
+            o.gunes.color = new Color(.55f, .68f, 1); o.gunes.intensity = .38f; o.gunes.transform.rotation = Quaternion.Euler(38, 200, 0); QualitySettings.pixelLightCount = !canli ? 9 : Ayar.Grafik == 0 ? 1 : Ayar.Grafik == 1 ? 2 : 3; QualitySettings.shadowDistance = 30;
+            int ns = !canli ? 3 : 1; serit = new Light[ns]; for (int i = 0; i < ns; i++) serit[i] = Isik(LightType.Point, new Color(.86f, .93f, 1), 2.6f, 13.5f); arka = Isik(LightType.Point, new Color(.55f, .75f, 1), 2.2f, 10); on_ = Isik(LightType.Point, new Color(1, .93f, .84f), 1.5f, 9); dolgu = Isik(LightType.Point, new Color(1, .55f, .28f), .8f, 7); if (canli) { dolgu.enabled = false; if (Ayar.Grafik == 0) arka.enabled = false; }
             fsol = Isik(LightType.Spot, new Color(1, .97f, .9f), 3, 60); fsag = Isik(LightType.Spot, new Color(1, .97f, .9f), 3, 60); fsol.spotAngle = fsag.spotAngle = 60; fsol.enabled = fsag.enabled = false;
             foreach (Gelis g in govdeG.Values) if (g.bas + g.sure < t0) g.vurdu = true; T = t0; toplan = true;
             cek = s => { Plan p = PLAN[PLAN.Length - 1]; foreach (Plan q in PLAN) if (T >= q.a - .001f && T < q.b - .001f) p = q; if (p.a > 5 && p.a < 11.5f) { p.p0.z += motorZ; p.p1.z += motorZ; p.l0.z += motorZ; p.l1.z += motorZ; } float x = Mathf.Clamp01((T - p.a) / (p.b - p.a)), e = Mathf.Lerp(x, Yum(x), .5f); Vector3 b = Vector3.Lerp(p.l0, p.l1, e), y = Vector3.Lerp(p.p0, p.p1, e), n = new Vector3(Mathf.PerlinNoise(T * 1.7f, 3) - .5f, Mathf.PerlinNoise(7, T * 1.9f) - .5f, 0) * .05f + Random.insideUnitSphere * sarsin; return new Kare(Yer(y.x, y.y, y.z) + n, Yer(b.x, b.y, b.z) + n * .4f, Mathf.Lerp(p.f0, p.f1, e)); };
@@ -153,20 +153,20 @@ namespace Ceyobeam
         }
         IEnumerator Yol()
         {   // gunduz: toplanan araba sehirde tam gaz
-            g = new Girdi { gaz = 1 }; o.Isinla(0); V3 y0 = o.su.yer; double yw = o.su.yaw; o.arac.Sifirla(y0, yw, 27); cek = s => new Kare(Yer(-2.1f, .42f, 4.6f), Yer(0, .6f, .6f), 50); yield return Bekle(12);
+            g = new Girdi { gaz = 1 }; o.Isinla(0); V3 y0 = o.su.yer; double yw = o.su.yaw; o.arac.Sifirla(y0, yw, 27); Poz(); cek = s => new Kare(Yer(-2.1f, .42f, 4.6f), Yer(0, .6f, .6f), 50); yield return Bekle(12);
             cek = s => { float q = Yum(s); return new Kare(Vector3.Lerp(Yer(-.6f, .42f, 5.2f), Yer(-2.5f, .5f, 3.9f), q) + Random.insideUnitSphere * .006f, Yer(0, .62f, .5f), Mathf.Lerp(40, 52, q)); }; yield return Cek(50);
-            Vector3 c = AracGorsel.U(o.arac.merkez), f = AracGorsel.U(o.arac.ileri), r = AracGorsel.U(o.arac.sag); Vector3 yer = c + f * 24 + r * 3.4f + Vector3.up * .5f; cek = s => new Kare(yer, Yer(0, .6f, 0), 42); yield return Cek(48);
+            Vector3 c = pM, f = pF, r = pS; Vector3 yer = c + f * 24 + r * 3.4f + Vector3.up * .5f; cek = s => new Kare(yer, Yer(0, .6f, 0), 42); yield return Cek(48);
             cek = s => { float q = Yum(s); return new Kare(Vector3.Lerp(Yer(2.4f, .8f, -4.8f), Yer(1.2f, 1.5f, -6.4f), q) + Random.insideUnitSphere * .008f, Yer(0, .75f, 1.5f), 56); }; yield return Cek(45);
         }
         IEnumerator Carp()
         {   // toplanan parcalar tek tek geri dagilir
             Koy(0, -606, System.Math.PI, 158); g = new Girdi { gaz = 1 }; cek = s => new Kare(Yer(3.4f, .7f, 3.4f), Yer(0, .6f, .4f), 46); yield return Bekle(4);
-            cek = s => { float q = Yum(s); return new Kare(Vector3.Lerp(Yer(4.6f, .55f, 5.4f), Yer(4.4f, .8f, 1.2f), q) + Random.insideUnitSphere * .01f, Yer(0, .6f, .3f), 46); }; float say = 0; while (say < 60 && o.arac.merkez.z > -672) { say += Adim * 30; yield return Cek1(say / 40f); }
-            bool degdi = false; float son = 0; float gec = 0; Vector3 yan = new Vector3(5.0f, 1.0f, -684.6f), us = new Vector3(6.6f, 2.3f, -680.2f);
+            cek = s => { float q = Yum(s); return new Kare(Vector3.Lerp(Yer(4.6f, .55f, 5.4f), Yer(4.4f, .8f, 1.2f), q) + Random.insideUnitSphere * .01f, Yer(0, .6f, .3f), 46); }; float say = 0; while (say < 60 && pM.z > -672) { say += Adim * 30; yield return Cek1(say / 40f); }
+            bool degdi = false; float son = 0; float gec = 0; Vector3 yan = new Vector3(-5.2f, 1.0f, -683.6f), us = new Vector3(-6.8f, 2.3f, -679.6f);
             cek = s => { float q = Yum(gec), w = Yum(Mathf.Clamp01((son - 40) / 190f)); Vector3 m = Yer(0, .65f, .9f); m.z = Mathf.Max(m.z, -687.6f); return new Kare(Vector3.Lerp(Vector3.Lerp(Yer(4.4f, .8f, 1.2f), yan, q), us, w) + Titre((int)son) * 1.6f, Vector3.Lerp(m, new Vector3(m.x, .75f, m.z + .5f), w), Mathf.Lerp(46, 50, w)); };
             for (float i = 0; i < 380 && son < 270; i += Adim * 30)
             {
-                float d = (float)o.arac.merkez.z + 688.5f - 2.36f; if (d < .06f) degdi = true; if (degdi) son += Adim * 30; o.zaman = degdi ? (son < 150 ? .04f : son < 215 ? Mathf.Lerp(.04f, .25f, (son - 150) / 65f) : Mathf.Lerp(.25f, 1, (son - 215) / 40f)) : Mathf.Lerp(.05f, 1, Mathf.Clamp01((d - .3f) / 12)); if (d < 14) gec = Mathf.Min(1, gec + Adim * 30 / 40f); g = new Girdi { gaz = degdi ? 0 : 1 }; yield return Cek1(0);
+                float d = pM.z + 688.5f - 2.36f; if (d < .06f) degdi = true; if (degdi) son += Adim * 30; o.zaman = degdi ? (son < 150 ? .04f : son < 215 ? Mathf.Lerp(.04f, .25f, (son - 150) / 65f) : Mathf.Lerp(.25f, 1, (son - 215) / 40f)) : Mathf.Lerp(.05f, 1, Mathf.Clamp01((d - .3f) / 12)); if (d < 14) gec = Mathf.Min(1, gec + Adim * 30 / 40f); g = new Girdi { gaz = degdi ? 0 : 1 }; yield return Cek1(0);
             }
         }
     }

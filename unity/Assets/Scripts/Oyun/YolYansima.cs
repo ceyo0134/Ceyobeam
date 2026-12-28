@@ -12,7 +12,7 @@ namespace Ceyobeam
         void LateUpdate()
         {
             bool ac = Ayar.YansimaAcik; if (ac != acik) { acik = ac; if (ac) Shader.EnableKeyword("YANSIMA"); else { Shader.DisableKeyword("YANSIMA"); if (rt != null) { rt.Release(); Destroy(rt); rt = null; } } } if (!ac || Oyun.I == null || Oyun.I.arac == null) return;
-            Arac a = Oyun.I.arac; if (ana == null) ana = GetComponent<Camera>(); if (ayna == null) { ayna = new GameObject("ayna").AddComponent<Camera>(); ayna.enabled = false; }
+            Arac a = Oyun.I.arac; if (ana == null) ana = GetComponent<Camera>(); if (!ana.enabled) return; if (ayna == null) { ayna = new GameObject("ayna").AddComponent<Camera>(); ayna.enabled = false; }
             int H = Mathf.Clamp(Screen.height * 2 / 5, 200, 480), W = Mathf.Max(H + 8, H * Screen.width / Mathf.Max(1, Screen.height)); if (rt == null || rt.width != W || rt.height != H) { if (rt != null) { rt.Release(); Destroy(rt); } rt = new RenderTexture(W, H, 16, RenderTextureFormat.ARGB32) { name = "yol yansimasi", useMipMap = true, autoGenerateMips = true, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp }; rt.Create(); }
             double h; V3 n; int yz; a.zemin.Zemin(a.merkez.x, a.merkez.z, out h, out n, out yz); float y = (float)h; Vector3 k = ana.transform.position; Shader.SetGlobalFloat("_YansY", y); Shader.SetGlobalTexture("_YansTex", rt); if (k.y < y + .06f) return;
             ayna.CopyFrom(ana); ayna.enabled = false; ayna.targetTexture = rt; ayna.farClipPlane = Mathf.Min(ana.farClipPlane, 320); ayna.allowMSAA = false; ayna.cullingMask = ana.cullingMask; ayna.transform.position = new Vector3(k.x, 2 * y - k.y, k.z);
