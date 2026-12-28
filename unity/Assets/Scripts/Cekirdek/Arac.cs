@@ -138,6 +138,8 @@ namespace Ceyobeam.Cekirdek
                 rotBoy0[w] = bL0[rot[w]];
             }
             for (int i = 0; i < nn; i++) if (part[i] < 13) varParca[part[i]] = true;
+            sPay = new double[ns]; double uOn = -9, uAr = 9; for (int i = 0; i < ns; i++) { uOn = Math.Max(uOn, sPos[i * 3 + 2]); uAr = Math.Min(uAr, sPos[i * 3 + 2]); }
+            for (int i = 0; i < ns; i++) if (sPart[i] == 0) { double z = sPos[i * 3 + 2]; if (varParca[2] && z > uOn - .85) sPay[i] = TAMPON; else if (varParca[3] && z < uAr + .70) sPay[i] = -TAMPON; }
             for (int i = 0; i < nv; i++) { int d = vMeta[i * 3 + 2]; if (d > 0 && d < 13) varDurum[d] = true; }
             m0 = (double[])m.Clone(); k0 = (double[])bk.Clone(); c0 = (double[])bc.Clone(); y00 = (double[])by0.Clone(); br0 = (double[])bbr.Clone(); em0 = (double[])sEm.Clone();
             // yaylarin durgun yuku agirlik merkezinden bulunur
@@ -418,6 +420,8 @@ namespace Ceyobeam.Cekirdek
         }
 
         // ------------------------------------------------------------ tek fizik adimi
+        /// <summary>Kirilma olculeri. Panel/govde: ilk boya gore en cok uzama ve kisalma. Mentese/kilit: kac metre sokulunce ve dayanimin kac katinda kopar.</summary>
+        public static double PANEL_UZ = 1.05, PANEL_KIS = .45, GOVDE_UZ = 1.06, YIRTIK = 1.45, MENT_AC = .06, KILIT_AC = .035, MENT_F = 3, KILIT_F = 1.7, TAMPON = .11; double[] sPay;
         internal void Kuvvet()
         {
             double[] px = this.px, py = this.py, pz = this.pz, vx = this.vx, vy = this.vy, vz = this.vz, fx = this.fx, fy = this.fy, fz = this.fz;
@@ -441,21 +445,21 @@ namespace Ceyobeam.Cekirdek
                     int gg = bg[i]; double Y = bY[i]; if (gg > 0 && gg < 13) Y *= akmaK[gg]; else if (gg >= 20 && gg < 24 && (saglamTeker || zamanS - tekerVurus[gg - 20] > .35)) Y = 1e12;   // darbe yoksa aski ve rot bukulmez
                     if (F > Y || F < -Y)
                     {
-                        // akma: dinlenme boyu kalici degisir
-                        double d = F > 0 ? (F - Y) / bk[i] : (F + Y) / bk[i];
-                        double yeni = bRest[i] + d, alt = bL0[i] * .28;
-                        if (yeni < alt) { d = Math.Min(0, alt - bRest[i]); yeni = bRest[i] + d; F = Math.Max(F, -Y * 6); }
+                        // akma: dinlenme boyu kalici degisir. Sac ezilir ve katlanir ama lastik gibi uzamaz: uzama siniri dar, kisalma siniri genis
+                        int g = gg; bool panel = g > 0 && g < 13, bag = g >= 100 && g < 300; double l0 = bL0[i];
+                        double d = F > 0 ? (F - Y) / bk[i] : (F + Y) / bk[i], yeni = bRest[i] + d, alt = l0 * (panel ? PANEL_KIS : .30), ust = l0 * (panel ? PANEL_UZ : g == 0 ? GOVDE_UZ : 9);
+                        if (yeni < alt) { yeni = Math.Min(bRest[i], alt); F = Math.Max(F, -Y * 6); }
+                        else if (yeni > ust) { yeni = Math.Max(bRest[i], ust); F = Math.Min(F, Y * 8); }
                         else F = F > 0 ? Y : -Y;
-                        bRest[i] = yeni;
-                        double ad = Math.Abs(d); bY[i] = Math.Min(Y * (1 + ad / bL0[i] * .5), by0[i] * 1.8 + 1); if (gg > 0 && gg < 13) bY[i] = Math.Min(bY[i], by0[i] * 1.8 + 1);
+                        d = yeni - bRest[i]; bRest[i] = yeni; double ad = Math.Abs(d); bY[i] = Math.Min(bY[i] * (1 + ad / l0 * .5), by0[i] * 1.8 + 1);
                         hasar[a] += ad * .2; hasar[b] += ad * .2;
-                        int g = bg[i];
-                        if (g >= 100 && g < 300) { if (Math.Abs(bRest[i] - bL0[i]) > .016 + .02 * bL0[i] || Math.Abs(bk[i] * u) > bbr[i]) { Kop(i); continue; } }
-                        else if (Math.Abs(L / bL0[i] - 1) > bbr[i] && (L > bL0[i] || g >= 20))
-                        {   // hicbir nokta govdeden tek basina kopup gitmesin: son baglari kopmaz, sinirina gelince gerilir
-                            if (g >= 20 || bagS[a] > 5 && bagS[b] > 5) { Kop(i); continue; }
-                            if (L > bL0[i] * 1.6) { bRest[i] = bL0[i] * 1.5; F = Math.Min(bk[i] * (L - bRest[i]), Y * 8); }
+                        if (bag)
+                        {   // mentese ve kilit: once egilir, ancak yerinden iyice sokulunce ya da cok sert cekilince kopar. Ezilmek baglantiyi koparmaz
+                            bool ment = g < 200, kapi = g >= 205 && g <= 208; double ac = L - l0;
+                            if (ac > (ment ? MENT_AC : kapi ? KILIT_AC * 1.6 : KILIT_AC) + .06 * l0 || bk[i] * u > bbr[i] * (ment ? MENT_F : kapi ? KILIT_F * 1.6 : KILIT_F)) { Kop(i); continue; }
                         }
+                        else if (g == 0 || panel) { if (L > l0 * YIRTIK && bagS[a] > 5 && bagS[b] > 5) { Kop(i); continue; } }      // yalniz cok asiri cekmede yirtilir
+                        else if (Math.Abs(L / l0 - 1) > bbr[i]) { Kop(i); continue; }
                     }
                 }
                 else if (tp == 3)
@@ -704,6 +708,7 @@ namespace Ceyobeam.Cekirdek
                     double g = (h - y) * n.y;
                     if (g > 0) Tepki(s, o, n, g, yz == 0 || yz == 3 ? .55 : .7, null, x, y, z);
                 }
+                if (sPay[s] != 0 && !kopuk[sPay[s] > 0 ? 2 : 3]) { x += ileri.x * sPay[s]; z += ileri.z * sPay[s]; }      // tamponun arkasindaki sac engele tampon kalinligi kadar once dayanir
                 for (int c = 0; c < ad.Count; c++)
                 {
                     Cisim k = ad[c]; if (k.yikildi) continue;
