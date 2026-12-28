@@ -172,6 +172,16 @@ namespace Ceyobeam.Cekirdek
                 {
                     int g = 0; List<int> l = Sirala(yer[bas + k], hedef); for (int j = 0; j < Math.Min(8, l.Count) && g < 5; j++) { if ((yer[l[j]] - yer[bas + k]).Len < .05) continue; double F = k < nh ? t.hF : t.lF; Ekle(bas + k, l[j], 0, -2, .15, F * .7, F, (k < nh ? 100 : 200) + p); g++; }
                 }
+                // kapi/ayna uc noktadan asili kalinca buyuk arabalarda kendi kendine donuyordu: kilide uzak noktalardan ek tutamak
+                if (p >= 5 && p <= 10)
+                {
+                    List<int> tut = new List<int>(); for (int k = 0; k < toh.Count; k++) tut.Add(k); int ekN = p >= 9 ? 4 : 5;
+                    for (int t0 = 0; t0 < ekN && tut.Count < sec.Count; t0++)
+                    {
+                        int en_ = -1; double ed = -1; for (int k = 0; k < sec.Count; k++) { double d = 1e9; foreach (int q in tut) d = Math.Min(d, (yer[bas + k] - yer[bas + q]).Len); if (d > ed) { ed = d; en_ = k; } }
+                        tut.Add(en_); int g = 0; List<int> l = Sirala(yer[bas + en_], hedef); for (int j = 0; j < l.Count && g < 4; j++) { if ((yer[l[j]] - yer[bas + en_]).Len < .05) continue; Ekle(bas + en_, l[j], 0, -2, .15, t.lF * .5, t.lF * .6, 200 + p); g++; }
+                    }
+                }
                 if (p >= 9 && p <= 10) continue;
                 for (int k = 0; k < sec.Count; k++)
                 {   // panel iceri giremesin
