@@ -29,7 +29,7 @@ namespace Ceyobeam
             Material gok = new Material(Resources.Load<Shader>("Golge/Gok")); RenderSettings.skybox = gok; RenderSettings.sun = gunes;
             RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.66f, .74f, .84f); RenderSettings.ambientEquatorColor = new Color(.58f, .60f, .62f); RenderSettings.ambientGroundColor = new Color(.32f, .31f, .29f);
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.customReflectionTexture = Yansit();
-            kam = new GameObject("Kamera").AddComponent<Kamera>();
+            kam = new GameObject("Kamera").AddComponent<Kamera>(); kam.gameObject.AddComponent<YolYansima>();
             sehir = new Sehir(); sehirG = new GameObject("Sehir").AddComponent<SehirGorsel>(); sehirG.Kur(sehir);
             BavaraKur();
             efekt = new GameObject("Efektler").AddComponent<Efektler>(); efekt.Kur(); ses = new GameObject("Sesler").AddComponent<Sesler>(); ses.Kur();
@@ -47,7 +47,7 @@ namespace Ceyobeam
         public void GrafikDegisti(int g)
         {
             if (kam == null) return; kam.cam.farClipPlane = Ayar.Uzak; if (gunes != null) gunes.shadows = g == 0 ? LightShadows.None : g == 1 ? LightShadows.Hard : LightShadows.Soft;
-            if (yansima != null) { yansima.resolution = g == 2 ? 256 : 128; yansimaT = 0; }
+            if (yansima != null) { yansima.resolution = g == 2 ? 256 : 128; yansima.hdr = g == 2; yansimaT = 0; }
             if (sehirG != null && arac != null) sehirG.HepsiniGizle(AracGorsel.U(arac.merkez));
         }
 
@@ -382,7 +382,7 @@ namespace Ceyobeam
         {
             foreach (Araba b in arabalar)
             {
-                bool ron = b == su && kam.rontgen > 0, acik = (b.a.kopuk[b.a.MotorKapak] || b.a.kilitAcik[b.a.MotorKapak] || b.a.bolundu) && (b.a.merkez - arac.merkez).Len < 30; acik |= Film.motorHep; if (b.mg != null) b.mg.Guncelle(ron || acik && kam.rontgen == 0, ron, dt, zaman);
+                bool ron = b == su && kam.rontgen > 0, acik = (b.a.kopuk[b.a.MotorKapak] || b.a.kilitAcik[b.a.MotorKapak] || b.a.bolundu) && (b.a.merkez - arac.merkez).Len < 30; acik |= Film.motorHep && b == su; if (b.mg != null) b.mg.Guncelle(ron || acik && kam.rontgen == 0, ron, dt, zaman);
             }
             if (su.mg != null) kam.motorYer = su.mg.Orta; MotorGorsel.UcanlariYuru(dt, (x, z) => (float)YerY(x, z));
         }
@@ -397,8 +397,9 @@ namespace Ceyobeam
             MotorGoster(akis ? dt * zaman : 0); float oz = akis ? zaman : 0; if (Time.timeScale != oz) Time.timeScale = oz;
             if (akis) foreach (Araba b in arabalar) if (!b.a.uyku) efekt.Guncelle(b.a, dt * zaman, b.g.boyaRengi);
             ses.Guncelle(arac, dt, zaman, !akis); gorsel.CamKoyu(kam.mod == 3); kam.Guncelle(arac, sehir, dt); sehirG.Gizle(kam.transform.position); ui.Guncelle(arac, dt);
-            yansimaT -= dt; if (yansimaT < 0) { yansima.transform.position = AracGorsel.U(arac.merkez) + Vector3.up * 1.1f; yansima.RenderProbe(); yansimaT = Ayar.Grafik == 2 ? .8f : Ayar.Grafik == 1 ? 3 : 12; }
+            yansimaT -= dt; if (yansimaT < 0) { yansima.transform.position = AracGorsel.U(arac.merkez) + Vector3.up * 1.1f; yansima.RenderProbe(); yansimaT = Film.motorHep ? .3f : Ayar.Grafik == 2 ? .3f : Ayar.Grafik == 1 ? 3 : 12; }
             if (duraklat) girdi = new Girdi { elFreni = 1 };
+            if (Film.kare != null) Film.kare();
             if (akis) { adim = dt * zaman; calisiyor = true; git.Set(); }
         }
     }

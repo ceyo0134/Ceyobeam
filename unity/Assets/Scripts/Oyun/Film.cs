@@ -9,7 +9,7 @@ namespace Ceyobeam
     /// <summary>"-film sahne -shotdir klasor": tanitim filminin karelerini sabit 30 kare/sn ile tek tek ceker. Ekranda dugme yoktur.</summary>
     public partial class Film : MonoBehaviour
     {
-        Oyun o; string dir; int no; Girdi g; Func<float, Kare> cek; float t; const float DT = 1 / 30f;
+        Oyun o; string dir; int no; Girdi g; Func<float, Kare> cek; float t; const float DT = 1 / 24f; int sira, bas, son_ = 99999;
         struct Kare { public Vector3 yer, bak; public float fov; public Kare(Vector3 y, Vector3 b, float f) { yer = y; bak = b; fov = f; } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -19,7 +19,11 @@ namespace Ceyobeam
             Film f = new GameObject("Film").AddComponent<Film>(); f.dir = a[d + 1]; f.sahne = a[i + 1]; Directory.CreateDirectory(f.dir);
         }
         string sahne;
-        Vector3 Yer(float r, float u, float f) { Arac a = o.arac; return AracGorsel.U(a.merkez) + AracGorsel.U(a.sag) * r + AracGorsel.U(a.yukari) * u + AracGorsel.U(a.ileri) * f; }
+        /// <summary>Arabanin bu karede cizilen durusu. Fizik ayri is parcaciginda yururken okunursa araba kameraya gore titrer; o yuzden fizik baslamadan saklanir.</summary>
+        public static Action kare; Vector3 pM, pS, pU, pF, pH;
+        void Poz() { Arac a = o.arac; pM = AracGorsel.U(a.merkez); pS = AracGorsel.U(a.sag); pU = AracGorsel.U(a.yukari); pF = AracGorsel.U(a.ileri); pH = AracGorsel.U(a.hiz); }
+        void OnDestroy() { kare = null; }
+        Vector3 Yer(float r, float u, float f) { return pM + pS * r + pU * u + pF * f; }
         static float Yum(float x) { x = Mathf.Clamp01(x); return x * x * x * (x * (x * 6 - 15) + 10); }
         void LateUpdate()
         {
@@ -27,22 +31,23 @@ namespace Ceyobeam
         }
         IEnumerator Cek(int kare, Action<int> her = null)
         {
-            for (int i = 0; i < kare; i++)
+            if (canli) { for (float s = 0, d = kare / 30f; s < d; s += Adim) { t = s / d; yield return null; } yield break; }
+            kare = Mathf.RoundToInt(kare * DT * 30); for (int i = 0; i < kare; i++)
             {
-                t = kare > 1 ? i / (float)(kare - 1) : 0; if (her != null) her(i); yield return new WaitForEndOfFrame();
+                t = kare > 1 ? i / (float)(kare - 1) : 0; if (true) { if (her != null) her(i); yield return Cek1(t); continue; } if (her != null) her(i); yield return new WaitForEndOfFrame();
                 Texture2D x = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false); x.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); x.Apply(false); File.WriteAllBytes(Path.Combine(dir, "k" + (no++).ToString("00000") + ".jpg"), x.EncodeToJPG(95)); Destroy(x); yield return null;
             }
         }
         IEnumerator Bekle(int kare) { for (int i = 0; i < kare; i++) yield return null; }
-        void Koy(double x, double z, double yaw, double kmh) { o.Isinla(o.konum); double h; V3 n; int yz; o.sehir.Zemin(x, z, out h, out n, out yz); o.arac.Sifirla(new V3(x, h, z), yaw, kmh / 3.6); }
+        void Koy(double x, double z, double yaw, double kmh) { o.Isinla(o.konum); double h; V3 n; int yz; o.sehir.Zemin(x, z, out h, out n, out yz); o.arac.Sifirla(new V3(x, h, z), yaw, kmh / 3.6); Poz(); }
         void Arayuz(bool v) { o.ui.GetComponent<Canvas>().enabled = v; }
         IEnumerator Yukle(string ad, string kaynak) { string y = Path.Combine(dir, ad + ".cybem"); File.WriteAllBytes(y, Resources.Load<TextAsset>(kaynak).bytes); o.DosyaGeldi("OK|" + ad + ".cybem|" + y); for (int i = 0; i < 9000 && o.yukleme != null; i++) yield return null; yield return Bekle(3); File.Delete(y); }
 
         IEnumerator Start()
         {
-            o = Oyun.I; while (o == null || o.ui == null) { yield return null; o = Oyun.I; }
-            Time.captureFramerate = 30; o.botDt = DT; o.bot = () => g; Ayar.Grafik = 1; QualitySettings.antiAliasing = 4; yield return Bekle(5); o.ui.Menu(false); Arayuz(false); g = new Girdi { elFreni = 1 }; o.zaman = 1;
-            float[] bol = { 0, 5.1f, 9.8f, 13.2f, 18.05f, 22.3f }; int bn; if (int.TryParse(sahne, out bn) && bn >= 11 && bn <= 15) yield return ToplanFilm(bol[bn - 11], bol[bn - 10]); else if (sahne == "16") yield return Yol(); else if (sahne == "17") yield return Carp();
+            if (canli) yield break; o = Oyun.I; while (o == null || o.ui == null) { yield return null; o = Oyun.I; }
+            Time.captureFramerate = 24; o.botDt = DT; o.bot = () => g; Poz(); kare = Poz; { string[] a = Environment.GetCommandLineArgs(); int q = Array.IndexOf(a, "-aralik"); if (q > 0) { bas = int.Parse(a[q + 1]); son_ = int.Parse(a[q + 2]); } } Ayar.Grafik = 2; QualitySettings.antiAliasing = 4; yield return Bekle(5); o.ui.Menu(false); Arayuz(false); g = new Girdi { elFreni = 1 }; o.zaman = 1;
+            UnityEngine.Random.InitState(7); float[] bol = { 0, 3.2f, 5.1f, 7.3f, 9.8f, 11.55f, 13.2f, 16, 18.05f, 19.55f, 22.3f }; int bn; if (int.TryParse(sahne, out bn) && bn >= 11 && bn <= 20) yield return ToplanFilm(bol[bn - 11], bol[bn - 10]); else if (sahne == "21") yield return Yol(); else if (sahne == "22") yield return Carp();
             else if (sahne == "1")
             {   // duran araba, kamera yaklasir; kaput acilir, motor gorunur; rontgen
                 o.Isinla(0); cek = s => new Kare(Yer(3, .6f, 9), Yer(0, .7f, 0), 45); yield return Bekle(40);
@@ -78,7 +83,7 @@ namespace Ceyobeam
             }
             File.WriteAllText(Path.Combine(dir, "bitti.txt"), no + " kare"); Application.Quit(0);
         }
-        IEnumerator Cek1(float s) { t = Mathf.Clamp01(s); yield return new WaitForEndOfFrame(); Texture2D x = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false); x.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); x.Apply(false); File.WriteAllBytes(Path.Combine(dir, "k" + (no++).ToString("00000") + ".jpg"), x.EncodeToJPG(95)); Destroy(x); GeriAl(); yield return null; }
+        IEnumerator Cek1(float s) { t = Mathf.Clamp01(s); int n = sira++; if (!canli) { if (n >= son_) { File.WriteAllText(Path.Combine(dir, "bitti.txt"), no + " kare"); Application.Quit(0); yield break; } bool ciz = n >= bas; if (o.kam.cam.enabled != ciz) o.kam.cam.enabled = ciz; if (!ciz) { yield return new WaitForEndOfFrame(); GeriAl(); yield return null; yield break; } } yield return new WaitForEndOfFrame(); if (canli) { GeriAl(); yield return null; yield break; } Texture2D x = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false); x.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); x.Apply(false); File.WriteAllBytes(Path.Combine(dir, "k" + (no++).ToString("00000") + ".jpg"), x.EncodeToJPG(95)); Destroy(x); GeriAl(); yield return null; }
         static Vector3 Titre(int k) { if (k <= 0 || k > 60) return Vector3.zero; float g = Mathf.Exp(-k * .07f) * .05f; return new Vector3(Mathf.Sin(k * 2.1f), Mathf.Cos(k * 2.7f), 0) * g; }
     }
 }

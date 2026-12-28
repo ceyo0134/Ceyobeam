@@ -13,12 +13,14 @@ struct appdata_esnek
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
-// tanitim filmi: parcalar havadan gelip yerine oturur. K: kayma (w: gizli), D: donme, O: donme ortasi, T: dunyada kayma
-float4 _FilmK[40], _FilmD[40], _FilmO[40], _FilmT[40]; float _FilmNo;
-int FilmSira(float parca) { int k = (int)(parca + .5); return k == 0 ? (int)(_FilmNo + .5) : k; }
+#ifdef FILM
+// film: parcalar havadan gelip yerine oturur. K: kayma (w: gizli), D: donme (birim quaternion)
+float4 _FilmK[40], _FilmD[40]; float _FilmNo;
+int FilmSira(float parca) { int k = (int)(parca + .5); return min(39, k == 0 ? (int)(_FilmNo + .5) : k); }
 float3 FilmDon(float4 q, float3 v) { return v + 2 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
-void FilmOnce(int k, inout float3 p, inout float3 n) { p = FilmDon(_FilmD[k], p - _FilmO[k].xyz) + _FilmO[k].xyz + _FilmK[k].xyz; n = FilmDon(_FilmD[k], n); }
-void FilmSonra(int k, inout float3 p) { p += _FilmT[k].xyz; if (_FilmK[k].w > .5) p = float3(0, -900, 0); }
+void FilmOnce(int k, inout float3 p, inout float3 n) { if (k > 12 && k < 17) return; p = FilmDon(_FilmD[k], p) + _FilmK[k].xyz; n = FilmDon(_FilmD[k], n); }
+void FilmSonra(int k, inout float3 p) { if (k > 12 && k < 17) p += _FilmK[k].xyz; if (_FilmK[k].w > .5) p = float3(0, -900, 0); }
+#endif
 
 float4 CerOku(float i, float s) { return tex2Dlod(_Cer, float4((s + .5) * .25, (i + .5) / _CerH, 0, 0)); }
 

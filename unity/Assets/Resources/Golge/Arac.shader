@@ -19,15 +19,25 @@ Shader "Ceyobeam/Arac"
         CGPROGRAM
         #pragma surface surf Standard vertex:vert addshadow nolightmap nodynlightmap nodirlightmap nolppv
         #pragma target 3.5
+        #pragma multi_compile _ FILM
         #pragma multi_compile_local _ KESIK
+        #pragma multi_compile _ YANSIMA
         #include "AracEsnek.cginc"
         sampler2D _MainTex; fixed4 _Color, _Ic, _Isima; half _Metal, _Puruz, _Boya, _Cift, _Kes;
-        struct Input { float2 dk; float2 hasar; float2 kirik; float3 ilk; float yon; };
+        struct Input { float2 dk; float2 hasar; float2 kirik; float3 ilk; float yon; float3 worldPos; float3 worldNormal; };
         void vert(inout appdata_esnek v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
             o.dk = v.texcoord.xy; o.ilk = v.vertex.xyz;
-            int fk = FilmSira(v.texcoord.w); FilmOnce(fk, v.vertex.xyz, v.normal); float cz, yr; float d = Esnet(v.vertex.xyz, v.normal, v.texcoord1, v.texcoord2, cz, yr); FilmSonra(fk, v.vertex.xyz);
+            
+            #ifdef FILM
+            int fk = FilmSira(v.texcoord.w); FilmOnce(fk, v.vertex.xyz, v.normal);
+            #endif
+            float cz, yr; float d = Esnet(v.vertex.xyz, v.normal, v.texcoord1, v.texcoord2, cz, yr);
+            #ifdef FILM
+            FilmSonra(fk, v.vertex.xyz);
+            #endif
+           
             // VFACE bazi telefon suruculerinde ters: yon bilgisini normalden kendimiz buluyoruz
             float3 wp = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz, wn = mul((float3x3)unity_ObjectToWorld, v.normal); o.yon = dot(wn, normalize(_WorldSpaceCameraPos - wp));
             if (_Cift > .5 && o.yon < 0) { v.normal = -v.normal; o.yon = -o.yon; }     // mod modellerinde normaller ters olabilir
@@ -53,6 +63,16 @@ Shader "Ceyobeam/Arac"
             o.Metallic = lerp(_Metal, .55, soy) * (1 - arka * _Boya);
             o.Smoothness = lerp(_Puruz, .35, max(soy, kir)) * (1 - .8 * arka * _Boya) * (1 - .35 * saturate(IN.hasar.x * 6) * _Boya);
             fixed3 td = tex2D(_MainTex, IN.dk).rgb; o.Emission = _Isima.rgb * td * td * (1 - kir);
+            #ifdef YANSIMA
+            // boyanin ustundeki cila: cevreyi keskin yansitir, bakis egildikce guclenir
+            half cila = _Boya * (1 - arka) * (1 - soy) * (1 - kir);
+            if (cila > .01)
+            {
+                float3 V = normalize(_WorldSpaceCameraPos - IN.worldPos), N = normalize(IN.worldNormal); half nv = saturate(dot(N, V)), F = .055 + .945 * pow(1 - nv, 5);
+                half4 e = UNITY_SAMPLE_TEXCUBE_LOD(unity_SpecCube0, reflect(-V, N), .4); o.Emission += min(DecodeHDR(e, unity_SpecCube0_HDR), 4) * F * cila;
+                o.Metallic = lerp(o.Metallic, max(o.Metallic, .5), cila); o.Smoothness = lerp(o.Smoothness, max(o.Smoothness, .8), cila); o.Albedo *= lerp(1, 1.25, cila);
+            }
+            #endif
         }
         ENDCG
     }
