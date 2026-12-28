@@ -16,7 +16,7 @@ namespace Ceyobeam
         /// <summary>Haritadaki bir araba. Surulen araba da bu listededir.</summary>
         public class Araba { public string ad; public Arac a; public AracGorsel g; public AracAyar ayar; public Ses ses; public V3 yer; public double yaw; public bool cizildi, uzak; public MotorGorsel mg; public ModOku model; public Araba bas; }      // bas: dorse ise cekicisi
         public readonly List<Araba> arabalar = new List<Araba>(); public Araba su; readonly Filo filo = new Filo(); public const int ENCOK = 6; public int durus;      // durus: 0 yan, 1 karsi, 2 ayni yon
-        public int konum; Light gunes; ReflectionProbe yansima; float yansimaT;
+        public int konum; public Light gunes; public ReflectionProbe yansima; float yansimaT;
         Thread is_; readonly AutoResetEvent git = new AutoResetEvent(false), bitti = new AutoResetEvent(false); volatile bool son; bool calisiyor; Girdi girdi; double adim; Exception hata; float girdiFren;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -171,7 +171,7 @@ namespace Ceyobeam
             System.Diagnostics.Stopwatch s = new System.Diagnostics.Stopwatch();
             while (true) { git.WaitOne(); if (son) return; try { s.Restart(); filo.Ilerlet(adim, arac, girdi); fizikMs = Mathf.Lerp(fizikMs, (float)s.Elapsed.TotalMilliseconds, .1f); } catch (Exception e) { hata = e; } bitti.Set(); }
         }
-        void Bekle() { if (calisiyor) { bitti.WaitOne(); calisiyor = false; if (hata != null) { Debug.LogException(hata); hata = null; foreach (Araba b in arabalar) { if (b.bas != null) continue; double y = double.IsNaN(b.a.merkez.x) ? 0 : 1; b.a.Sifirla(y == 0 ? b.yer : b.a.merkez, b.yaw); filo.Uyandir(b.a); } } } }
+        public void Bekle() { if (calisiyor) { bitti.WaitOne(); calisiyor = false; if (hata != null) { Debug.LogException(hata); hata = null; foreach (Araba b in arabalar) { if (b.bas != null) continue; double y = double.IsNaN(b.a.merkez.x) ? 0 : 1; b.a.Sifirla(y == 0 ? b.yer : b.a.merkez, b.yaw); filo.Uyandir(b.a); } } } }
         void OnDestroy() { Bekle(); son = true; git.Set(); filo.Bitir(); }
         void Cubuk() { Ayar.TamEkran(); }
         void OnApplicationFocus(bool v) { if (v) Ayar.TamEkran(); }
@@ -382,7 +382,7 @@ namespace Ceyobeam
         {
             foreach (Araba b in arabalar)
             {
-                bool ron = b == su && kam.rontgen > 0, acik = (b.a.kopuk[b.a.MotorKapak] || b.a.kilitAcik[b.a.MotorKapak] || b.a.bolundu) && (b.a.merkez - arac.merkez).Len < 30; if (b.mg != null) b.mg.Guncelle(ron || acik && kam.rontgen == 0, ron, dt, zaman);
+                bool ron = b == su && kam.rontgen > 0, acik = (b.a.kopuk[b.a.MotorKapak] || b.a.kilitAcik[b.a.MotorKapak] || b.a.bolundu) && (b.a.merkez - arac.merkez).Len < 30; acik |= Film.motorHep; if (b.mg != null) b.mg.Guncelle(ron || acik && kam.rontgen == 0, ron, dt, zaman);
             }
             if (su.mg != null) kam.motorYer = su.mg.Orta; MotorGorsel.UcanlariYuru(dt, (x, z) => (float)YerY(x, z));
         }

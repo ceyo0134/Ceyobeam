@@ -15,7 +15,7 @@ Shader "Ceyobeam/AracCam"
         {
             UNITY_INITIALIZE_OUTPUT(Input, o); o.ilk = v.vertex.xyz;
             float s = _Durum[(int)(v.texcoord.z + .5)];
-            o.nrm = abs(v.normal); float cz, yr; Esnet(v.vertex.xyz, v.normal, v.texcoord1, v.texcoord2, cz, yr); o.durum = float2(s, yr);
+            o.nrm = abs(v.normal); int fk = FilmSira(v.texcoord.w); FilmOnce(fk, v.vertex.xyz, v.normal); float cz, yr; Esnet(v.vertex.xyz, v.normal, v.texcoord1, v.texcoord2, cz, yr); FilmSonra(fk, v.vertex.xyz); o.durum = float2(s, yr);
             if (s > 1.99) v.vertex.xyz = float3(0, -9999, 0);     // kirilan cam yok olur, yerine kiriklar sacilir
         }
         float Rnd(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5); }

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Ceyobeam
 {
     /// <summary>"-film sahne -shotdir klasor": tanitim filminin karelerini sabit 30 kare/sn ile tek tek ceker. Ekranda dugme yoktur.</summary>
-    public class Film : MonoBehaviour
+    public partial class Film : MonoBehaviour
     {
         Oyun o; string dir; int no; Girdi g; Func<float, Kare> cek; float t; const float DT = 1 / 30f;
         struct Kare { public Vector3 yer, bak; public float fov; public Kare(Vector3 y, Vector3 b, float f) { yer = y; bak = b; fov = f; } }
@@ -23,7 +23,7 @@ namespace Ceyobeam
         static float Yum(float x) { x = Mathf.Clamp01(x); return x * x * x * (x * (x * 6 - 15) + 10); }
         void LateUpdate()
         {
-            if (cek == null) return; Kare k = cek(t); Transform c = o.kam.transform; c.SetPositionAndRotation(k.yer, Quaternion.LookRotation(k.bak - k.yer)); o.kam.cam.fieldOfView = k.fov; o.kam.cam.nearClipPlane = .1f; foreach (Camera q in c.GetComponentsInChildren<Camera>()) q.fieldOfView = k.fov; o.sehirG.Gizle(k.yer);
+            if (toplan) Toplan(); if (cek == null) return; Kare k = cek(t); Transform c = o.kam.transform; c.SetPositionAndRotation(k.yer, Quaternion.LookRotation(k.bak - k.yer)); o.kam.cam.fieldOfView = k.fov; o.kam.cam.nearClipPlane = .1f; foreach (Camera q in c.GetComponentsInChildren<Camera>()) q.fieldOfView = k.fov; o.sehirG.Gizle(k.yer);
         }
         IEnumerator Cek(int kare, Action<int> her = null)
         {
@@ -42,7 +42,8 @@ namespace Ceyobeam
         {
             o = Oyun.I; while (o == null || o.ui == null) { yield return null; o = Oyun.I; }
             Time.captureFramerate = 30; o.botDt = DT; o.bot = () => g; Ayar.Grafik = 1; QualitySettings.antiAliasing = 4; yield return Bekle(5); o.ui.Menu(false); Arayuz(false); g = new Girdi { elFreni = 1 }; o.zaman = 1;
-            if (sahne == "1")
+            float[] bol = { 0, 5.1f, 9.8f, 13.2f, 18.05f, 22.3f }; int bn; if (int.TryParse(sahne, out bn) && bn >= 11 && bn <= 15) yield return ToplanFilm(bol[bn - 11], bol[bn - 10]); else if (sahne == "16") yield return Yol(); else if (sahne == "17") yield return Carp();
+            else if (sahne == "1")
             {   // duran araba, kamera yaklasir; kaput acilir, motor gorunur; rontgen
                 o.Isinla(0); cek = s => new Kare(Yer(3, .6f, 9), Yer(0, .7f, 0), 45); yield return Bekle(40);
                 cek = s => { float q = Yum(s); return new Kare(Vector3.Lerp(Yer(5.2f, .45f, 11), Yer(2.5f, .85f, 4.6f), q), Yer(0, .62f, Mathf.Lerp(0, .9f, q)), Mathf.Lerp(38, 44, q)); }; yield return Cek(135);
@@ -77,7 +78,7 @@ namespace Ceyobeam
             }
             File.WriteAllText(Path.Combine(dir, "bitti.txt"), no + " kare"); Application.Quit(0);
         }
-        IEnumerator Cek1(float s) { t = Mathf.Clamp01(s); yield return new WaitForEndOfFrame(); Texture2D x = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false); x.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); x.Apply(false); File.WriteAllBytes(Path.Combine(dir, "k" + (no++).ToString("00000") + ".jpg"), x.EncodeToJPG(95)); Destroy(x); yield return null; }
+        IEnumerator Cek1(float s) { t = Mathf.Clamp01(s); yield return new WaitForEndOfFrame(); Texture2D x = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false); x.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); x.Apply(false); File.WriteAllBytes(Path.Combine(dir, "k" + (no++).ToString("00000") + ".jpg"), x.EncodeToJPG(95)); Destroy(x); GeriAl(); yield return null; }
         static Vector3 Titre(int k) { if (k <= 0 || k > 60) return Vector3.zero; float g = Mathf.Exp(-k * .07f) * .05f; return new Vector3(Mathf.Sin(k * 2.1f), Mathf.Cos(k * 2.7f), 0) * g; }
     }
 }

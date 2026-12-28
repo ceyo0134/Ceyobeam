@@ -27,7 +27,7 @@ Shader "Ceyobeam/Arac"
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
             o.dk = v.texcoord.xy; o.ilk = v.vertex.xyz;
-            float cz, yr; float d = Esnet(v.vertex.xyz, v.normal, v.texcoord1, v.texcoord2, cz, yr);
+            int fk = FilmSira(v.texcoord.w); FilmOnce(fk, v.vertex.xyz, v.normal); float cz, yr; float d = Esnet(v.vertex.xyz, v.normal, v.texcoord1, v.texcoord2, cz, yr); FilmSonra(fk, v.vertex.xyz);
             // VFACE bazi telefon suruculerinde ters: yon bilgisini normalden kendimiz buluyoruz
             float3 wp = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz, wn = mul((float3x3)unity_ObjectToWorld, v.normal); o.yon = dot(wn, normalize(_WorldSpaceCameraPos - wp));
             if (_Cift > .5 && o.yon < 0) { v.normal = -v.normal; o.yon = -o.yon; }     // mod modellerinde normaller ters olabilir

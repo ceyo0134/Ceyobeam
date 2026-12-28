@@ -1,7 +1,7 @@
 name: Tanitim filmi
 on:
   push: { branches: [film] }
-concurrency: { group: ceyobeam-film2, cancel-in-progress: true }
+concurrency: { group: ceyobeam-film3, cancel-in-progress: true }
 permissions: { contents: read }
 env: { SURUM: 6000.3.8f1 }
 jobs:
@@ -29,7 +29,7 @@ jobs:
     needs: derle
     runs-on: ubuntu-latest
     timeout-minutes: 70
-    strategy: { fail-fast: false, matrix: { sahne: [1, 2, 3, 4] } }
+    strategy: { fail-fast: false, matrix: { sahne: [11, 12, 13, 14, 15, 16, 17] } }
     steps:
       - uses: actions/download-artifact@v4
         with: { name: oyun }
