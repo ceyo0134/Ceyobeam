@@ -66,6 +66,8 @@ namespace Ceyobeam
                 if (Random.value < dt * (a.motorOldu ? 15 : 11)) At(buhar, m + Random.insideUnitSphere * .28f, v * .15f + Vector3.up * 1.2f + Random.insideUnitSphere * .35f, Random.Range(1.1f, 2.1f), new Color(g, g, g, al), 2.4f);
             }
         }
+        /// <summary>Filmde parca yerine otururken sacilan kivilcim.</summary>
+        public void FilmKivilcim(Vector3 y, Vector3 v, int n) { for (int i = 0; i < n; i++) At(kivilcim, y + Random.insideUnitSphere * .12f, v * Random.Range(.72f, .96f) + Random.insideUnitSphere * 4.5f + Vector3.up * 1.5f, Random.Range(.012f, .035f), new Color(1, Random.Range(.55f, .85f), .35f, 1), Random.Range(.2f, .55f)); }
         /// <summary>Patlayan silindir: alev, duman ve metal parcalari.</summary>
         public void Patlama(Vector3 y, Vector3 v, Vector3 u)
         {

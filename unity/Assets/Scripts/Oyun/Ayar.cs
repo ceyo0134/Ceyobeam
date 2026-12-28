@@ -7,6 +7,9 @@ namespace Ceyobeam
     {
         public static readonly string[] GrafikAd = { "Düşük", "Orta", "Yüksek" };
         public static int Grafik { get { return PlayerPrefs.GetInt("grafik", 0); } set { PlayerPrefs.SetInt("grafik", value); PlayerPrefs.Save(); Uygula(); } }
+        /// <summary>Yolda ve boyada gercek yansima: yalnizca Yuksek grafikte.</summary>
+        public static bool Yansima { get { return PlayerPrefs.GetInt("yansima", 1) == 1; } set { PlayerPrefs.SetInt("yansima", value ? 1 : 0); PlayerPrefs.Save(); } }
+        public static bool YansimaAcik { get { return Grafik == 2 && Yansima; } }
         public static bool Destek { get { return PlayerPrefs.GetInt("destek", 1) == 1; } set { PlayerPrefs.SetInt("destek", value ? 1 : 0); PlayerPrefs.Save(); } }
         public static bool Ses { get { return PlayerPrefs.GetInt("ses", 1) == 1; } set { PlayerPrefs.SetInt("ses", value ? 1 : 0); PlayerPrefs.Save(); AudioListener.volume = value ? 1 : 0; } }
         public static bool Egim { get { return PlayerPrefs.GetInt("egim", 0) == 1; } set { PlayerPrefs.SetInt("egim", value ? 1 : 0); PlayerPrefs.Save(); } }

@@ -18,7 +18,7 @@ namespace Ceyobeam
             for (int i = 0; i < m.Length; i++)
             {
                 m[i] = new Material(sh) { name = ((Yuz)i).ToString() }; m[i].mainTexture = Dokular.Yap((Yuz)i); bool cephe = i >= (int)Yuz.CepheA;
-                m[i].SetFloat("_Cam", cephe ? 1 : 0); m[i].SetFloat("_Puruz", i == 0 ? .28f : i == (int)Yuz.Cim ? .05f : .16f); if (cephe) m[i].mainTextureScale = new Vector2(.25f, .25f);
+                m[i].SetFloat("_Cam", cephe ? 1 : 0); m[i].SetFloat("_Puruz", i == 0 ? .28f : i == (int)Yuz.Cim ? .05f : .16f); m[i].SetFloat("_Yans", i == (int)Yuz.Asfalt ? 1 : i == (int)Yuz.Renk ? .45f : i == (int)Yuz.Kaldirim ? .3f : 0); if (cephe) m[i].mainTextureScale = new Vector2(.25f, .25f);
             }
             foreach (KeyValuePair<long, Orgu> q in s.orguler)
             {
