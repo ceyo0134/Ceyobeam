@@ -1,0 +1,38 @@
+GECTI  varsayilan grafik Dusuk
+GECTI  menuden SUR
+GECTI  durus  (v 0.003)
+GECTI  hizlanma 5 sn  (120 km/s)
+GECTI  fren  (durma mesafesi 47 m)
+GECTI  geri vites  (-23.7 km/s)
+GECTI  saga donus  (yaw 0.63)
+GECTI  sola donus  (yaw -0.65)
+GECTI  el freni savurma  (kayma acisi -91)
+GECTI  kamera Takip
+GECTI  kamera Uzak
+GECTI  kamera Kaput
+GECTI  kamera Sürücü
+GECTI  kamera Serbest
+GECTI  kamera Yol Kenarı
+GECTI  ucan kamera arabayla gidiyor
+GECTI  kamera Uçan
+GECTI  duvar 30 km/s  (hasar %6)
+GECTI  duvar 60 km/s  (hasar %11 acik1 acik2)
+GECTI  duvar 90 km/s  (hasar %38 acik1 acik2 acik5 acik7 acik8)
+GECTI  duvar 130 km/s  (hasar %85 acik1 kopuk2 acik5 kopuk6 kopuk7 kopuk8 acik11 acik12 teker0 teker1)
+GECTI  ofset 90  (hasar %35 acik1 acik2 acik5 acik6 acik7 acik8)
+GECTI  direk 70  (hasar %14 acik2)
+GECTI  takla  (hasar %42 acik1 acik2 acik4 acik5 acik7 teker1 teker2 teker3)
+GECTI  cevir dugmesi
+GECTI  kopruden atlama  (hasar %82 acik1 acik2 acik4 acik5 kopuk6 kopuk7 kopuk8 acik9 acik10 acik11 acik12 teker1)
+GECTI  variller savruldu  (13 esya)
+GECTI  arazi  (x 574 y 1.8)
+GECTI  agir cekim
+GECTI  normal hiz
+GECTI  sifirlama tamir eder
+GECTI  harita onarildi
+GECTI  grafik menusu Düşük
+GECTI  grafik menusu Orta
+GECTI  grafik menusu Yüksek
+GECTI  ikiye bolunme  (orta 0.43 kopuk1 acik3 kopuk4 kopuk5 acik6 kopuk7 kopuk8 kopuk9 acik10 acik12)
+GECTI  bolunme tamiri
+GECTI  araba koy
