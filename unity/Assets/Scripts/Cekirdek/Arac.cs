@@ -215,7 +215,7 @@ namespace Ceyobeam.Cekirdek
                 bRest[yay[w]] = bL0[yay[w]] + yayOn[w / 2] * kut / bk[yay[w]];
                 rotBoy0[w] = bL0[rot[w]]; rotHiz[w] = 0; omega[w] = hizBas / R[w]; bsx[w] = bsy[w] = 0; tekerKopuk[w] = false; lastikHava[w] = 1; egrilik[w] = 0;
             }
-            if (bolundu) { bolundu = false; kom = kom_; komX = komX_; komInv = komInv_; parcaN = null; Array.Clear(taraf, 0, nn); Array.Clear(sKapali, 0, ns); for (int k = 0; k < 4; k++) eks[k] = rf[k]; }
+            if (bolundu) { bolundu = false; kom = kom_; komX = komX_; komInv = komInv_; komE = komE_; parcaN = null; Array.Clear(taraf, 0, nn); Array.Clear(sKapali, 0, ns); for (int k = 0; k < 4; k++) eks[k] = rf[k]; }
             ortaEzik = 0; Array.Clear(cizik, 0, nn); boyaIzleri.Clear(); izGuc = 0; ezP.Clear(); ezW.Clear(); ezK.Clear();
             for (int i = 0; i < 13; i++) { camDok[i] = camHedef[i] = 0; sarkan[i] = false; sarkYay[i] = -1; durum[i] = 0; durumDarbe[i] = 0; kopuk[i] = false; kilitAcik[i] = false; mentN[i] = mentT[i]; kilitN[i] = kilitT[i]; }
             vites = 2; devir = RELANTI; gucKat = 1; isi = 90; radyator = 1; motorOldu = false; MotorSifirla(); dirA = 0; vitesT = 0; darbeSon = 0; sapmaDolu = 0; niyet = 0; duz = 0;
@@ -1005,7 +1005,7 @@ namespace Ceyobeam.Cekirdek
             for (int i = 0; i < nn; i++) { int p = part[i]; bool on = p == 0 ? Array.IndexOf(eng, i) >= 0 || Z0[i] > z : p >= 17 ? p < 19 : pz0[p] / ps[p] > z; taraf[i] = (sbyte)(on ? 1 : -1); }
             for (int i = 0; i < nb; i++) if (bOk[i] && taraf[ba[i]] != taraf[bb[i]]) { if (bg[i] >= 100 && bg[i] < 300) { sarkOmr[bg[i] % 100] = 0; Kop(i); } bOk[i] = false; }
             for (int i = 0; i < ns; i++) { double a = 0, b = 0; for (int k = i * 8; k < i * 8 + 8; k++) if (taraf[sIdx[k]] > 0) a += Math.Abs(sW[k]); else b += Math.Abs(sW[k]); sKapali[i] = Math.Min(a, b) > .02; }
-            kom_ = kom; komX_ = komX; komInv_ = komInv; KomsuKur(); parcaN = null;
+            kom_ = kom; komX_ = komX; komInv_ = komInv; komE_ = komE; KomsuKur(); parcaN = null;
             // surucu tarafi (on yari) kameranin ve gostergelerin izledigi govdedir
             eks[0] = rf[8]; eks[1] = rf[9]; eks[2] = rf[0]; eks[3] = rf[1];
             Eksen(); olaylar.Enqueue(new Olay { tur = OlayTur.Bolundu, yer = merkez, hiz = hiz });
@@ -1040,12 +1040,12 @@ namespace Ceyobeam.Cekirdek
         }
 
         // ------------------------------------------------------------ gorsel iskelet: her nokta icin yerel donusum
-        int[] kom; double[] komX, komInv; const int KS = 8;
+        int[] kom; double[] komX, komInv, komE, komE_; const int KS = 8;
         public int CerceveSayisi { get { return nn + 8 + ek.Length; } }
 
         void KomsuKur()
         {
-            kom = new int[nn * KS]; komX = new double[nn * KS * 3]; komInv = new double[nn * 9];
+            kom = new int[nn * KS]; komX = new double[nn * KS * 3]; komInv = new double[nn * 9]; komE = new double[nn];
             for (int i = 0; i < nn; i++)
             {
                 List<KeyValuePair<double, int>> l = new List<KeyValuePair<double, int>>();
@@ -1058,7 +1058,7 @@ namespace Ceyobeam.Cekirdek
                     a00 += w * d.x * d.x; a01 += w * d.x * d.y; a02 += w * d.x * d.z; a11 += w * d.y * d.y; a12 += w * d.y * d.z; a22 += w * d.z * d.z;
                     komX[(i * KS + k) * 3] = d.x * w; komX[(i * KS + k) * 3 + 1] = d.y * w; komX[(i * KS + k) * 3 + 2] = d.z * w;
                 }
-                double e = (a00 + a11 + a22) * .004 + 1e-9; a00 += e; a11 += e; a22 += e;
+                double e = (a00 + a11 + a22) * (part[i] == 9 || part[i] == 10 ? .25 : part[i] > 0 && part[i] < 13 ? .05 : .004) + 1e-9; komE[i] = e; /* kucuk panellerde nokta azdir: ayna, kapi kendi kendine burkulmasin */ a00 += e; a11 += e; a22 += e;
                 double A = a11 * a22 - a12 * a12, B = a02 * a12 - a01 * a22, C = a01 * a12 - a02 * a11, det = 1 / (a00 * A + a01 * B + a02 * C);
                 int o = i * 9; komInv[o] = A * det; komInv[o + 1] = B * det; komInv[o + 2] = C * det; komInv[o + 3] = B * det; komInv[o + 4] = (a00 * a22 - a02 * a02) * det; komInv[o + 5] = (a01 * a02 - a00 * a12) * det;
                 komInv[o + 6] = C * det; komInv[o + 7] = komInv[o + 5]; komInv[o + 8] = (a00 * a11 - a01 * a01) * det;
@@ -1081,7 +1081,8 @@ namespace Ceyobeam.Cekirdek
                 }
                 int o = i * 9; double[] q = komInv;
                 // duzenlilestirme payi sasi eksenine dogru
-                V3 r0 = sag, r1 = yukari, r2 = ileri;
+                // (yoksa duz bir yuzeye dizilmis noktalarda o yuzeye dik yon sifira cokerdi: govdenin ortasi dururken bile egri gorunurdu)
+                if (part[i] >= 13 || !kopuk[part[i]]) { double e = komE[i]; m00 += sag.x * e; m01 += yukari.x * e; m02 += ileri.x * e; m10 += sag.y * e; m11 += yukari.y * e; m12 += ileri.y * e; m20 += sag.z * e; m21 += yukari.z * e; m22 += ileri.z * e; }
                 double f00 = m00 * q[o] + m01 * q[o + 3] + m02 * q[o + 6], f01 = m00 * q[o + 1] + m01 * q[o + 4] + m02 * q[o + 7], f02 = m00 * q[o + 2] + m01 * q[o + 5] + m02 * q[o + 8];
                 double f10 = m10 * q[o] + m11 * q[o + 3] + m12 * q[o + 6], f11 = m10 * q[o + 1] + m11 * q[o + 4] + m12 * q[o + 7], f12 = m10 * q[o + 2] + m11 * q[o + 5] + m12 * q[o + 8];
                 double f20 = m20 * q[o] + m21 * q[o + 3] + m22 * q[o + 6], f21 = m20 * q[o + 1] + m21 * q[o + 4] + m22 * q[o + 7], f22 = m20 * q[o + 2] + m21 * q[o + 5] + m22 * q[o + 8];
